@@ -19,4 +19,9 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(skate_make_fixtures PROPERTIES FIXTURES_SETUP skate_asset_fixtures)
   games_add_test(skate_test_assets skate_game tests/skate/c/test_assets.c)
   set_tests_properties(skate_test_assets PROPERTIES FIXTURES_REQUIRED skate_asset_fixtures)
+  games_add_test(skate_test_viewer skate_game tests/skate/c/test_viewer.c src/skate/viewer/viewer.c
+    src/host/headless/host_headless.c)
+  set_tests_properties(skate_test_viewer PROPERTIES FIXTURES_REQUIRED skate_asset_fixtures)
 endif()
+
+games_add_program(skate_view skate_game src/skate/viewer/main.c src/skate/viewer/viewer.c src/skate/app/find_assets.c)

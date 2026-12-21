@@ -1,5 +1,6 @@
 # The Skateboard Kid's part of the Makefile, which includes this. Paths start at the project's root.
 #   make skate-assets   extract the game's files into build/assets/skate (assets/ is Super Kof's)
+#   make skate-view     look at the levels and sprites
 SKATE_DECOMP ?= ../skate-decomp
 export SKATE_DECOMP
 # The folder with DATA1.RSC to DATA3.RSC, SONG.MBK and SPEAKER.MUS.
@@ -9,7 +10,7 @@ export SKATE_DATA
 SKATE_ASSETS := build/assets/skate
 SKATE_DOS_OBJECTS := $(call dos_objects,$(wildcard src/skate/render/*.c src/skate/extract/*.c))
 
-.PHONY: skate-test skate-test-asan skate-assets skate-dos skate-dos-check skate-dos-test skate-dos-dist
+.PHONY: skate-test skate-test-asan skate-assets skate-view skate-dos skate-dos-check skate-dos-test skate-dos-dist
 
 skate-test: build
 	ctest --test-dir build --output-on-failure -R '^skate_'
@@ -20,7 +21,12 @@ skate-test-asan: build-asan
 
 skate-assets: build
 	mkdir -p build/assets
-	build/skate_dump_tool extract "$(SKATE_DATA)" $(SKATE_ASSETS)
+	build/skate_view --extract "$(SKATE_DATA)" --assets $(SKATE_ASSETS)
+
+# Extracts first if there is no art yet, and keeps what is there: it may be edited.
+skate-view: build
+	@[ -f $(SKATE_ASSETS)/manifest.jsn ] || $(MAKE) skate-assets
+	build/skate_view --assets $(SKATE_ASSETS)
 
 skate-dos: skate-dos-check
 
