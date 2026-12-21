@@ -98,8 +98,11 @@ static void unmark(const char *folder)
  * place: it goes back. Or it may have left its mark in <out> itself. */
 static bool restore(const char *out, const char *old, char *error, size_t error_size)
 {
-    if (files_kind(out) == FILE_KIND_NONE && is_ours(old) && has_manifest(old)) {
-        if (rename(old, out) != 0) {
+    bool is_free =
+        files_kind(out) == FILE_KIND_NONE || (files_kind(out) == FILE_KIND_DIRECTORY && files_directory_is_empty(out));
+
+    if (is_free && is_ours(old) && has_manifest(old)) {
+        if (!files_remove_tree(out) || rename(old, out) != 0) {
             snprintf(error, error_size, "cannot move %s back to %s", old, out);
             return false;
         }
@@ -108,6 +111,19 @@ static bool restore(const char *out, const char *old, char *error, size_t error_
         unmark(out);
     }
     return true;
+}
+
+bool assets_restore(const char *folder, char *error, size_t error_size)
+{
+    char old[MAX_PATH_LENGTH];
+    int length = snprintf(old, sizeof old, "%s.old", folder);
+
+    if (length < 0 || length >= MAX_PATH_LENGTH) {
+        snprintf(error, error_size, "%s: the path is too long", folder);
+        return false;
+    }
+
+    return restore(folder, old, error, error_size);
 }
 
 /* Clears the way for a work folder: ours goes, an empty one too; anything else is the player's. */

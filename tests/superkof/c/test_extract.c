@@ -200,6 +200,22 @@ static void a_moved_away_folder_comes_back(void)
     CHECK(files_kind(ROOT "/assets.old") == FILE_KIND_NONE);
 }
 
+/* An empty folder in its place is no reason to throw the old one away. */
+static void an_empty_folder_does_not_cost_the_edits(void)
+{
+    static const uint8_t zeros[100] = {0};
+
+    fresh_root();
+    make_ours(ROOT "/assets.old");
+    write_file(ROOT "/assets.old/manifest.jsn", "{}");
+    write_file(ROOT "/assets.old/mine.txt", "mine");
+    CHECK(files_make_directory(ROOT "/assets"));
+    CHECK(!extract_assets_from(zeros, sizeof zeros, ROOT "/assets", false, error, sizeof error));
+    CHECK_STR_CONTAINS(error, "--force");
+    CHECK(has_text(ROOT "/assets/mine.txt", "mine"));
+    CHECK(files_kind(ROOT "/assets.old") == FILE_KIND_NONE);
+}
+
 /* Tab completion adds the slash. */
 static void a_trailing_slash_is_the_same_folder(void)
 {
@@ -233,6 +249,7 @@ int main(void)
     leftovers_are_cleared();
     the_players_copies_stay();
     a_moved_away_folder_comes_back();
+    an_empty_folder_does_not_cost_the_edits();
     a_trailing_slash_is_the_same_folder();
     unwritable_parent_fails_cleanly();
     CHECK(files_remove_tree(ROOT));

@@ -11,6 +11,9 @@
 /* The file that marks <out>.new and <out>.old as made by the extractor, so they may be removed or moved back. */
 #define EXTRACT_MARKER "superkof.tmp"
 
+/* If an extraction into folder was interrupted while the folder was moved aside, moves it back. Does nothing otherwise. */
+bool assets_restore(const char *folder, char *error, size_t error_size);
+
 /* Reads rsc_path and writes the assets folder out_dir. An existing assets folder is replaced only with force, any
  * other non-empty folder never, nor one with MONKEY.RSC or the file at rsc_path in it. On failure fills error and leaves no new files behind. */
 bool extract_assets(const char *rsc_path, const char *out_dir, bool force, char *error, size_t error_size);

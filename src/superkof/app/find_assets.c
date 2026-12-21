@@ -106,8 +106,16 @@ const char *find_assets(void)
 
     for (int index = 0; index < BASE_COUNT; index++) {
         char base[MAX_PATH_LENGTH];
-        if (base_folder(index, base, sizeof base) && has_manifest(base)) {
-            snprintf(path, sizeof path, "%sassets", base);
+        if (!base_folder(index, base, sizeof base)) {
+            continue;
+        }
+
+        snprintf(path, sizeof path, "%sassets", base);
+        if (!assets_restore(path, error, sizeof error)) {
+            host_show_error(error);
+            return NULL;
+        }
+        if (has_manifest(base)) {
             return path;
         }
     }

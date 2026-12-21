@@ -127,3 +127,27 @@ def test_extracts_when_the_art_is_missing(tmp_path, rsc_path, place):
         game.kill()
         output, errors = game.communicate(timeout=10)
     assert "Extracting the art from" in output, errors
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_takes_back_the_art_of_an_interrupted_extraction(tmp_path, rsc_path, empty):
+    """The old folder waits as assets.old, marked. The game must go on with it, not extract over the edits in it, nor
+    stop with advice that would lose them."""
+    folder = tmp_path / "fresh"
+    folder.mkdir()
+    assert run_game(tmp_path, "--extract", rsc_path, "--assets", folder / "assets").returncode == 0
+    (folder / "assets").rename(folder / "assets.old")
+    (folder / "assets.old" / "superkof.tmp").write_text("")
+    (folder / "assets.old" / "mine.txt").write_text("mine")
+    if empty:
+        (folder / "assets").mkdir()
+    _, game = start_with_rsc_at(tmp_path, rsc_path, "MONKEY.RSC")
+    try:
+        with pytest.raises(subprocess.TimeoutExpired):
+            game.communicate(timeout=3)
+    finally:
+        game.kill()
+        output, errors = game.communicate(timeout=10)
+    assert "Extracting" not in output, errors
+    assert (folder / "assets" / "mine.txt").read_text() == "mine"
+    assert not (folder / "assets.old").exists()
