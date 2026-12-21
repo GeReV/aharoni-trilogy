@@ -127,7 +127,7 @@ static void mirrored_flush_right_wraps(void)
     }
 
     CHECK(page_is_as_expected());
-    CHECK(r.pages[0][192 * SCREEN_W] == source(3, 2)); /* that is in the panel */
+    CHECK(r.pages[0][(size_t)192 * SCREEN_W] == source(3, 2)); /* that is in the panel */
 }
 
 static void mirrored_and_cut_is_in_place(void)

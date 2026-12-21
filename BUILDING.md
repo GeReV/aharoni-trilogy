@@ -35,6 +35,10 @@ Super Kof extracts its art from `MONKEY.RSC` by itself (see [its page](docs/supe
 extract it into the project's `assets/` on purpose, put `MONKEY.RSC` into `orig/` and run `make superkof-assets`, which
 runs `build/superkof --extract orig/MONKEY.RSC --assets assets`.
 
+The Skateboard Kid is not playable yet. `make skate-assets` extracts its art from the folder `SKATE_DATA`, and `make skate-view`
+shows its levels and sprites, extracting first if need be. In this project its art is in `build/assets/skate`, because
+`assets/` is Super Kof's: `make clean` deletes it, edits and all. [Its art](docs/skate/ART.md) describes the files.
+
 ## Tests
 
 The tests need [uv](https://docs.astral.sh/uv/), or Python 3.11 or later with pytest.
@@ -48,7 +52,9 @@ make dos-test     # run the DOS programs in DOSBox-X; all key scripts with SUPER
 
 `local.mk`, which git ignores, can set `SUPERKOF_RSC` (the path of `MONKEY.RSC`), `WATCOM` (the Open Watcom folder)
 and `SUPERKOF_DECOMP` (a checkout of [superkof-decomp](https://github.com/GeReV/superkof-decomp), by default
-`superkof-decomp` beside this one).
+`superkof-decomp` beside this one). For The Skateboard Kid, `SKATE_DECOMP` is a checkout of its reconstruction, by default
+`skate-decomp` beside this one, and `SKATE_DATA` the folder with the game's own files, by default `orig` in that checkout.
+Its tests compare the C game's pictures with what the reconstruction's `scripts/rsc-dump` decodes.
 
 Super Kof's trace tests compare the C game with the original, update by update. `tools/superkof/pascal_trace` plays a
 key script from `tests/superkof/traces/` on a copy of the Pascal game in DOSBox-X, and `tools/superkof/trace_compare`
@@ -68,8 +74,10 @@ A new game needs its folders, `add_subdirectory(src/GAME)` in `CMakeLists.txt`, 
 its programs in `.github/workflows/build.yml` and an entry in the README. `src/superkof/game.mk` shows the `make`
 targets a game provides. Each program defines `host_program`, its name for messages.
 
-All the games may run from this folder, so each needs its own names for the assets folder and the score file (Super Kof
-has `assets/` and `score.dat`), and both belong in `.gitignore`: extracted art never goes into git.
+Every game calls its art folder `assets/`, and tells its own by `"game"` in the manifest (Super Kof's has none): a game passes
+over another's folder and never writes into it. In this project `assets/` is Super Kof's, and other games' art goes into
+`build/assets/GAME`. Each game needs its own name for its score file (`score.dat`, `hiscores`), which belongs in
+`.gitignore`: neither scores nor extracted art go into git.
 
 ## Style
 
