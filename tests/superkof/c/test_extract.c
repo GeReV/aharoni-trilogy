@@ -92,6 +92,25 @@ static void existing_assets_need_force(void)
     CHECK(files_kind(ROOT "/assets.old") == FILE_KIND_NONE);
 }
 
+/* MONKEY.RSC, perhaps the player's only copy, is never taken for a part of the art. */
+static void the_games_file_is_never_replaced(void)
+{
+    static const uint8_t zeros[100] = {0};
+    static const char *const places[] = {ROOT "/assets/MONKEY.RSC", ROOT "/assets/orig/monkey.rsc"};
+
+    for (size_t i = 0; i < sizeof places / sizeof places[0]; i++) {
+        fresh_root();
+        CHECK(files_make_directory(ROOT "/assets"));
+        CHECK(files_make_directory(ROOT "/assets/orig"));
+        write_file(ROOT "/assets/manifest.jsn", "{}");
+        write_file(places[i], "data");
+        CHECK(!extract_assets_from(zeros, sizeof zeros, ROOT "/assets", true, error, sizeof error));
+        CHECK_STR_CONTAINS(error, "MONKEY.RSC");
+        CHECK_STR_CONTAINS(error, ROOT "/assets");
+        CHECK(has_text(places[i], "data"));
+    }
+}
+
 static void foreign_folder_is_never_replaced(void)
 {
     static const uint8_t zeros[100] = {0};
@@ -209,6 +228,7 @@ int main(void)
     missing_file_is_named();
     short_file_names_the_block();
     existing_assets_need_force();
+    the_games_file_is_never_replaced();
     foreign_folder_is_never_replaced();
     leftovers_are_cleared();
     the_players_copies_stay();

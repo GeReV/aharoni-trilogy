@@ -152,12 +152,52 @@ static bool swap_in(const char *out, const char *fresh, const char *old, char *e
     return true;
 }
 
-bool extract_assets_from(const uint8_t *data,
-                         size_t size,
-                         const char *out_dir,
-                         bool force,
-                         char *error,
-                         size_t error_size)
+static const char *file_name(const char *path)
+{
+    const char *name = path;
+
+    for (const char *c = path; *c != '\0'; c++) {
+        if (*c == '/' || *c == '\\' || *c == ':') {
+            name = c + 1;
+        }
+    }
+
+    return name;
+}
+
+/* The old folder goes with all that is in it. The game's own file may be the player's only copy, and may have another
+ * name: rsc_name is that of the file being read. */
+static bool check_no_rsc(const char *out, const char *rsc_name, char *error, size_t error_size)
+{
+    const char *names[2];
+
+    names[0] = "MONKEY.RSC";
+    names[1] = rsc_name;
+
+    if (files_kind(out) == FILE_KIND_NONE) {
+        return true;
+    }
+
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
+        if (files_tree_may_have(out, names[i])) {
+            snprintf(error, error_size,
+                     "%s cannot be replaced: the game's own file (%s) is in it, or part of it cannot be read; move it "
+                     "out first",
+                     out, names[i]);
+            return false;
+        }
+    }
+
+    return true;
+}
+
+static bool extract_named(const uint8_t *data,
+                          size_t size,
+                          const char *rsc_name,
+                          const char *out_dir,
+                          bool force,
+                          char *error,
+                          size_t error_size)
 {
     char out[MAX_PATH_LENGTH], fresh[MAX_PATH_LENGTH], old[MAX_PATH_LENGTH];
     size_t out_length = strlen(out_dir);
@@ -177,7 +217,7 @@ bool extract_assets_from(const uint8_t *data,
 
     /* Nothing is removed before check_output has had its say. */
     if (!restore(out, old, error, error_size) || !check_output(out, force, error, error_size) ||
-        !clear_work_folder(fresh, error, error_size)) {
+        !check_no_rsc(out, rsc_name, error, error_size) || !clear_work_folder(fresh, error, error_size)) {
         return false;
     }
     if (files_kind(out) != FILE_KIND_NONE && !clear_work_folder(old, error, error_size)) {
@@ -207,6 +247,16 @@ bool extract_assets_from(const uint8_t *data,
         return false;
     }
     return true;
+}
+
+bool extract_assets_from(const uint8_t *data,
+                         size_t size,
+                         const char *out_dir,
+                         bool force,
+                         char *error,
+                         size_t error_size)
+{
+    return extract_named(data, size, "MONKEY.RSC", out_dir, force, error, error_size);
 }
 
 static uint8_t *read_whole(const char *path, size_t *size, char *error, size_t error_size)
@@ -266,7 +316,7 @@ bool extract_assets(const char *rsc_path, const char *out_dir, bool force, char 
         free(data);
         return false;
     }
-    bool ok = extract_assets_from(data, size, out_dir, force, error, error_size);
+    bool ok = extract_named(data, size, file_name(rsc_path), out_dir, force, error, error_size);
     free(data);
     return ok;
 }

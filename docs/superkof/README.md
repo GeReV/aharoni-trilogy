@@ -24,7 +24,8 @@ build/superkof                   # Visual Studio: build\Release\superkof.exe
 build/superkof --original        # start in the original mode
 build/superkof --fps 144         # pictures a second of smooth motion, 10 to 500; 30 unless given
 build/superkof --assets DIR      # by default assets/ here, beside the program, or up to two folders above it
-build/superkof --extract [RSC]   # extract the art again, then end; --force replaces an assets folder, edits and all
+build/superkof --extract [RSC]   # extract the art again, then end; --force replaces an assets folder, edits and all,
+                                 # but not one with your MONKEY.RSC in it
 ```
 
 | key | effect |

@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import shutil
 from functools import lru_cache
 
 import pytest
@@ -162,6 +163,19 @@ def test_a_trailing_slash_names_the_same_folder(rsc_path, tmp_path):
     result = run_extractor("--extract", rsc_path, "--assets", f"{tmp_path / 'assets'}{os.sep}")
     assert result.returncode == 0, result.stderr
     assert sorted(p.name for p in tmp_path.iterdir()) == ["assets"]
+
+
+@pytest.mark.parametrize("place", ["MONKEY.RSC", "orig/monkey.rsc", "orig/my copy.bin"])
+def test_force_keeps_the_games_file(rsc_path, tmp_path, place):
+    out = tmp_path / "assets"
+    assert run_extractor("--extract", rsc_path, "--assets", out).returncode == 0
+    inside = out / place
+    inside.parent.mkdir(exist_ok=True)
+    shutil.copyfile(rsc_path, inside)
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    result = run_extractor("--extract", inside, "--assets", out, "--force")
+    assert result.returncode == 1 and "move it out first" in result.stderr
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == before
 
 
 def test_force_never_replaces_a_folder_that_is_not_assets(rsc_path, tmp_path):
