@@ -1,4 +1,5 @@
 #include <SDL3/SDL.h>
+#include <assert.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -8,14 +9,14 @@
 
 enum {
     IMAGE_W = 320,
-    IMAGE_H = 200,
     SHOWN_W = 320,
-    SHOWN_H = 240 /* the original's pixels were taller than wide */
+    SHOWN_H = 240 /* the pixels of a 320x200 picture were taller than wide */
 };
 
 static SDL_Window *window;
 static SDL_Renderer *sdl_renderer;
 static SDL_Texture *texture;
+static int image_h = 200;
 
 /* Three times the image size, more on displays the user has scaled up, less where that does not fit. */
 static float window_scale(void)
@@ -46,8 +47,15 @@ static bool open_window(const char *title)
         !SDL_SetRenderLogicalPresentation(sdl_renderer, SHOWN_W, SHOWN_H, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
         return false;
     }
-    texture = SDL_CreateTexture(sdl_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, IMAGE_W, IMAGE_H);
+    texture = SDL_CreateTexture(sdl_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, IMAGE_W, image_h);
     return texture != NULL && SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+}
+
+void host_set_picture_size(int width, int height)
+{
+    assert(width == IMAGE_W && (height == 200 || height == 240));
+    (void)width;
+    image_h = height;
 }
 
 bool host_init(const char *title, char *error, size_t error_size)
@@ -95,7 +103,7 @@ void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
     void *target;
     int pitch;
     if (SDL_LockTexture(texture, NULL, &target, &pitch)) {
-        for (int y = 0; y < IMAGE_H; y++) {
+        for (int y = 0; y < image_h; y++) {
             uint32_t *row = (uint32_t *)((uint8_t *)target + (size_t)y * pitch);
             for (int x = 0; x < IMAGE_W; x++) {
                 const uint8_t *color = rgb[pixels[y * IMAGE_W + x]];

@@ -1,4 +1,5 @@
 /* host_dos.c: the game's host on a 386 or better with VGA, under DOS. */
+#include <assert.h>
 #include <conio.h>
 #include <dos.h>
 #include <i86.h>
@@ -29,6 +30,7 @@ static volatile uint32_t *const critical_error_vector = (volatile uint32_t *)(0x
 static uint32_t vector_before;
 
 static bool in_graphics;
+static int picture_h = IMAGE_H;
 static uint8_t mode_before;
 static uint8_t shown[IMAGE_H][IMAGE_W]; /* what is in video memory, which is slow */
 static uint8_t shown_rgb[256][3];
@@ -92,6 +94,13 @@ static void on_abort(int signal_number)
     host_shutdown();
 }
 
+void host_set_picture_size(int width, int height)
+{
+    assert(width == IMAGE_W && (height == IMAGE_H || height == 240));
+    (void)width;
+    picture_h = height;
+}
+
 bool host_init(const char *title, char *error, size_t error_size)
 {
     static const uint8_t black[256][3] = {{0}};
@@ -99,6 +108,10 @@ bool host_init(const char *title, char *error, size_t error_size)
     (void)title;
     if (!has_vga()) {
         snprintf(error, error_size, "%s needs a VGA display.", host_program.title);
+        return false;
+    }
+    if (picture_h != IMAGE_H) { /* that needs Mode X */
+        snprintf(error, error_size, "%s cannot show its picture under DOS yet.", host_program.title);
         return false;
     }
     vector_before = *critical_error_vector;

@@ -40,11 +40,15 @@ typedef struct host_program {
 
 extern const host_program_t host_program;
 
+/* The size of the pictures host_present gets: 320x200, unless this sets 320x240 before host_init. The screen's shape is
+ * 4:3 either way. */
+void host_set_picture_size(int width, int height);
+
 /* Opens the screen. On failure returns false and fills error. */
 bool host_init(const char *title, char *error, size_t error_size);
 void host_shutdown(void);
 
-/* Shows a 320x200 image of colour numbers. May wait for the display to be ready for the next picture. */
+/* Shows an image of colour numbers, of the size set. May wait for the display to be ready for the next picture. */
 void host_present(const uint8_t *pixels, const uint8_t rgb[256][3]);
 
 /* How many pictures a second the game means to show. Returns the display's refresh rate if host_present will wait for

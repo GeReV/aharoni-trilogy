@@ -6,7 +6,9 @@
 #include <string.h>
 
 enum {
-    MAX_EVENTS = 256
+    MAX_EVENTS = 256,
+    PICTURE_W = 320,
+    MAX_PICTURE_H = 240
 };
 
 typedef struct timed_event {
@@ -19,7 +21,8 @@ static int event_count;
 static uint32_t now_ms;
 static uint32_t time_limit_ms = 60u * 60u * 1000u;
 static int present_count, shutdown_count;
-static uint8_t last_pixels[320 * 200];
+static uint8_t last_pixels[PICTURE_W * MAX_PICTURE_H];
+static int picture_h = 200;
 static void (*present_callback)(void);
 static void (*sound_callback)(const host_tone_t *tones, int count, bool repeat);
 static bool soft_sound;
@@ -80,6 +83,13 @@ int headless_shutdown_count(void)
     return shutdown_count;
 }
 
+void host_set_picture_size(int width, int height)
+{
+    assert(width == PICTURE_W && (height == 200 || height == MAX_PICTURE_H));
+    (void)width;
+    picture_h = height;
+}
+
 /* NOLINTNEXTLINE(readability-non-const-parameter): host.h declares it for every host; the others write the error */
 bool host_init(const char *title, char *error, size_t error_size)
 {
@@ -102,7 +112,7 @@ unsigned host_set_frame_rate(unsigned fps)
 void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
 {
     (void)rgb;
-    memcpy(last_pixels, pixels, sizeof last_pixels);
+    memcpy(last_pixels, pixels, (size_t)PICTURE_W * (size_t)picture_h);
     present_count++;
     now_ms += present_time_ms;
     if (refresh_rate > 0) {

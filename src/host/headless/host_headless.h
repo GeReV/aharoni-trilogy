@@ -15,7 +15,7 @@ void headless_set_time_limit(uint32_t ms);
 
 int headless_present_count(void);
 
-/* The last picture shown, 320x200 colour numbers; NULL before the first. */
+/* The last picture shown, colour numbers in the size the program set; NULL before the first. */
 const uint8_t *headless_last_pixels(void);
 
 /* Called after each picture; NULL for nothing. */

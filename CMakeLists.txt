@@ -95,6 +95,7 @@ endfunction()
 
 games_add_test(test_speaker games_common tests/common/test_speaker.c src/host/speaker.c)
 games_add_test(test_key_decoder games_common tests/common/test_key_decoder.c src/host/dos/key_decoder.c)
+games_add_test(test_picture_size games_common tests/common/test_picture_size.c src/host/headless/host_headless.c)
 games_add_test(test_palette games_common tests/common/test_palette.c)
 games_add_test(test_sha256 games_common tests/common/test_sha256.c)
 games_add_test(test_files games_common tests/common/test_files.c src/host/files.c)
