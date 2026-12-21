@@ -516,7 +516,7 @@ static bool load_fonts(loader_t *loader, const cJSON *root)
 {
     const cJSON *list = get_list(loader, root, "", "fonts", FONT_FILE_COUNT, FONT_FILE_COUNT), *item;
     font_t *fonts = loader->assets->fonts;
-    const image_t *image = NULL;
+    const image_t *image;
     int index = 0;
 
     if (list == NULL) {
@@ -536,7 +536,8 @@ static bool load_fonts(loader_t *loader, const cJSON *root)
         }
     }
 
-    return recolor_font(loader, &fonts[FONT_FILE_COUNT - 1], image, &fonts[FONT_FILE_COUNT]);
+    const image_t *last = &loader->assets->images[loader->assets->image_count - 1];
+    return recolor_font(loader, &fonts[FONT_FILE_COUNT - 1], last, &fonts[FONT_FILE_COUNT]);
 }
 
 /* ---- the whole folder ---- */

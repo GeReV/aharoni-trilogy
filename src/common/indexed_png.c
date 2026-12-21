@@ -211,7 +211,14 @@ static bool read_header(png_t *png, const uint8_t *data, size_t size)
     }
 
     if (kind != KIND_INDEXED) {
-        const char *name = kind == KIND_GREY ? "grey" : kind == KIND_RGB ? "RGB" : "not indexed";
+        const char *name = "not indexed";
+
+        if (kind == KIND_GREY) {
+            name = "grey";
+        } else if (kind == KIND_RGB) {
+            name = "RGB";
+        }
+
         snprintf(png->problem, png->problem_size,
                  "save it as an indexed PNG with the original palette (this one is %s)", name);
         return false;

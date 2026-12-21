@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <string.h>
 
 enum {
@@ -19,7 +20,7 @@ typedef struct placement {
 
 static uint8_t *page_at(renderer_t *r, int x, int y)
 {
-    return r->pages[r->draw_page] + y * SCREEN_W + x;
+    return r->pages[r->draw_page] + (ptrdiff_t)y * SCREEN_W + x;
 }
 
 static int smaller(int a, int b)
@@ -52,7 +53,7 @@ static bool is_whole(const image_view_t *view, const placement_t *place)
 static void draw(renderer_t *r, const image_view_t *view, const placement_t *place)
 {
     for (int row = place->top; row < place->bottom; row++) {
-        const uint8_t *from = view->pixels + row * view->stride;
+        const uint8_t *from = view->pixels + (ptrdiff_t)row * view->stride;
         uint8_t *to = page_at(r, place->x + place->left, place->y + row);
 
         for (int column = place->left; column < place->right; column++) {
@@ -68,7 +69,7 @@ static void draw(renderer_t *r, const image_view_t *view, const placement_t *pla
 static void draw_mirrored(renderer_t *r, const image_view_t *view, const placement_t *place)
 {
     for (int row = place->top; row < place->bottom; row++) {
-        const uint8_t *from = view->pixels + row * view->stride + view->width - 1;
+        const uint8_t *from = view->pixels + (ptrdiff_t)row * view->stride + view->width - 1;
         uint8_t *to = page_at(r, place->x + place->left, place->y + row);
 
         for (int column = place->left; column < place->right; column++) {
@@ -116,7 +117,8 @@ static void draw_tile(renderer_t *r, const image_view_t *tile, int x, int y)
     int top = larger(0, -y), bottom = smaller(TILE_SIZE, PLAYFIELD_H - y);
 
     for (int row = top; row < bottom; row++) {
-        memcpy(page_at(r, x + left, y + row), tile->pixels + row * tile->stride + left, (size_t)(right - left));
+        memcpy(page_at(r, x + left, y + row), tile->pixels + (ptrdiff_t)row * tile->stride + left,
+               (size_t)(right - left));
     }
 }
 
@@ -128,7 +130,7 @@ void render_tile_map(renderer_t *r, const tile_set_t *set, const tile_map_t *map
     int first_column = camera.x / TILE_SIZE, first_row = camera.y / TILE_SIZE;
 
     for (int column = first_column; column * TILE_SIZE < camera.x + SCREEN_W; column++) {
-        const uint8_t *cells = map->cells + column * map->height;
+        const uint8_t *cells = map->cells + (ptrdiff_t)column * map->height;
 
         for (int row = first_row; row * TILE_SIZE < camera.y + PLAYFIELD_H; row++) {
             draw_tile(r, &set->tiles[cells[row]], column * TILE_SIZE - camera.x, row * TILE_SIZE - camera.y);
@@ -213,7 +215,7 @@ void render_sprite_behind(renderer_t *r,
 
     /* The sprite's 0s are drawn too. */
     for (int row = place.top; row < place.bottom; row++) {
-        const uint8_t *from = sprite->view.pixels + row * sprite->view.stride;
+        const uint8_t *from = sprite->view.pixels + (ptrdiff_t)row * sprite->view.stride;
         uint8_t *to = page_at(r, x + place.left, y + row);
 
         for (int column = place.left; column < place.right; column++) {
@@ -262,7 +264,7 @@ void render_fill(renderer_t *r, int x1, int y1, int x2, int y2, uint8_t color)
     }
 
     for (int y = y1; y <= y2; y++) {
-        memset(page_at(r, x1, y), color, (size_t)(x2 - x1 + 1));
+        memset(page_at(r, x1, y), color, (size_t)x2 - (size_t)x1 + 1);
     }
 }
 

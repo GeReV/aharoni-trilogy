@@ -66,6 +66,13 @@ static void show_map(view_t *view, int index)
     colors_init(&view->colors);
     colors_set_background(&view->colors, background[0], background[1], background[2]);
     colors_set_level(&view->colors, FADED_IN, 1, LAST_FADED);
+
+    if (index == MAP_INTRO) { /* scn_IntroCredits, SKATE 19c7:01a9 */
+        colors_set(&view->colors, 0xF2, 40, 40, 45);
+        colors_set(&view->colors, 0xF3, 33, 33, 38);
+        colors_set(&view->colors, 0xF4, 26, 26, 31);
+        colors_set(&view->colors, 0xF5, 15, 15, 20);
+    }
 }
 
 static void change_map(view_t *view, int step)
@@ -111,10 +118,22 @@ static void hold(int *held, int direction, bool down)
 
 static bool handle_arrow(view_t *view, uint8_t key, bool down)
 {
-    int x = key == KEY_LEFT ? -1 : key == KEY_RIGHT ? 1 : 0;
-    int y = key == KEY_UP ? -1 : key == KEY_DOWN ? 1 : 0;
+    int x = 0, y = 0;
 
-    if (x == 0 && y == 0) {
+    switch (key) {
+    case KEY_LEFT:
+        x = -1;
+        break;
+    case KEY_RIGHT:
+        x = 1;
+        break;
+    case KEY_UP:
+        y = -1;
+        break;
+    case KEY_DOWN:
+        y = 1;
+        break;
+    default:
         return false;
     }
 

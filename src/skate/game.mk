@@ -8,7 +8,9 @@ SKATE_DATA ?= $(SKATE_DECOMP)/orig
 export SKATE_DATA
 
 SKATE_ASSETS := build/assets/skate
-SKATE_DOS_OBJECTS := $(call dos_objects,$(wildcard src/skate/render/*.c src/skate/extract/*.c))
+SKATE_DOS_DIR := $(DOS)/skate
+SKATE_DOS_GAME := $(call dos_objects,$(wildcard src/skate/render/*.c src/skate/extract/*.c))
+SKATE_DOS_VIEWER := $(call dos_objects,$(wildcard src/skate/app/*.c src/skate/viewer/*.c))
 
 .PHONY: skate-test skate-test-asan skate-assets skate-view skate-dos skate-dos-check skate-dos-test skate-dos-dist
 
@@ -28,10 +30,19 @@ skate-view: build
 	@[ -f $(SKATE_ASSETS)/manifest.jsn ] || $(MAKE) skate-assets
 	build/skate_view --assets $(SKATE_ASSETS)
 
-skate-dos: skate-dos-check
+skate-dos: $(SKATE_DOS_DIR)/skview.exe
 
-skate-dos-check: $(SKATE_DOS_OBJECTS)
+skate-dos-check: $(SKATE_DOS_GAME) $(SKATE_DOS_VIEWER)
 
-# Nothing to run or to pass on until the DOS host shows 320x240.
-skate-dos-test skate-dos-dist:
+skate-dos-test: build $(SKATE_DOS_DIR)/skview.exe $(DOS_TOOLS)
+	SKATE_DOS="$(CURDIR)/$(SKATE_DOS_DIR)" $(PYTEST) tests/skate/tools/test_dos.py -q -s \
+		-p no:cacheprovider
+
+# Nothing to pass on until the DOS host shows 320x240.
+skate-dos-dist:
 	@:
+
+$(SKATE_DOS_DIR)/skview.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_VIEWER) $(DOS_FILES) $(DOS_HOST)
+	@mkdir -p $(@D)
+	@echo "wlink $@"
+	@$(DOS_LINK)

@@ -70,6 +70,11 @@ static bool write_file(writer_t *w, const char *file, const void *bytes, size_t 
 
 static bool canvas_init(writer_t *w, canvas_t *canvas, int width, int height)
 {
+    if (width < 1 || height < 1) {
+        snprintf(w->error, w->error_size, "an image of %dx%d pixels is empty", width, height);
+        return false;
+    }
+
     canvas->width = width;
     canvas->height = height;
     canvas->pixels = calloc((size_t)width, (size_t)height);
