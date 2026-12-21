@@ -14,7 +14,8 @@ from decomp import DOSBOX, run_dos  # noqa: E402
 from png_read import read_rgba  # noqa: E402
 from test_traces import TRACES, play, same_output  # noqa: E402
 
-BUILT = Path(os.environ.get("SUPERKOF_DOS") or "")  # the shared programs are in the folder above
+BUILT = Path(os.environ.get("SUPERKOF_DOS") or "")
+SHARED = {"testhost.exe", "typer.exe"}  # in the folder above
 SOME = ["boss20", "doors", "help", "level02", "scores", "title"]
 SCRIPTS = sorted(p.stem for p in TRACES.glob("*.txt")) if os.environ.get("SUPERKOF_ALL_DOS") else SOME
 
@@ -28,8 +29,7 @@ def drive(folder, *programs, assets=None):
     """A folder with these programs, to be drive C."""
     folder.mkdir()
     for name in programs:
-        ours = BUILT / name
-        shutil.copyfile(ours if ours.exists() else BUILT.parent / name, folder / name)
+        shutil.copyfile((BUILT.parent if name in SHARED else BUILT) / name, folder / name)
     if assets is not None:
         shutil.copytree(assets, folder / "assets")
     return folder

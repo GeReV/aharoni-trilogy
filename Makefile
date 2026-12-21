@@ -33,6 +33,10 @@ DOS_LINK = $(WATCOM_ENV) wlink option quiet system dos32a option stack=64k name 
 C_SOURCES := $(shell find src tests tools -name '*.[ch]' | sort)
 CLANG_FORMAT ?= clang-format
 RUN_CLANG_TIDY ?= run-clang-tidy
+# Faster, in 6 processes: make test PYTEST="uv run --with pytest --with pytest-xdist pytest -n 6"
+PYTEST ?= uv run --with pytest pytest
+empty :=
+space := $(empty) $(empty)
 
 .PHONY: build shared-test build-asan test test-asan dos dos-check dos-test dos-dist dos-watcom
 .PHONY: format format-check lint clean
@@ -41,10 +45,10 @@ build:
 	cmake -S . -B build
 	cmake --build build -j
 
-# The C tests of every game are here too: CTest runs them together.
+# All but the games' tests, whose names start with the game's.
 shared-test: build
-	ctest --test-dir build --output-on-failure
-	uv run --with pytest pytest tests/common -q -p no:cacheprovider
+	ctest --test-dir build --output-on-failure -E '^($(subst $(space),|,$(strip $(GAMES))))_'
+	$(PYTEST) tests/common -q -p no:cacheprovider
 
 build-asan:
 	cmake -S . -B build/asan -DGAMES_SANITIZE=ON

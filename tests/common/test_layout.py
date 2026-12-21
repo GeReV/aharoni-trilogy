@@ -14,7 +14,7 @@ def sources(*folders):
 
 def games_included(path):
     """Includes start from src/ ("superkof/game/game.h") or from the root ("tests/superkof/c/fake_assets.h")."""
-    names = re.findall(r'^\s*#\s*include\s+"([^"]+)"', path.read_text(encoding="utf-8"), re.M)
+    names = re.findall(r'^\s*#\s*include\s+[<"]([^>"]+)[>"]', path.read_text(encoding="utf-8"), re.M)
     return {part for name in names for part in name.split("/")[:-1]} & GAMES
 
 
@@ -32,8 +32,9 @@ def test_no_game_includes_another():
 
 
 def test_shared_code_names_no_game():
-    named = re.compile(r"super ?kof|monkey\.rsc", re.I)
-    lines = [f"{p}:{number}" for p in sources(ROOT / "src/common", ROOT / "src/host")
+    named = re.compile("|".join([*GAMES, "super kof", r"\w+\.rsc"]), re.I)
+    shared = [*sources(ROOT / "src/common", ROOT / "src/host"), *sorted((ROOT / "tools").glob("*.py"))]
+    lines = [f"{p}:{number}" for p in shared
              for number, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
              if named.search(line) and '/* "' not in line]  # host.h gives an example
     assert lines == []

@@ -68,6 +68,9 @@ A new game needs its folders, `add_subdirectory(src/GAME)` in `CMakeLists.txt`, 
 its programs in `.github/workflows/build.yml` and an entry in the README. `src/superkof/game.mk` shows the `make`
 targets a game provides. Each program defines `host_program`, its name for messages.
 
+All the games may run from this folder, so each needs its own names for the assets folder and the score file (Super Kof
+has `assets/` and `score.dat`), and both belong in `.gitignore`: extracted art never goes into git.
+
 ## Style
 
 `.clang-format` sets the layout and `.clang-tidy` the checks. Both need clang 18 or later: other versions lay out a
