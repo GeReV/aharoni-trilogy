@@ -52,66 +52,22 @@ target_include_directories(games_common PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_S
 target_link_libraries(games_common PUBLIC games_third_party)
 games_set_warnings(games_common)
 
-file(GLOB superkof_sources CONFIGURE_DEPENDS src/render/*.c src/game/*.c src/extract/*.c)
-add_library(superkof_game STATIC ${superkof_sources})
-target_link_libraries(superkof_game PUBLIC games_common)
-games_set_warnings(superkof_game)
+# A program from C files, which are named from the project's root in every CMakeLists.txt.
+function(games_add_executable name library)
+  set(sources ${ARGN})
+  list(TRANSFORM sources PREPEND ${CMAKE_SOURCE_DIR}/)
+  add_executable(${name} ${sources})
+  target_link_libraries(${name} PRIVATE ${library})
+  games_set_warnings(${name})
+endfunction()
 
 enable_testing()
 
-# A test program linked with a library. It runs in the build folder of the CMakeLists.txt that adds it.
+# A test program. It runs in the build folder of the CMakeLists.txt that adds it, so games do not share its files.
 function(games_add_test name library)
-  add_executable(${name} ${ARGN})
-  target_link_libraries(${name} PRIVATE ${library})
-  games_set_warnings(${name})
+  games_add_executable(${name} ${library} ${ARGN})
   add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 endfunction()
-
-games_add_test(test_speaker games_common tests/common/test_speaker.c src/host/speaker.c)
-games_add_test(test_key_decoder games_common tests/common/test_key_decoder.c src/host/dos/key_decoder.c)
-games_add_test(test_tone_player superkof_game tests/c/test_tone_player.c src/host/dos/tone_player.c)
-games_add_test(test_tunes superkof_game tests/c/test_tunes.c)
-games_add_test(test_sound superkof_game tests/c/test_sound.c src/host/headless/host_headless.c)
-games_add_test(test_palette games_common tests/common/test_palette.c)
-games_add_test(test_render superkof_game tests/c/test_render.c)
-games_add_test(test_scene superkof_game tests/c/test_scene.c)
-games_add_test(test_game_core superkof_game tests/c/test_game_core.c)
-games_add_test(test_hud superkof_game tests/c/test_hud.c)
-games_add_test(test_sha256 games_common tests/common/test_sha256.c)
-games_add_test(test_files games_common tests/common/test_files.c src/host/files.c)
-games_add_test(test_extract superkof_game tests/c/test_extract.c src/host/files.c)
-games_add_test(test_scores superkof_game tests/c/test_scores.c)
-games_add_test(test_ahead superkof_game tests/c/test_ahead.c src/host/headless/host_headless.c)
-games_add_test(test_pacer superkof_game tests/c/test_pacer.c)
-games_add_test(test_motion superkof_game tests/c/test_motion.c src/host/headless/host_headless.c)
-games_add_test(test_notice superkof_game tests/c/test_notice.c src/host/headless/host_headless.c)
-games_add_test(test_title superkof_game tests/c/test_title.c src/host/headless/host_headless.c)
-games_add_test(test_quick superkof_game tests/c/test_quick.c src/host/headless/host_headless.c)
-games_add_test(test_wait superkof_game tests/c/test_wait.c src/host/headless/host_headless.c)
-
-# The loader tests use small asset folders written by a Python script; without Python they are left out.
-find_package(Python3 3.11 COMPONENTS Interpreter)
-if(Python3_Interpreter_FOUND)
-  add_test(NAME make_fixtures
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/tools/make_fixture.py ${CMAKE_BINARY_DIR}/fixtures)
-  set_tests_properties(make_fixtures PROPERTIES FIXTURES_SETUP asset_fixtures)
-  games_add_test(test_assets superkof_game tests/c/test_assets.c)
-  set_tests_properties(test_assets PROPERTIES FIXTURES_REQUIRED asset_fixtures)
-else()
-  message(WARNING "Python 3.11 not found: the asset loader tests are left out")
-endif()
-
-add_executable(dump_tool tests/c/dump_tool.c)
-target_link_libraries(dump_tool PRIVATE superkof_game)
-games_set_warnings(dump_tool)
-
-add_executable(sound_tool tests/c/sound_tool.c src/host/speaker.c)
-target_link_libraries(sound_tool PRIVATE superkof_game)
-games_set_warnings(sound_tool)
-
-add_executable(trace_main tests/c/trace_main.c src/host/headless/host_headless.c)
-target_link_libraries(trace_main PRIVATE superkof_game)
-games_set_warnings(trace_main)
 
 # SDL3: the installed one if there is one, else built from source and linked statically.
 find_package(SDL3 3.2 CONFIG QUIET)
@@ -129,16 +85,24 @@ if(NOT SDL3_FOUND)
   FetchContent_MakeAvailable(SDL3)
 endif()
 
+# A program with a window: the C files, the SDL host and the folder functions.
+function(games_add_program name library)
+  games_add_executable(${name} ${library} ${ARGN} src/host/files.c src/host/speaker.c src/host/sdl/host_sdl.c
+    src/host/sdl/sound_sdl.c src/host/sdl/scan_codes.c)
+  target_compile_definitions(${name} PRIVATE HOST_USE_SDL_MAIN)
+  target_link_libraries(${name} PRIVATE SDL3::SDL3)
+endfunction()
+
+games_add_test(test_speaker games_common tests/common/test_speaker.c src/host/speaker.c)
+games_add_test(test_key_decoder games_common tests/common/test_key_decoder.c src/host/dos/key_decoder.c)
+games_add_test(test_palette games_common tests/common/test_palette.c)
+games_add_test(test_sha256 games_common tests/common/test_sha256.c)
+games_add_test(test_files games_common tests/common/test_files.c src/host/files.c)
 games_add_test(test_scan_codes games_common tests/common/test_scan_codes.c src/host/sdl/scan_codes.c)
 target_link_libraries(test_scan_codes PRIVATE SDL3::SDL3)
 
-function(games_add_program name main_file)
-  add_executable(${name} ${main_file} src/app/find_assets.c src/host/files.c src/host/sdl/host_sdl.c
-    src/host/sdl/sound_sdl.c src/host/sdl/scan_codes.c src/host/speaker.c)
-  target_compile_definitions(${name} PRIVATE HOST_USE_SDL_MAIN)
-  target_link_libraries(${name} PRIVATE superkof_game SDL3::SDL3)
-  games_set_warnings(${name})
-endfunction()
+# The loader tests use small asset folders written by a Python script; without Python they are left out.
+find_package(Python3 3.11 COMPONENTS Interpreter)
 
-games_add_program(superkof src/app/main.c)
-games_add_program(superkof_view src/viewer/main.c)
+# The games.
+add_subdirectory(src/superkof)

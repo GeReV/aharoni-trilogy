@@ -1,4 +1,4 @@
-/* typer: sends key bytes to the program that runs next, at exact times; tests/tools/test_dos.py uses it.
+/* typer: sends key bytes to the program that runs next, at exact times; tests/superkof/tools/test_dos.py uses it.
  *
  * Reads KEYS.TXT and stays in memory. There, a number is a wait in ticks of 1/18.2 s, and xHH a byte in hex that the
  * keyboard controller then delivers as if a key had sent it. Unlike DOSBox-X's AUTOTYPE it can hold several keys.

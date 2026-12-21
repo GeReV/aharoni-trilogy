@@ -4,17 +4,19 @@ import signal
 import subprocess
 from pathlib import Path
 
-RE = Path(os.environ.get("SUPERKOF_DECOMP") or Path(__file__).resolve().parents[2] / "superkof-decomp").resolve()
-DOSBOX = Path(os.environ.get("DOSBOX_X") or RE / "toolchain" / "dosbox-x" / "dosbox-x")
+
+def find(default: Path) -> Path:
+    """The DOSBox-X program: DOSBOX_X names it, else it is the default. It may not exist."""
+    return Path(os.environ.get("DOSBOX_X") or default)
 
 
 class DosError(Exception):
     pass
 
 
-def run(folder: Path, *commands: str, cycles: int | str = "max", seconds: float = 300, keys: str | None = None,
-        settings: tuple[str, ...] = ()) -> str:
-    """Run commands in folder, which is drive C. Returns what they printed to standard output.
+def run(emulator: Path, folder: Path, *commands: str, cycles: int | str = "max", seconds: float = 300,
+        keys: str | None = None, settings: tuple[str, ...] = ()) -> str:
+    """Run commands with this DOSBox-X in folder, which is drive C. Returns what they printed to standard output.
 
     cycles: instructions a millisecond, or "max". ("fixed 25000" would silently mean 3000.)
     keys: arguments for DOSBox-X's AUTOTYPE, which types while the commands run: "-w 2 -p 0.3 right enter".
@@ -27,8 +29,8 @@ def run(folder: Path, *commands: str, cycles: int | str = "max", seconds: float 
     options = [part for setting in (f"cycles={cycles}", f"core={'dynamic' if cycles == 'max' else 'normal'}", *settings)
                for part in ("-set", setting)]
     process = subprocess.Popen(
-        [str(DOSBOX), "-defaultconf", "-nopromptfolder", "-nogui", "-silent", *options, "-c", f"mount c {folder}", "-c",
-         "c:", "-c", "RUN.BAT"],
+        [str(emulator), "-defaultconf", "-nopromptfolder", "-nogui", "-silent", *options, "-c", f"mount c {folder}",
+         "-c", "c:", "-c", "RUN.BAT"],
         env={**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"}, cwd=folder,
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     try:

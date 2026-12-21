@@ -1,4 +1,4 @@
-/* test_host: the DOS host on a real (or emulated) PC. Run by tests/tools/test_dos.py.
+/* test_host: the DOS host on a real (or emulated) PC. Run by tests/superkof/tools/test_dos.py.
  *
  *   test_host            checks the host while it runs, and what it leaves behind
  *   test_host keys       prints the keys that arrive in 6 seconds
