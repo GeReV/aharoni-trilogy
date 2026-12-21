@@ -1,0 +1,25 @@
+/* extract.h: turns the player's DATA1.RSC to DATA3.RSC, SONG.MBK and SPEAKER.MUS into the assets folder the game loads. */
+#ifndef SKATE_EXTRACT_EXTRACT_H
+#define SKATE_EXTRACT_EXTRACT_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+/* The file that marks <out>.new and <out>.old as made by the extractor, so they may be removed or moved back. */
+#define EXTRACT_MARKER "skate.tmp"
+
+/* The games' folders have the same name, and a player may put two games in one place. */
+typedef enum assets_owner {
+    ASSETS_NONE, /* no folder, or none with a manifest */
+    ASSETS_OURS,
+    ASSETS_OTHER,
+    ASSETS_UNREADABLE /* a manifest that is not JSON */
+} assets_owner_t;
+
+assets_owner_t assets_owner(const char *folder);
+
+/* Reads the files in data_folder and writes the assets folder out_dir. Our own assets folder is replaced only with
+ * force, any other folder with something in it never. On failure fills error and leaves no new files behind. */
+bool extract_assets(const char *data_folder, const char *out_dir, bool force, char *error, size_t error_size);
+
+#endif

@@ -1,19 +1,26 @@
 # The Skateboard Kid's part of the Makefile, which includes this. Paths start at the project's root.
+#   make skate-assets   extract the game's files into build/assets/skate (assets/ is Super Kof's)
 SKATE_DECOMP ?= ../skate-decomp
 export SKATE_DECOMP
 # The folder with DATA1.RSC to DATA3.RSC, SONG.MBK and SPEAKER.MUS.
 SKATE_DATA ?= $(SKATE_DECOMP)/orig
 export SKATE_DATA
 
+SKATE_ASSETS := build/assets/skate
 SKATE_DOS_OBJECTS := $(call dos_objects,$(wildcard src/skate/render/*.c src/skate/extract/*.c))
 
-.PHONY: skate-test skate-test-asan skate-dos skate-dos-check skate-dos-test skate-dos-dist
+.PHONY: skate-test skate-test-asan skate-assets skate-dos skate-dos-check skate-dos-test skate-dos-dist
 
 skate-test: build
 	ctest --test-dir build --output-on-failure -R '^skate_'
+	$(PYTEST) tests/skate/tools -q -p no:cacheprovider
 
-# build-asan runs the C tests.
 skate-test-asan: build-asan
+	GAMES_BUILD="$(CURDIR)/build/asan" $(PYTEST) tests/skate/tools -q -p no:cacheprovider
+
+skate-assets: build
+	mkdir -p build/assets
+	build/skate_dump_tool extract "$(SKATE_DATA)" $(SKATE_ASSETS)
 
 skate-dos: skate-dos-check
 

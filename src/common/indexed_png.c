@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "common/read_file.h"
+
 #define STBI_ONLY_PNG
 #define STBI_NO_LINEAR
 #define STBI_NO_HDR
@@ -409,35 +411,6 @@ static bool unpack(png_t *png, image_t *image)
     image->width = png->width;
     image->height = png->height;
     return true;
-}
-
-/* NULL if it cannot be read; an empty file is not NULL. */
-static uint8_t *read_file(const char *path, size_t *size)
-{
-    FILE *file = fopen(path, "rb");
-    uint8_t *data = NULL;
-
-    if (file == NULL) {
-        return NULL;
-    }
-
-    if (fseek(file, 0, SEEK_END) == 0) {
-        long length = ftell(file);
-
-        if (length >= 0 && fseek(file, 0, SEEK_SET) == 0) {
-            data = malloc((size_t)length + 1);
-
-            if (data != NULL && fread(data, 1, (size_t)length, file) != (size_t)length) {
-                free(data);
-                data = NULL;
-            }
-
-            *size = (size_t)length;
-        }
-    }
-
-    fclose(file);
-    return data;
 }
 
 bool indexed_png_load(image_t *image, const char *path, const uint8_t rgb[256][3], char *error, size_t error_size)
