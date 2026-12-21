@@ -1,0 +1,7 @@
+# The Skateboard Kid. C files are named from the project's root, except in GLOB.
+file(GLOB skate_sources CONFIGURE_DEPENDS render/*.c extract/*.c)
+add_library(skate_game STATIC ${skate_sources})
+target_link_libraries(skate_game PUBLIC games_common)
+games_set_warnings(skate_game)
+
+games_add_test(skate_test_colors skate_game tests/skate/c/test_colors.c)

@@ -114,3 +114,4 @@ endif()
 
 # The games.
 add_subdirectory(src/superkof)
+add_subdirectory(src/skate)
