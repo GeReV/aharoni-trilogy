@@ -5,7 +5,7 @@
 
 #include "extract/extract.h"
 #include "host/files.h"
-#include "tests/c/check.h"
+#include "tests/common/check.h"
 
 #define ROOT "t_extract"
 

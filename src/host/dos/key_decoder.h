@@ -1,6 +1,6 @@
 /* key_decoder.h: from the bytes a PC keyboard sends to key events. Plain C, so that it is tested on any machine. */
-#ifndef SUPERKOF_HOST_DOS_KEY_DECODER_H
-#define SUPERKOF_HOST_DOS_KEY_DECODER_H
+#ifndef HOST_DOS_KEY_DECODER_H
+#define HOST_DOS_KEY_DECODER_H
 
 #include <stdbool.h>
 #include <stdint.h>

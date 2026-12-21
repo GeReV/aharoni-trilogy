@@ -1,6 +1,6 @@
 /* host.h: all that the game knows about the machine it runs on. */
-#ifndef SUPERKOF_HOST_HOST_H
-#define SUPERKOF_HOST_HOST_H
+#ifndef HOST_HOST_H
+#define HOST_HOST_H
 
 #include <stdbool.h>
 #include <stddef.h>

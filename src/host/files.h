@@ -1,7 +1,7 @@
 /* files.h: folders, on every system the game runs on. Files themselves go through C's stdio, and renaming through its
  * rename(). */
-#ifndef SUPERKOF_HOST_FILES_H
-#define SUPERKOF_HOST_FILES_H
+#ifndef HOST_FILES_H
+#define HOST_FILES_H
 
 #include <stdbool.h>
 

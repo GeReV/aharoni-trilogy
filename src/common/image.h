@@ -1,12 +1,12 @@
 /* image.h: PNG files as 8-bit images that share one palette. */
-#ifndef SUPERKOF_RENDER_IMAGE_H
-#define SUPERKOF_RENDER_IMAGE_H
+#ifndef COMMON_IMAGE_H
+#define COMMON_IMAGE_H
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
-#include "render/palette.h"
+#include "common/palette.h"
 
 /* A rectangle of colour numbers inside an image that somebody else owns. */
 typedef struct image_view {

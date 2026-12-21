@@ -1,6 +1,6 @@
 /* host_headless.h: a host without screen or keyboard, for tests. Time passes only when the game sleeps. */
-#ifndef SUPERKOF_HOST_HEADLESS_H
-#define SUPERKOF_HOST_HEADLESS_H
+#ifndef HOST_HEADLESS_H
+#define HOST_HEADLESS_H
 
 #include "host/host.h"
 

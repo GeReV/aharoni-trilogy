@@ -1,7 +1,7 @@
 /* The tunes and effects as tones. tests/tools/test_sound.py compares the notes with the Pascal. */
 #include "game/tunes.h"
 
-#include "tests/c/check.h"
+#include "tests/common/check.h"
 
 static host_tone_t tones[HOST_MAX_TONES];
 

@@ -7,7 +7,7 @@
 #include <stdio.h>
 
 #include "host/files.h"
-#include "tests/c/check.h"
+#include "tests/common/check.h"
 
 static void write_file(const char *path)
 {

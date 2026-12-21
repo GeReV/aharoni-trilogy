@@ -1,5 +1,5 @@
 #include "render/scene.h"
-#include "tests/c/check.h"
+#include "tests/common/check.h"
 
 enum {
     SPRITE_COLOR = 100,

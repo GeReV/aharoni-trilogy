@@ -21,7 +21,7 @@ export SUPERKOF_DECOMP
 # One set of flags for checking and for the programs: -ox optimizes, -3r is for a 386.
 WCC_FLAGS := -zq -bt=dos -za99 -ox -3r -i=src -i=.
 DOS := build/dos
-DOS_SHARED := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/render/*.c src/game/*.c third_party/*/*.c))
+DOS_SHARED := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/common/*.c src/render/*.c src/game/*.c third_party/*/*.c))
 DOS_APP := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/app/*.c src/extract/*.c) src/host/files.c)
 DOS_TRACE := $(patsubst %.c,$(DOS)/obj/%.obj,src/host/headless/host_headless.c tests/c/trace_main.c)
 DOS_HOST := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/host/dos/*.c))
@@ -46,10 +46,10 @@ test: build
 	uv run --with pytest pytest tests/tools -q -p no:cacheprovider
 
 test-asan:
-	cmake -S . -B build/asan -DSUPERKOF_SANITIZE=ON
+	cmake -S . -B build/asan -DGAMES_SANITIZE=ON
 	cmake --build build/asan -j
 	ctest --test-dir build/asan --output-on-failure
-	SUPERKOF_BUILD="$(CURDIR)/build/asan" uv run --with pytest pytest tests/tools/test_traces.py -q -p no:cacheprovider
+	GAMES_BUILD="$(CURDIR)/build/asan" uv run --with pytest pytest tests/tools/test_traces.py -q -p no:cacheprovider
 
 assets: build
 	build/superkof --extract "$(SUPERKOF_RSC)" --assets assets
@@ -93,21 +93,21 @@ $(DOS)/obj/%.obj: %.c $(DOS_HEADERS) Makefile | dos-watcom
 
 # The host may use what Open Watcom has for DOS. What runs in an interrupt finds some other stack: -s -zu.
 $(DOS)/obj/src/host/dos/%.obj: EXTRA_FLAGS := -ze -s -zu
-$(DOS)/obj/src/host/dos/host_dos.obj $(DOS)/obj/tests/dos/test_host.obj: EXTRA_FLAGS := -ze
+$(DOS)/obj/src/host/dos/host_dos.obj $(DOS)/obj/tests/common/dos/test_host.obj: EXTRA_FLAGS := -ze
 
 $(DOS)/superkof.exe: $(DOS_SHARED) $(DOS_APP) $(DOS_HOST)
 	@echo "wlink $@"
 	@$(DOS_LINK)
 
-$(DOS)/testhost.exe: $(DOS)/obj/tests/dos/test_host.obj $(DOS_HOST)
+$(DOS)/testhost.exe: $(DOS)/obj/tests/common/dos/test_host.obj $(DOS_HOST)
 	@echo "wlink $@"
 	@$(DOS_LINK)
 
-$(DOS)/typer.exe: tests/dos/typer.c Makefile | dos-watcom
+$(DOS)/typer.exe: tests/common/dos/typer.c Makefile | dos-watcom
 	@echo "wcc $<"
-	@mkdir -p $(DOS)/obj/tests/dos
-	@$(WATCOM_ENV) wcc -zq -bt=dos -ms -s -ox -wx -we -fo=$(DOS)/obj/tests/dos/typer.obj $<
-	@$(WATCOM_ENV) wlink option quiet system dos name $@ file $(DOS)/obj/tests/dos/typer.obj
+	@mkdir -p $(DOS)/obj/tests/common/dos
+	@$(WATCOM_ENV) wcc -zq -bt=dos -ms -s -ox -wx -we -fo=$(DOS)/obj/tests/common/dos/typer.obj $<
+	@$(WATCOM_ENV) wlink option quiet system dos name $@ file $(DOS)/obj/tests/common/dos/typer.obj
 
 $(DOS)/trace.exe: $(DOS_SHARED) $(DOS_TRACE)
 	@echo "wlink $@"

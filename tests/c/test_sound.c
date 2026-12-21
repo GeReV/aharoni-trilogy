@@ -9,8 +9,8 @@
 #include "game/setup.h"
 #include "game/wait.h"
 #include "host/headless/host_headless.h"
-#include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
+#include "tests/common/check.h"
 
 enum {
     MAX_REPORTS = 200,

@@ -1,5 +1,5 @@
 #include "game/pacer.h"
-#include "tests/c/check.h"
+#include "tests/common/check.h"
 
 static pacer_t pacer;
 

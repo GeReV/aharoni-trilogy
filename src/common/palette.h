@@ -1,6 +1,6 @@
 /* palette.h: the one 256-colour palette, collected from the colours the images use. */
-#ifndef SUPERKOF_RENDER_PALETTE_H
-#define SUPERKOF_RENDER_PALETTE_H
+#ifndef COMMON_PALETTE_H
+#define COMMON_PALETTE_H
 
 #include <stdint.h>
 

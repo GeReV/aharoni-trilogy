@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef SUPERKOF_USE_SDL_MAIN
+#ifdef HOST_USE_SDL_MAIN
 #include <SDL3/SDL_main.h>
 #endif
 

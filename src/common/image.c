@@ -1,4 +1,4 @@
-#include "render/image.h"
+#include "common/image.h"
 
 #include <stdio.h>
 #include <stdlib.h>

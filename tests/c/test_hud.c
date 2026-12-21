@@ -3,8 +3,8 @@
 #include <stdlib.h>
 
 #include "game/text.h"
-#include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
+#include "tests/common/check.h"
 
 enum {
     BACKGROUND = 9

@@ -1,6 +1,6 @@
 /* check.h: the smallest test support that works on every compiler we target. */
-#ifndef SUPERKOF_TESTS_CHECK_H
-#define SUPERKOF_TESTS_CHECK_H
+#ifndef TESTS_CHECK_H
+#define TESTS_CHECK_H
 
 #include <stdio.h>
 #include <string.h>

@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 
-BUILD = Path(os.environ.get("SUPERKOF_BUILD") or Path(__file__).resolve().parents[2] / "build")
+BUILD = Path(os.environ.get("GAMES_BUILD") or Path(__file__).resolve().parents[2] / "build")
 
 
 def program(name: str) -> Path:

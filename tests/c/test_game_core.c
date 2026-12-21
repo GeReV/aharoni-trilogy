@@ -2,8 +2,8 @@
 #include "game/game.h"
 #include "game/object.h"
 #include "game/random.h"
-#include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
+#include "tests/common/check.h"
 
 static game_t g;
 

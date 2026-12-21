@@ -1,6 +1,6 @@
 #include "game/scores.h"
 
-#include "tests/c/check.h"
+#include "tests/common/check.h"
 
 #define SCORE_FILE "test_scores.dat"
 

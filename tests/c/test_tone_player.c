@@ -1,9 +1,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "check.h"
 #include "game/tunes.h"
 #include "host/dos/tone_player.h"
+#include "tests/common/check.h"
 
 enum {
     TICK = 65536,

@@ -511,7 +511,7 @@ bool write_assets(rsc_t *rsc, const char *root)
     w.root = root;
     cJSON *manifest = cJSON_CreateObject();
 
-    /* Rows unfiltered: faster on a 386 than trying every filter on every row, and readable by tests/tools/png_read. */
+    /* Rows unfiltered: faster on a 386 than trying every filter on every row, and readable by tests/common/png_read. */
     stbi_write_force_png_filter = 0;
     stbi_write_png_compression_level = 1;
 

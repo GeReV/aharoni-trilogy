@@ -1,6 +1,6 @@
 /* speaker.h: the PC's speaker in software, for hosts that have none. */
-#ifndef SUPERKOF_HOST_SPEAKER_H
-#define SUPERKOF_HOST_SPEAKER_H
+#ifndef HOST_SPEAKER_H
+#define HOST_SPEAKER_H
 
 #include "host/host.h"
 

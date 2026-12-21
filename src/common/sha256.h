@@ -1,6 +1,6 @@
 /* sha256.h: SHA-256 (FIPS 180-4), to know MONKEY.RSC when we see it. */
-#ifndef SUPERKOF_EXTRACT_SHA256_H
-#define SUPERKOF_EXTRACT_SHA256_H
+#ifndef COMMON_SHA256_H
+#define COMMON_SHA256_H
 
 #include <stddef.h>
 #include <stdint.h>

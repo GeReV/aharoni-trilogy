@@ -1,7 +1,7 @@
 /* tone_player.h: plays a list of tones on the PC's timer chip. It says what to write; the timer's interrupt writes it.
  * Plain C, so that it is tested on any machine, and with 32-bit arithmetic only. */
-#ifndef SUPERKOF_HOST_DOS_TONE_PLAYER_H
-#define SUPERKOF_HOST_DOS_TONE_PLAYER_H
+#ifndef HOST_DOS_TONE_PLAYER_H
+#define HOST_DOS_TONE_PLAYER_H
 
 #include <stdbool.h>
 #include <stdint.h>

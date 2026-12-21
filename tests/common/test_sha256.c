@@ -2,8 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "extract/sha256.h"
-#include "tests/c/check.h"
+#include "common/sha256.h"
+#include "tests/common/check.h"
 
 static void check_digest(const char *input, size_t size, const char *expected)
 {

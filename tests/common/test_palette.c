@@ -1,5 +1,5 @@
-#include "render/palette.h"
-#include "tests/c/check.h"
+#include "common/palette.h"
+#include "tests/common/check.h"
 
 static void test_starts_with_ega_colors(void)
 {

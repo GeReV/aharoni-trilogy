@@ -3,7 +3,7 @@
 
 #include <stdlib.h>
 
-#include "tests/c/check.h"
+#include "tests/common/check.h"
 
 enum {
     RATE = 48000,

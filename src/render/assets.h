@@ -5,8 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "render/image.h"
-#include "render/palette.h"
+#include "common/image.h"
+#include "common/palette.h"
 
 enum {
     SPRITE_COUNT = 44,

@@ -1,6 +1,6 @@
 /* timer_dos.h: the PC's timer interrupt. It keeps the time and plays the sound. */
-#ifndef SUPERKOF_HOST_DOS_TIMER_DOS_H
-#define SUPERKOF_HOST_DOS_TIMER_DOS_H
+#ifndef HOST_DOS_TIMER_DOS_H
+#define HOST_DOS_TIMER_DOS_H
 
 #include <stdbool.h>
 #include <stdint.h>

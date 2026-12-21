@@ -1,5 +1,5 @@
 #include "host/sdl/scan_codes.h"
-#include "tests/c/check.h"
+#include "tests/common/check.h"
 
 /* Scan codes 1 to 83 in the order of ScanToAscii in KBD.PAS. */
 static void test_typing_keys(void)

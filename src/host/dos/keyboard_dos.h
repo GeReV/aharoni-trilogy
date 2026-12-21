@@ -1,6 +1,6 @@
 /* keyboard_dos.h: the PC's keyboard interrupt. While it is ours, the BIOS and DOS get no keys. */
-#ifndef SUPERKOF_HOST_DOS_KEYBOARD_DOS_H
-#define SUPERKOF_HOST_DOS_KEYBOARD_DOS_H
+#ifndef HOST_DOS_KEYBOARD_DOS_H
+#define HOST_DOS_KEYBOARD_DOS_H
 
 #include <stdbool.h>
 

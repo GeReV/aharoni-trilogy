@@ -5,8 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "common/sha256.h"
 #include "extract/rsc.h"
-#include "extract/sha256.h"
 #include "extract/write.h"
 #include "host/files.h"
 

@@ -2,7 +2,7 @@
 #include <stdlib.h>
 
 #include "render/assets.h"
-#include "tests/c/check.h"
+#include "tests/common/check.h"
 
 static const uint8_t tile_sets[LEVEL_COUNT] = {0};
 

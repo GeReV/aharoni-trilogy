@@ -1,6 +1,6 @@
 /* scan_codes.h: SDL keys as the PC set-1 scan codes the game uses. */
-#ifndef SUPERKOF_HOST_SDL_SCAN_CODES_H
-#define SUPERKOF_HOST_SDL_SCAN_CODES_H
+#ifndef HOST_SDL_SCAN_CODES_H
+#define HOST_SDL_SCAN_CODES_H
 
 #include <SDL3/SDL.h>
 #include <stdint.h>

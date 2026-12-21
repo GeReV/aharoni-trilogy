@@ -1,4 +1,4 @@
-#include "render/palette.h"
+#include "common/palette.h"
 
 #include <string.h>
 

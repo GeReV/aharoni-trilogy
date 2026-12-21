@@ -3,7 +3,7 @@
 
 #include "game/hud.h"
 #include "render/render.h"
-#include "tests/c/check.h"
+#include "tests/common/check.h"
 
 enum {
     T = COLOR_TRANSPARENT

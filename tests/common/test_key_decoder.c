@@ -1,7 +1,7 @@
 #include <string.h>
 
-#include "check.h"
 #include "host/dos/key_decoder.h"
+#include "tests/common/check.h"
 
 static key_decoder_t decoder;
 
