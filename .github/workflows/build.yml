@@ -1,6 +1,6 @@
-# Builds the game for Linux, Windows, macOS and DOS, runs the tests that need no game files, and keeps the programs
+# Builds the games for Linux, Windows, macOS and DOS, runs the tests that need no game files, and keeps the programs
 # as artifacts of the run. A pushed tag such as v2026.12 also publishes them as a GitHub Release: nothing else does.
-# No game file is used or packed: players add their own MONKEY.RSC.
+# No game file is used or packed: players add their own.
 name: Build
 
 # Changes only to the documentation or the screenshot build nothing. GitHub does not apply these path filters to tags,
@@ -9,9 +9,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
-    paths-ignore: ["**.md", LICENSE, .github/screenshot.png]
+    paths-ignore: ["**.md", LICENSE, "docs/**"]
   pull_request:
-    paths-ignore: ["**.md", LICENSE, .github/screenshot.png]
+    paths-ignore: ["**.md", LICENSE, "docs/**"]
   workflow_dispatch:
 
 permissions:
@@ -78,13 +78,14 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           python -m pip install pytest
-          python -m pytest tests/tools -q -p no:cacheprovider
+          python -m pytest tests/common -q -p no:cacheprovider
+          python -m pytest tests/superkof/tools -q -p no:cacheprovider
 
       # tar keeps the programs executable, which an artifact's zip would not.
       - name: Package
         run: |
           mkdir -p dist/superkof
-          cp README.md LICENSE dist/superkof/
+          cp docs/superkof/README.md LICENSE dist/superkof/
           if [ "$RUNNER_OS" = Windows ]; then
             cp build/Release/superkof.exe build/Release/superkof_view.exe dist/superkof/
           else
@@ -115,7 +116,7 @@ jobs:
         run: make dos-dist
 
       - name: Package
-        run: cp README.md LICENSE build/superkof-dos/
+        run: cp docs/superkof/README.md LICENSE build/superkof-dos/
 
       - uses: actions/upload-artifact@v7
         with:
@@ -151,4 +152,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
-          --title "Super Kof $GITHUB_REF_NAME"
+          --title "$GITHUB_REF_NAME"

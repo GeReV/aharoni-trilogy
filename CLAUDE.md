@@ -1,15 +1,22 @@
 # CLAUDE.md
 
-Super Kof (1991, MS-DOS) reimplemented in C. One game builds for SDL (Linux, Windows, macOS) and for 32-bit DOS with
-Open Watcom. The source of truth for behaviour is the byte-exact Pascal rebuild in `../superkof-decomp/src`; treat
-that repository as **read-only**.
+DOS games by Udi and Yuval Aharoni reimplemented in C, each from a byte-exact reconstruction of the original. Each game
+builds for SDL (Linux, Windows, macOS) and for 32-bit DOS with Open Watcom. The source of truth for behaviour is the
+game's reconstruction; treat those repositories as **read-only**.
 
-- Design: `docs/superpowers/specs/2026-12-12-superkof-c-port-design.md`. Plans: `docs/superpowers/plans/`. Both are kept
-  out of git.
-- The code is in `src/` (`game`, `render`, `host`, `app`, `viewer`), and `#include` lines start from there:
-  `"game/game.h"`. `third_party/`, `tests/` and `tools/` are beside it.
-- Dependencies go one way: `game -> render -> host/host.h`, and `game -> host/host.h`.
-- No platform headers and no host `#ifdef`s in `src/game/` or `src/render/`.
+| game | folder | source of truth |
+|---|---|---|
+| Super Kof (1991) | `superkof` | `../superkof-decomp/src` |
+
+- Designs: `docs/superpowers/specs/` (the port: `2026-12-12-superkof-c-port-design.md`; this layout:
+  `2026-12-21-multi-game-layout-design.md`). Plans: `docs/superpowers/plans/`. Both are kept out of git.
+- `src/host/` and `src/common/` are shared. A game's code is in `src/GAME/` (`game`, `render`, `extract`, `app`,
+  `viewer`), and `tests/`, `tools/` and `docs/` are split the same way. `#include` lines start from `src`:
+  `"superkof/game/game.h"`, `"host/host.h"`.
+- Dependencies go one way: `GAME/game -> GAME/render -> common, host/host.h`, and `GAME/game -> host/host.h`. Shared
+  code never includes a game's files, and no game includes another's (`tests/common/test_layout.py`). Code moves to
+  `common` when a second game really uses it, not before.
+- No platform headers and no host `#ifdef`s in a game's `game/` or `render/`, nor in `common/`.
 - C99 as accepted by `wcc386 -za99`, gcc, clang and MSVC 2022: no VLAs, no compiler extensions.
 - No game file, extracted art, toolchain or build output in git. **Stage files by name, never `git add -A`**: the
   sandbox leaves empty placeholder dotfiles in the project root.
@@ -37,11 +44,13 @@ Idiomatic C with C naming conventions. The Pascal decides behaviour, not how the
 
 ## Build and test
 
-`make build`, `make test`, `make test-asan`, `make assets`, `make dos`, `make dos-test`, `make dos-check`. In the zsh tool shell use `command make`.
-Put `WATCOM` and `SUPERKOF_RSC` in `local.mk` (ignored by git). Tests that need `MONKEY.RSC` skip without it.
+`make build`, `make test`, `make test-asan`, `make dos`, `make dos-test`, `make dos-check` do all games; `make
+superkof-test` and the like do one, and `make superkof-assets` extracts Super Kof's art. In the zsh tool shell use
+`command make`. Put `WATCOM` and `SUPERKOF_RSC` in `local.mk` (ignored by git). Tests that need `MONKEY.RSC` skip
+without it.
 
 ## Releases
 
 Versions are dates: `vYYYY.MM`, the year and month of the release (`v2026.12`), and `vYYYY.MM.N` for a further release
-in the same month (`v2026.12.1`). The game's behaviour is fixed by the 1991 original, so there is no major or minor
-version to count. Pushing such a tag makes GitHub Actions publish a release (see `BUILDING.md`).
+in the same month (`v2026.12.1`). One tag releases all the games. Their behaviour is fixed by the originals, so there is
+no major or minor version to count. Pushing such a tag makes GitHub Actions publish a release (see `BUILDING.md`).

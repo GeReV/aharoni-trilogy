@@ -1,4 +1,7 @@
-# Building Super Kof
+# Building
+
+Everything here builds all the games at once. `make` targets that start with a game's name, such as `superkof-test`,
+do it for that game alone.
 
 ## Linux, Windows, macOS
 
@@ -23,21 +26,21 @@ Use a separate build folder for each system: a `build/` made under WSL does not 
 With [Open Watcom 2](https://github.com/open-watcom/open-watcom-v2) on Linux and GNU make:
 
 ```sh
-make dos-dist WATCOM=/path/to/open-watcom     # superkof.exe alone, in build/superkof-dos
+make dos-dist WATCOM=/path/to/open-watcom     # each game alone in its folder: build/superkof-dos
 ```
 
 ## The art
 
-The game extracts its art from `MONKEY.RSC` by itself (see the README). For the tests, and to extract it into the
-project's `assets/` on purpose, put `MONKEY.RSC` into `orig/` and run `make assets`, which runs
-`build/superkof --extract orig/MONKEY.RSC --assets assets`.
+Super Kof extracts its art from `MONKEY.RSC` by itself (see [its page](docs/superkof/README.md)). For the tests, and to
+extract it into the project's `assets/` on purpose, put `MONKEY.RSC` into `orig/` and run `make superkof-assets`, which
+runs `build/superkof --extract orig/MONKEY.RSC --assets assets`.
 
 ## Tests
 
 The tests need [uv](https://docs.astral.sh/uv/), or Python 3.11 or later with pytest.
 
 ```sh
-make test         # everything; tests that need MONKEY.RSC skip without it
+make test         # everything; tests that need a game's files skip without them
 make test-asan    # the C tests and the key scripts under sanitizers
 make dos-check    # compile everything for DOS with Open Watcom
 make dos-test     # run the DOS programs in DOSBox-X; all key scripts with SUPERKOF_ALL_DOS=1
@@ -47,9 +50,23 @@ make dos-test     # run the DOS programs in DOSBox-X; all key scripts with SUPER
 and `SUPERKOF_DECOMP` (a checkout of [superkof-decomp](https://github.com/GeReV/superkof-decomp), by default
 `superkof-decomp` beside this one).
 
-The trace tests compare the C game with the original, update by update. `tools/pascal_trace` plays a key script from
-`tests/traces/` on a copy of the Pascal game in DOSBox-X, and `tools/trace_compare` reports the first difference. They
-skip without `superkof-decomp` and its toolchain.
+Super Kof's trace tests compare the C game with the original, update by update. `tools/superkof/pascal_trace` plays a
+key script from `tests/superkof/traces/` on a copy of the Pascal game in DOSBox-X, and `tools/superkof/trace_compare`
+reports the first difference. They skip without `superkof-decomp` and its toolchain.
+
+## Layout, and adding a game
+
+| path | what |
+|---|---|
+| `src/host/`, `src/common/` | shared: the window, keys, sound, time and folders of each system; PNG, palette, SHA-256 |
+| `src/GAME/` | one game's code, with its `CMakeLists.txt` and `game.mk` |
+| `tests/common/`, `tests/GAME/`, `tools/GAME/`, `docs/GAME/` | the same split for the rest |
+
+Shared code never includes a game's files, and no game includes another's; `tests/common/test_layout.py` checks both.
+
+A new game needs its folders, `add_subdirectory(src/GAME)` in `CMakeLists.txt`, its name in `GAMES` in the `Makefile`,
+its programs in `.github/workflows/build.yml` and an entry in the README. `src/superkof/game.mk` shows the `make`
+targets a game provides. Each program defines `host_program`, its name for messages.
 
 ## Style
 
@@ -68,7 +85,7 @@ one line gets `/* NOLINT(check-name): reason */` on that line.
 ## Releases
 
 GitHub Actions (`.github/workflows/build.yml`) builds and tests all four systems on every push to `main` and every
-pull request, except when only the documentation changes. A pushed tag that starts with `v` also publishes the four
+pull request, except when only the documentation changes. A pushed tag that starts with `v` also publishes the
 programs as a GitHub Release, once every build has passed. Versions are the year and month, with `.1`, `.2` for
 another release in the same month:
 
