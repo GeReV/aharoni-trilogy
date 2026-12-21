@@ -45,3 +45,28 @@ def test_level_0_borrows_the_sprites_the_original_loads(data):
     level4 = ref.block("sprites", *ref.SHEETS["level4"][:2])["sprites"]
     level5 = ref.block("sprites", *ref.SHEETS["level5"][:2])["sprites"]
     assert (level4[4]["offset"], level5[20]["offset"]) == (0xE979, 0x29F14)
+
+
+def playfield(name, x, y, frames):
+    """Row by row from the map, without any of the renderer's shortcuts."""
+    tiles, attributes, width, height, cells = ref.tile_map(name)
+
+    def pixel(px, py):
+        tile = cells[px // 16 * height + py // 16]
+        _, _, base, count = attributes[tile]
+        if frames and count:
+            tile = base + frames % count
+        return tiles[tile][py % 16][px % 16]
+
+    return [bytes(pixel(x + sx, y + sy) for sx in range(320)) for sy in range(192)]
+
+
+@pytest.mark.parametrize("frames", [0, 3])
+@pytest.mark.parametrize("name", ref.MAPS)
+def test_drawn_levels_match(assets, name, frames):
+    if name == "intro" and frames:
+        pytest.skip("the intro does not animate its tiles")
+    _, _, width, height, _ = ref.tile_map(name)
+    right, bottom = width * 16 - 320, height * 16 - 192
+    for x, y in {(0, 0), (right, 0), (0, bottom), (right, bottom), (max(right - 8, 0) | 8 if right else 0, min(7, bottom))}:
+        assert dump("level", assets, list(ref.MAPS).index(name), x, y, frames) == [playfield(name, x, y, frames)], (x, y)

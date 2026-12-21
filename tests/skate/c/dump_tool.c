@@ -10,7 +10,7 @@
 #endif
 
 #include "skate/extract/extract.h"
-#include "skate/render/assets.h"
+#include "skate/render/render.h"
 
 static void print_usage(FILE *out)
 {
@@ -18,12 +18,15 @@ static void print_usage(FILE *out)
           "       skate_dump_tool sprite ASSETS SHEET INDEX\n"
           "       skate_dump_tool tile ASSETS MAP INDEX\n"
           "       skate_dump_tool glyph ASSETS FONT INDEX\n"
+          "       skate_dump_tool level ASSETS MAP X Y FRAMES\n"
           "  extract   turn the game's files in DATA into the assets folder OUT\n"
           "  --force   replace an assets folder, edits and all\n"
           "  SHEET     0 common, 1 intro, 2 menu, 3 to 10 levels 0 to 7\n"
           "  MAP       0 to 7, 8 for the intro\n"
           "  FONT      0 to 2\n"
           "  INDEX     from 0, or all\n"
+          "  X Y       the view's corner in the map, in pixels\n"
+          "  FRAMES    the count of frames for the animated tiles; 0: leave them\n"
           "An image is a line WIDTH HEIGHT, then one byte for each pixel.\n",
           out);
 }
@@ -105,6 +108,43 @@ static int print_images(const assets_t *assets, char **argv)
     return 0;
 }
 
+/* The playfield. args: MAP X Y FRAMES */
+static int print_level(assets_t *assets, char **args)
+{
+    static renderer_t renderer;
+    int index, frames;
+    camera_t camera;
+
+    if (!parse_number(args[0], MAP_COUNT - 1, &index)) {
+        fprintf(stderr, "skate_dump_tool: no such map\n");
+        return 2;
+    }
+
+    const tile_set_t *set = &assets->tile_sets[index];
+    tile_map_t *map = &assets->maps[index];
+
+    if (!parse_number(args[1], map->width * TILE_SIZE - SCREEN_W, &camera.x) ||
+        !parse_number(args[2], map->height * TILE_SIZE - PLAYFIELD_H, &camera.y) ||
+        !parse_number(args[3], 32767, &frames)) {
+        fprintf(stderr, "skate_dump_tool: X, Y or FRAMES is out of range\n");
+        return 2;
+    }
+
+    if (frames > 0) {
+        render_animate_tiles(map, set, camera.x / TILE_SIZE, camera.y / TILE_SIZE, frames);
+    }
+
+    render_init(&renderer);
+    render_tile_map(&renderer, set, map, camera);
+
+    image_view_t view;
+    view.pixels = render_shown_pixels(&renderer);
+    view.stride = view.width = SCREEN_W;
+    view.height = PLAYFIELD_H;
+    print_view(&view);
+    return 0;
+}
+
 static assets_t *load(const char *folder)
 {
     char error[512];
@@ -132,6 +172,13 @@ int main(int argc, char **argv)
 
     if ((argc == 4 || force) && strcmp(argv[1], "extract") == 0) {
         return extract(argv[2], argv[3], force);
+    }
+
+    if (argc == 7 && strcmp(argv[1], "level") == 0) {
+        assets_t *assets = load(argv[2]);
+        int result = assets != NULL ? print_level(assets, argv + 3) : 1;
+        assets_free(assets);
+        return result;
     }
 
     if (argc == 5 &&

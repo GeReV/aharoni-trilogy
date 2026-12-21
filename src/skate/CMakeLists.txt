@@ -10,6 +10,7 @@ games_add_test(skate_test_extract skate_game tests/skate/c/test_extract.c src/ho
 # For the Python tests.
 games_add_executable(skate_dump_tool skate_game tests/skate/c/dump_tool.c src/host/files.c)
 
+games_add_test(skate_test_render skate_game tests/skate/c/test_render.c)
 games_add_test(skate_test_sprite_table skate_game tests/skate/c/test_sprite_table.c)
 
 if(Python3_Interpreter_FOUND)
