@@ -9,3 +9,13 @@ games_add_test(skate_test_extract skate_game tests/skate/c/test_extract.c src/ho
 
 # For the Python tests.
 games_add_executable(skate_dump_tool skate_game tests/skate/c/dump_tool.c src/host/files.c)
+
+games_add_test(skate_test_sprite_table skate_game tests/skate/c/test_sprite_table.c)
+
+if(Python3_Interpreter_FOUND)
+  add_test(NAME skate_make_fixtures COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_SOURCE_DIR}/tests/skate/tools/make_fixture.py ${CMAKE_CURRENT_BINARY_DIR}/fixtures)
+  set_tests_properties(skate_make_fixtures PROPERTIES FIXTURES_SETUP skate_asset_fixtures)
+  games_add_test(skate_test_assets skate_game tests/skate/c/test_assets.c)
+  set_tests_properties(skate_test_assets PROPERTIES FIXTURES_REQUIRED skate_asset_fixtures)
+endif()
