@@ -44,6 +44,7 @@ build:
 # The C tests of every game are here too: CTest runs them together.
 shared-test: build
 	ctest --test-dir build --output-on-failure
+	uv run --with pytest pytest tests/common -q -p no:cacheprovider
 
 build-asan:
 	cmake -S . -B build/asan -DGAMES_SANITIZE=ON

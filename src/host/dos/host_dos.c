@@ -98,7 +98,7 @@ bool host_init(const char *title, char *error, size_t error_size)
 
     (void)title;
     if (!has_vga()) {
-        snprintf(error, error_size, "Super Kof needs a VGA display.");
+        snprintf(error, error_size, "%s needs a VGA display.", host_program.title);
         return false;
     }
     vector_before = *critical_error_vector;
@@ -209,12 +209,12 @@ const char *host_program_directory(void)
 
 void host_show_loading(void)
 {
-    puts("Super Kof is loading...");
+    printf("%s is loading...\n", host_program.title);
     fflush(stdout);
 }
 
 void host_show_error(const char *message)
 {
     host_shutdown(); /* back to text */
-    fprintf(stderr, "superkof: %s\n", message);
+    fprintf(stderr, "%s: %s\n", host_program.command, message);
 }

@@ -32,6 +32,14 @@ typedef struct host_tone {
     uint32_t step_clocks;
 } host_tone_t;
 
+/* Defined by each program: what the host calls it in messages. */
+typedef struct host_program {
+    const char *command; /* "superkof" */
+    const char *title; /* "Super Kof" */
+} host_program_t;
+
+extern const host_program_t host_program;
+
 /* Opens the screen. On failure returns false and fills error. */
 bool host_init(const char *title, char *error, size_t error_size);
 void host_shutdown(void);

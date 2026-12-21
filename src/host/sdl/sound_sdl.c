@@ -40,7 +40,7 @@ static void open_device(void)
         stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, render_more, NULL);
     }
     if (stream == NULL || !SDL_ResumeAudioStreamDevice(stream)) {
-        fprintf(stderr, "superkof: no sound: %s\n", SDL_GetError());
+        fprintf(stderr, "%s: no sound: %s\n", host_program.command, SDL_GetError());
         sound_sdl_close();
     }
 }

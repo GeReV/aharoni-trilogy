@@ -17,6 +17,8 @@
 #include "superkof/game/level_data.h"
 #include "superkof/render/render.h"
 
+const host_program_t host_program = {"superkof", "Super Kof"};
+
 enum {
     KEY_ESCAPE = 1,
     KEY_UP = 72,

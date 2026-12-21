@@ -155,8 +155,8 @@ void host_show_loading(void)
 void host_show_error(const char *message)
 {
     const char *driver = SDL_GetHint(SDL_HINT_VIDEO_DRIVER);
-    fprintf(stderr, "superkof: %s\n", message);
+    fprintf(stderr, "%s: %s\n", host_program.command, message);
     if (driver == NULL || strcmp(driver, "dummy") != 0) { /* no box when running without a screen */
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Super Kof", message, window);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, host_program.title, message, window);
     }
 }

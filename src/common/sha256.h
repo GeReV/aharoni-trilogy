@@ -1,4 +1,4 @@
-/* sha256.h: SHA-256 (FIPS 180-4), to know MONKEY.RSC when we see it. */
+/* sha256.h: SHA-256 (FIPS 180-4), to know a game's files when we see them. */
 #ifndef COMMON_SHA256_H
 #define COMMON_SHA256_H
 

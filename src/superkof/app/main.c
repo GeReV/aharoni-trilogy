@@ -25,6 +25,8 @@
 #include "superkof/game/game.h"
 #include "superkof/game/level_data.h"
 
+const host_program_t host_program = {"superkof", "Super Kof"};
+
 static bool parse_fps(const char *text, unsigned *fps)
 {
     char *end;

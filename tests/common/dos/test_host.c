@@ -18,6 +18,8 @@
 
 #include "host/host.h"
 
+const host_program_t host_program = {"testhost", "Host test"};
+
 enum {
     W = 320,
     H = 200
