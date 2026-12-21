@@ -101,8 +101,15 @@ games_add_test(test_files games_common tests/common/test_files.c src/host/files.
 games_add_test(test_scan_codes games_common tests/common/test_scan_codes.c src/host/sdl/scan_codes.c)
 target_link_libraries(test_scan_codes PRIVATE SDL3::SDL3)
 
-# The loader tests use small asset folders written by a Python script; without Python they are left out.
+# Some tests load files that a Python script wrote; without Python they are left out.
 find_package(Python3 3.11 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME make_png_fixtures COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/common/make_png_fixtures.py
+    ${CMAKE_CURRENT_BINARY_DIR}/png_fixtures)
+  set_tests_properties(make_png_fixtures PROPERTIES FIXTURES_SETUP png_fixtures)
+  games_add_test(test_indexed_png games_common tests/common/test_indexed_png.c)
+  set_tests_properties(test_indexed_png PROPERTIES FIXTURES_REQUIRED png_fixtures)
+endif()
 
 # The games.
 add_subdirectory(src/superkof)
