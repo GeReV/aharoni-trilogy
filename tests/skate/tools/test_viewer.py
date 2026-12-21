@@ -115,6 +115,22 @@ def test_extracts_when_the_art_is_missing(project, data, place):
     shows_after_extracting(copy_viewer(project / "build"), project / "assets")
 
 
+@pytest.mark.parametrize("empty", [False, True])
+def test_takes_back_the_art_of_an_interrupted_run(project, data, empty):
+    """The old folder waits as assets.old, marked; without this the viewer would extract over the edits in it."""
+    copy_data(data, project)
+    old = make_assets(project / "assets.old", OURS)
+    (old / "skate.tmp").write_text("")
+    (old / "edited.png").write_text("mine")
+    if empty:
+        (project / "assets").mkdir()
+    result = run(copy_viewer(project), cwd=project.parent / "elsewhere")
+    assert result.returncode == 1
+    assert "assets/manifest.jsn" in result.stderr and "--force" not in result.stderr
+    assert (project / "assets/edited.png").read_text() == "mine"
+    assert not old.exists()
+
+
 def test_shows_every_map(assets):
     viewer = built.program("skate_view")
     games = [subprocess.Popen([str(viewer), "--assets", str(assets), name], stdout=subprocess.PIPE,

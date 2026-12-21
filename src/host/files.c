@@ -4,6 +4,7 @@
 
 #include "host/files.h"
 
+#include <ctype.h>
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
@@ -236,4 +237,46 @@ bool files_remove_tree(const char *path)
     removal.removed = 0;
 
     return remove_entry(path, &removal);
+}
+
+static bool same_name(const char *a, const char *b)
+{
+    while (*a != '\0' && tolower((unsigned char)*a) == tolower((unsigned char)*b)) {
+        a++;
+        b++;
+    }
+
+    return *a == '\0' && *b == '\0';
+}
+
+/* Goes on while the entry is surely not a file named as context says. */
+static bool is_not_named(const char *folder, const char *name, void *context)
+{
+    char path[MAX_PATH_LENGTH];
+    int length = snprintf(path, sizeof path, "%s/%s", folder, name);
+
+    if (length < 0 || length >= MAX_PATH_LENGTH) {
+        return false;
+    }
+
+    switch (entry_kind(path)) {
+    case ENTRY_FOLDER:
+        return visit_names(path, is_not_named, context);
+    case ENTRY_OTHER:
+        return !same_name(name, context);
+    case ENTRY_GONE:
+        return true;
+    case ENTRY_UNKNOWN:
+        break;
+    }
+
+    return false;
+}
+
+bool files_tree_may_have(const char *path, const char *name)
+{
+    char wanted[MAX_PATH_LENGTH];
+
+    snprintf(wanted, sizeof wanted, "%s", name);
+    return !visit_names(path, is_not_named, wanted);
 }

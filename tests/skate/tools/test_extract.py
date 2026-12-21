@@ -126,6 +126,22 @@ def test_a_changed_file_is_refused(data, tmp_path, name):
     assert [p.name for p in tmp_path.iterdir()] == ["data"]
 
 
+@pytest.mark.parametrize("place", [".", "orig"])
+def test_force_keeps_the_games_files(data, tmp_path, place):
+    out = tmp_path / "assets"
+    assert run_tool("extract", data, out).returncode == 0
+    (out / place).mkdir(exist_ok=True)
+    for name in ref.FILES[:3]:
+        shutil.copyfile(data / name, out / place / name)
+    for name in ref.FILES[3:]:
+        shutil.copyfile(data / name, out / place / name.lower())
+    before = contents(tmp_path)
+    result = run_tool("extract", out / place, out, "--force")
+    assert result.returncode == 1
+    assert "the game's own files" in result.stderr
+    assert contents(tmp_path) == before
+
+
 def test_force_replaces_ours_only(data, assets, tmp_path):
     ours, other = tmp_path / "ours", tmp_path / "other"
     for folder, manifest in ((ours, '{"game": "skate"}'), (other, '{"version": 1}')):

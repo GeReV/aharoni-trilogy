@@ -127,6 +127,33 @@ static void an_interrupted_run_is_undone(void)
     CHECK(files_kind(ASSETS ".old") == FILE_KIND_NONE);
 }
 
+/* The game's own files, perhaps the player's only copy, are never taken for a part of the art. */
+static void the_games_files_are_never_replaced(void)
+{
+    static const char *const places[] = {ASSETS "/DATA1.RSC", ASSETS "/data3.rsc", ASSETS "/orig/DATA2.RSC"};
+
+    for (size_t i = 0; i < sizeof places / sizeof places[0]; i++) {
+        make_assets("{\"game\": \"skate\"}");
+        CHECK(files_make_directory(ASSETS "/orig"));
+        write_file(places[i], "data");
+        CHECK(!extract_assets(NO_DATA, ASSETS, true, error, sizeof error));
+        CHECK_STR_CONTAINS(error, "the game's own files");
+        CHECK_STR_CONTAINS(error, ASSETS);
+        CHECK(has_text(places[i], "data"));
+    }
+}
+
+static void an_empty_folder_does_not_cost_the_edits(void)
+{
+    make_assets("{\"game\": \"skate\"}");
+    write_file(ASSETS "/" EXTRACT_MARKER, "");
+    CHECK(rename(ASSETS, ASSETS ".old") == 0);
+    CHECK(files_make_directory(ASSETS));
+    CHECK(!extract_assets(NO_DATA, ASSETS, false, error, sizeof error));
+    CHECK_STR_CONTAINS(error, "--force");
+    CHECK(has_text(ASSETS "/mine.png", "mine"));
+}
+
 static void short_files_are_an_error(void)
 {
     static uint8_t bytes[100];
@@ -166,6 +193,8 @@ int main(void)
     missing_data_changes_nothing();
     a_folder_of_the_players_is_not_in_our_way();
     an_interrupted_run_is_undone();
+    the_games_files_are_never_replaced();
+    an_empty_folder_does_not_cost_the_edits();
     short_files_are_an_error();
     CHECK(files_remove_tree(ROOT));
     return check_result();

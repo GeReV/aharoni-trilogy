@@ -138,6 +138,11 @@ const char *find_assets(void)
             continue;
         }
 
+        if (!assets_restore(path, error, sizeof error)) {
+            host_show_error(error);
+            return NULL;
+        }
+
         switch (assets_owner(path)) {
         case ASSETS_OURS:
         case ASSETS_UNREADABLE: /* perhaps a slip in our manifest, which the loader will report */

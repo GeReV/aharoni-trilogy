@@ -57,6 +57,7 @@ static void locked_folders_stay(void)
     write_file("t_files/locked/l.txt");
     CHECK(chmod("t_files/locked", 0) == 0);
     CHECK(!files_directory_is_empty("t_files/locked"));
+    CHECK(files_tree_may_have("t_files", "two.txt")); /* who knows */
     CHECK(chmod("t_files/locked", 0400) == 0); /* listed, but its entries cannot be looked at */
     CHECK(!files_remove_tree("t_files/locked"));
     CHECK(chmod("t_files/locked", 0700) == 0);
@@ -95,6 +96,10 @@ int main(void)
     CHECK(files_make_directory("t_files/a"));
     CHECK(files_make_directory("t_files/a/b"));
     write_file("t_files/a/b/c.txt");
+    CHECK(files_tree_may_have("t_files", "C.TXT"));
+    CHECK(files_tree_may_have("t_files", "one.txt"));
+    CHECK(!files_tree_may_have("t_files", "two.txt"));
+    CHECK(!files_tree_may_have("t_files", "b")); /* a folder, not a file */
     CHECK(files_remove_tree("t_files"));
     CHECK(files_kind("t_files") == FILE_KIND_NONE);
 

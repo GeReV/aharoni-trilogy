@@ -18,8 +18,11 @@ typedef enum assets_owner {
 
 assets_owner_t assets_owner(const char *folder);
 
+/* If an extraction into folder was interrupted while the folder was moved aside, moves it back. Does nothing otherwise. */
+bool assets_restore(const char *folder, char *error, size_t error_size);
+
 /* Reads the files in data_folder and writes the assets folder out_dir. Our own assets folder is replaced only with
- * force, any other folder with something in it never. On failure fills error and leaves no new files behind. */
+ * force, any other folder with something in it never, nor one with the game's own files in it. On failure fills error and leaves no new files behind. */
 bool extract_assets(const char *data_folder, const char *out_dir, bool force, char *error, size_t error_size);
 
 #endif

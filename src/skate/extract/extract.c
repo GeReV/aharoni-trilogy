@@ -127,8 +127,11 @@ static void unmark(const char *folder)
  * place: it goes back. Or it may have left its mark in <out> itself. */
 static bool restore(const char *out, const char *old, char *error, size_t error_size)
 {
-    if (files_kind(out) == FILE_KIND_NONE && is_ours(old) && assets_owner(old) == ASSETS_OURS) {
-        if (rename(old, out) != 0) {
+    bool is_free =
+        files_kind(out) == FILE_KIND_NONE || (files_kind(out) == FILE_KIND_DIRECTORY && files_directory_is_empty(out));
+
+    if (is_free && is_ours(old) && assets_owner(old) == ASSETS_OURS) {
+        if (!files_remove_tree(out) || rename(old, out) != 0) {
             snprintf(error, error_size, "cannot move %s back to %s", old, out);
             return false;
         }
@@ -206,11 +209,40 @@ static bool name_folders(folders_t *folders, const char *out_dir, char *error, s
     return true;
 }
 
+bool assets_restore(const char *folder, char *error, size_t error_size)
+{
+    folders_t folders;
+
+    return name_folders(&folders, folder, error, error_size) && restore(folders.out, folders.old, error, error_size);
+}
+
+/* The old folder goes with all that is in it. The game's own files may be the player's only copy. */
+static bool check_no_data(const char *out, char *error, size_t error_size)
+{
+    static const char *const names[] = {"DATA1.RSC", "DATA2.RSC", "DATA3.RSC"};
+
+    if (files_kind(out) == FILE_KIND_NONE) {
+        return true;
+    }
+
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
+        if (files_tree_may_have(out, names[i])) {
+            snprintf(error, error_size,
+                     "%s cannot be replaced: the game's own files (%s) are in it, or part of it cannot be read; move "
+                     "them out first",
+                     out, names[i]);
+            return false;
+        }
+    }
+
+    return true;
+}
+
 /* Everything that can be in the way. Nothing is removed before check_output has had its say. */
 static bool prepare(const folders_t *folders, bool force, char *error, size_t error_size)
 {
     if (!restore(folders->out, folders->old, error, error_size) ||
-        !check_output(folders->out, force, error, error_size) ||
+        !check_output(folders->out, force, error, error_size) || !check_no_data(folders->out, error, error_size) ||
         !clear_work_folder(folders->fresh, error, error_size)) {
         return false;
     }

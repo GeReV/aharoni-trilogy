@@ -121,6 +121,8 @@ def variants():
         "panel": lambda m, f: f.update({"panel.png": png(320, 40, lambda x, y: 0)}),
         "no_png": lambda m, f: f.pop("fonts/font1.png"),
         "no_map": lambda m, f: f.pop("levels/crlf.txt"),
+        "font_big": lambda m, f: (m["fonts"][0].update(h=250),
+                                  f.update({"fonts/font0.png": png(128, 2000, lambda x, y: 0)})),
         "glyphs": lambda m, f: m["fonts"][1].update(h=13),
     }
 

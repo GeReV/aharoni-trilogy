@@ -107,6 +107,7 @@ static void broken_folders_say_where(void)
         {"panel", "panel.png", "320x48"},
         {"no_png", "fonts/font1.png", "cannot open"},
         {"no_map", "levels/crlf.txt", "cannot"},
+        {"font_big", "manifest.jsn", "fonts[0].h"},
         {"glyphs", "fonts/font1.png", "glyph"},
     };
 

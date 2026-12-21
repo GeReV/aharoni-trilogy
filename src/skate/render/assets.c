@@ -20,7 +20,7 @@ enum {
     MIN_MAP_W = 20, /* a screen */
     MIN_MAP_H = 12,
     PER_ROW = 16,    /* tiles or glyphs */
-    MAX_GLYPH = 256, /* pixels a side */
+    MAX_GLYPH = 32,  /* pixels a side; the original's are 8 and 12 */
     PANEL_W = 320,
     PANEL_H = 48,
     FONT_COLOR_STEP = 4
