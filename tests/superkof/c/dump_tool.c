@@ -96,10 +96,25 @@ static int print_level(const assets_t *assets, int number, int scroll_x, int fra
     return print_view(&view);
 }
 
+static void print_usage(FILE *out)
+{
+    fputs("usage: dump_tool ASSETS image KIND INDEX FRAME\n"
+          "       dump_tool ASSETS level N SCROLL COUNTER\n"
+          "  KIND   sprite, projectile, digit, picture, tile1 .. tile6\n"
+          "  N      1 to 20; prints the level's 192x160 playfield\n"
+          "Prints WIDTH HEIGHT and one byte per pixel.\n",
+          out);
+}
+
 int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "--help") == 0) {
+        print_usage(stdout);
+        return 0;
+    }
+
     if (argc != 6) {
-        fprintf(stderr, "usage: dump_tool ASSETS image KIND INDEX FRAME | level N SCROLL COUNTER\n");
+        print_usage(stderr);
         return 2;
     }
 #ifdef _WIN32

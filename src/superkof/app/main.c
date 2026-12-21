@@ -1,6 +1,7 @@
 /* superkof: the game.
  *
  *   superkof [--original] [--fps N] [--assets DIR] [--extract [RSC] [--force]]
+ *   superkof --help
  *
  * Without an assets folder, the game extracts one from MONKEY.RSC when it finds that (see find_assets.h). --extract
  * does it on purpose, from RSC or the MONKEY.RSC found, into --assets DIR or the folder beside the RSC, and then ends;
@@ -45,6 +46,20 @@ typedef struct arguments {
     const char *rsc; /* NULL: the MONKEY.RSC found */
     bool force;
 } arguments_t;
+
+static void print_usage(FILE *out)
+{
+    fputs("usage: superkof [--original] [--fps N] [--assets DIR] [--extract [RSC] [--force]]\n"
+          "  --original       start without improvements\n"
+          "  --fps N        pictures a second, 10 to 500\n"
+          "  --assets DIR     the folder with the extracted art\n"
+          "  --extract [RSC]  extract the art from RSC, or from the MONKEY.RSC found, and end\n"
+          "  --force        with --extract: replace an assets folder, edits and all\n"
+          "  --help         show this\n"
+          "In the game: F9 switches between the original and the improved game, F8 smooth motion,\n"
+          "F6 between 30 and 60 pictures a second.\n",
+          out);
+}
 
 static bool parse_arguments(int argc, char **argv, arguments_t *arguments, game_options_t *options)
 {
@@ -109,6 +124,11 @@ static int fail(const char *error, assets_t *assets)
 
 int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "--help") == 0) {
+        print_usage(stdout);
+        return 0;
+    }
+
     arguments_t arguments;
     memset(&arguments, 0, sizeof arguments);
     game_options_t options;
@@ -116,7 +136,7 @@ int main(int argc, char **argv)
     options.smooth = true;
     options.quick = true;
     if (!parse_arguments(argc, argv, &arguments, &options)) {
-        fprintf(stderr, "usage: superkof [--original] [--fps N] [--assets DIR] [--extract [RSC] [--force]]\n");
+        print_usage(stderr);
         return 2;
     }
     if (arguments.extract) {

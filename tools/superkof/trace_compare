@@ -47,8 +47,11 @@ def compare_pages(ref: list[bytes], ours: list[bytes]) -> str | None:
 
 def main(argv: list[str]) -> int:
     if len(argv) != 2 or argv[0].startswith("-"):
-        print("usage: tools/superkof/trace_compare REF_DIR C_DIR", file=sys.stderr)
-        return 0 if argv in (["-h"], ["--help"]) else 2
+        asked = argv in (["-h"], ["--help"])
+        print("usage: tools/superkof/trace_compare REF_DIR C_DIR\n"
+              "  REF_DIR  written by tools/superkof/pascal_trace\n"
+              "  C_DIR    written by superkof_trace_main", file=sys.stdout if asked else sys.stderr)
+        return 0 if asked else 2
     ref, ours = map(Path, argv)
     try:
         states = tf.records(ref / "STATE.BIN"), tf.records(ours / "STATE.BIN")

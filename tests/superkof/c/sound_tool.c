@@ -123,8 +123,23 @@ static void write_waves(const char *directory, unsigned step_clocks)
     close_wave(all);
 }
 
+static void print_usage(FILE *out)
+{
+    fputs("usage: sound_tool DIR [STEP_CLOCKS]\n"
+          "       sound_tool --notes\n"
+          "  DIR        the folder for the WAV files\n"
+          "  STEP_CLOCKS  how long each step of a sweep lasts\n"
+          "  --notes      print the tunes' notes: TUNE NOTE TICKS DIVISOR\n",
+          out);
+}
+
 int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "--help") == 0) {
+        print_usage(stdout);
+        return 0;
+    }
+
     if (argc == 2 && strcmp(argv[1], "--notes") == 0) {
         for (int tune = 0; tune < TUNE_COUNT; tune++) {
             for (int i = 0; i < tune_note_count((tune_t)tune); i++) {
@@ -136,7 +151,7 @@ int main(int argc, char **argv)
     }
     long step_clocks = argc == 3 ? strtol(argv[2], NULL, 10) : SWEEP_STEP_CLOCKS;
     if (argc < 2 || argc > 3 || argv[1][0] == '-' || step_clocks < 1 || step_clocks > MAX_STEP_CLOCKS) {
-        fprintf(stderr, "usage: sound_tool DIR [STEP_CLOCKS]\n       sound_tool --notes\n");
+        print_usage(stderr);
         return 2;
     }
     write_waves(argv[1], (unsigned)step_clocks);

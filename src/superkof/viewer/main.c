@@ -1,6 +1,7 @@
 /* superkof_view: look at the extracted levels.
  *
  *   superkof_view [--assets DIR] [LEVEL]
+ *   superkof_view --help
  *
  * Left and Right scroll, Up and Down change level, Esc quits. */
 #include <stdio.h>
@@ -41,6 +42,16 @@ typedef struct view {
     unsigned frame_counter;
     bool quit;
 } view_t;
+
+static void print_usage(FILE *out)
+{
+    fputs("usage: superkof_view [--assets DIR] [LEVEL]\n"
+          "  --assets DIR  the folder with the extracted art\n"
+          "  --help        show this\n"
+          "  LEVEL         1 to 20\n"
+          "Left and Right scroll, Up and Down change level, Esc quits.\n",
+          out);
+}
 
 static bool parse_level(const char *text, int *level)
 {
@@ -145,11 +156,16 @@ static void run(view_t *view, const assets_t *assets)
 
 int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "--help") == 0) {
+        print_usage(stdout);
+        return 0;
+    }
+
     view_t view;
     const char *assets_directory = NULL;
     memset(&view, 0, sizeof view);
     if (!parse_arguments(argc, argv, &assets_directory, &view.level)) {
-        fprintf(stderr, "usage: superkof_view [--assets DIR] [LEVEL]     LEVEL is 1 to %d\n", LEVEL_COUNT);
+        print_usage(stderr);
         return 2;
     }
     if (assets_directory == NULL) {

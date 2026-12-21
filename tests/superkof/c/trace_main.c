@@ -617,12 +617,28 @@ static FILE *open_output(const char *folder, const char *name)
     return file;
 }
 
+static void print_usage(FILE *out)
+{
+    fputs("usage: trace_main [--smooth | --quick | --switch SEED] SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n"
+          "  --smooth       also draw between the updates, and check the slides and the looking ahead\n"
+          "  --quick        play with every improvement; compares nothing\n"
+          "  --switch SEED  press F6, F8 and F9 at random moments, and check the state\n"
+          "  SCORE_FILE     where the game keeps its scores, by default OUT_DIR/SCORE.DAT\n"
+          "Writes OUT_DIR/STATE.BIN and OUT_DIR/PIX.BIN.\n",
+          out);
+}
+
 int main(int argc, char **argv)
 {
     runner_t *runner = &runner_state;
     static char score_path[1000];
     char error[300];
     unsigned long seed;
+
+    if (argc > 1 && strcmp(argv[1], "--help") == 0) {
+        print_usage(stdout);
+        return 0;
+    }
 
     if (argc > 1 && strcmp(argv[1], "--smooth") == 0) {
         runner->smooth = true;
@@ -641,7 +657,7 @@ int main(int argc, char **argv)
         argv += 2;
     }
     if (argc != 4 && argc != 5) {
-        fprintf(stderr, "usage: trace_main [--smooth | --quick | --switch SEED] SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n");
+        print_usage(stderr);
         return 2;
     }
     runner->script = fopen(argv[1], "r");

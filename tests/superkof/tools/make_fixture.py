@@ -1,6 +1,6 @@
 """make_fixture: write a tiny valid asset folder, and broken variants of it, for tests/superkof/c/test_assets.c.
 
-Usage: make_fixture.py OUTDIR     (OUTDIR is recreated)
+usage: make_fixture.py OUTDIR     (OUTDIR is recreated)
 """
 import copy
 import json
@@ -125,6 +125,10 @@ def formats():
 
 
 def main():
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        asked = sys.argv[1:] in (["-h"], ["--help"])
+        print(__doc__[__doc__.index("usage:"):].strip(), file=sys.stdout if asked else sys.stderr)
+        sys.exit(0 if asked else 2)
     out = Path(sys.argv[1])
     shutil.rmtree(out, ignore_errors=True)
     for name, change in variants().items():

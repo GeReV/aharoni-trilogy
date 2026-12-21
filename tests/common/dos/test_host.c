@@ -336,8 +336,24 @@ static int leave(const char *how)
     return 0;
 }
 
+static void print_usage(FILE *out)
+{
+    fputs("usage: testhost [keys | save | check | leave HOW | screen]\n"
+          "  (nothing)  check the host while it runs, and what it leaves behind\n"
+          "  keys       print the keys that arrive in 6 seconds\n"
+          "  save       write down the state of the PC; check compares with it\n"
+          "  leave HOW  start the host with a sound and end by: return, abort, assert, error\n"
+          "  screen     print what is on the text screen\n",
+          out);
+}
+
 int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "--help") == 0) {
+        print_usage(stdout);
+        return 0;
+    }
+
     if (argc == 3 && strcmp(argv[1], "leave") == 0) {
         return leave(argv[2]);
     }
@@ -347,8 +363,12 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "screen") == 0) {
         return print_screen();
     }
-    if (argc == 2) {
+    if (argc == 2 && (strcmp(argv[1], "save") == 0 || strcmp(argv[1], "check") == 0)) {
         return save_or_check(strcmp(argv[1], "save") == 0);
+    }
+    if (argc > 1) {
+        print_usage(stderr);
+        return 2;
     }
     return test_all();
 }
