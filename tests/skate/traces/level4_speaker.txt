@@ -1,0 +1,76 @@
+# level4.txt with the PC speaker.
+sound speaker
+seed 7
+level 4
+5 G 1000 380     # the first turret
+20 S energy 71
+40 S energy 71
+45 P
+60 G 3456 260    # the three turrets by the blast
+80 S energy 71
+100 S energy 71
+110 P
+120 S energy 71
+130 G 1248 300   # into the water
+140 P
+150 P
+200 P
+230 G 4200 420   # on the ledge by the boss, which wakes
+240 P
+270 P
+300 P
+320 S hp 33 1
+320 S energy 71
+325 D 57
+326 U 57
+330 S energy 71
+331 D 57
+332 U 57
+337 D 57
+338 U 57
+343 D 57
+344 U 57
+345 S energy 71
+349 D 57
+350 P
+350 U 57
+355 D 57
+356 U 57
+360 S energy 71
+361 D 57
+362 U 57
+367 D 57
+368 U 57
+373 D 57
+374 U 57
+375 S energy 71
+379 D 57
+380 P
+380 U 57
+385 D 57
+386 U 57
+390 S energy 71
+391 D 57
+392 U 57
+397 D 57
+398 U 57
+400 S energy 71
+403 D 57
+404 U 57
+405 S energy 71
+409 D 57
+410 U 57
+415 D 57
+416 U 57
+420 P
+420 S energy 71
+435 S energy 71
+440 G 4512 400   # to the way out
+445 D 77
+460 P
+480 P
+520 P
+560 P
+600 P
+640 P
+700 E

@@ -33,5 +33,11 @@ game waits for a key. An update starts wherever the original waits for its clock
 scenes that have no pace (the fireworks of "The End" and the name entry). Every update runs 10 ticks of the sound
 driver, and every step of a fade 2.
 
-`levelN_random.txt` are made by `tools/skate/make_trace_script` (its first line says how): a made-up player riding a
+`levelN_random.txt` and `levelN_random_speaker.txt` are made by `tools/skate/make_trace_script` (its first line says how): a made-up player riding a
 level for 3,000 updates with random enemies on. Make another the same way rather than editing one by hand.
+
+`levelN_speaker.txt` and `level1_minimal.txt` are `levelN.txt` with another first line or two (the PC speaker; detail
+0): change them with the script they copy. `tests/skate/tools/test_trace_coverage.py` reads the original's records
+of all scripts and lists what none of them reaches (a level, a kind, a death, a weapon, an item used where it works
+and where it does not, a hint, an effect in either sound mode, a song that ends by fading...); a new script, or a
+change to one, must keep it passing.

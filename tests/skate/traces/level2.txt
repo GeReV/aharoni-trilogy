@@ -1,5 +1,5 @@
 # Level 2 played through: the secret closet, the arena jumper fought with weapon 5 until it dies and drops the key,
-# the key, and the door it opens.
+# the key, tried where it does nothing, and the door it opens.
 seed 5
 level 2
 5 G 72 40      # into the closet
@@ -200,8 +200,10 @@ level 2
 396 S energy 71
 397 U 57
 400 P
-410 D 52       # the cursor to the key
-411 U 52
+400 D 52       # the cursor to the key
+401 U 52
+405 D 28       # Enter: no use here
+406 U 28
 420 G 776 200  # by the door
 435 P
 440 D 28       # Enter: the key goes into the lock

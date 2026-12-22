@@ -1,0 +1,74 @@
+# level3.txt with the PC speaker.
+sound speaker
+seed 6
+level 3
+5 G 340 853  # down to hint 3
+6 G 340 923
+7 G 340 993
+8 G 340 1063
+9 G 340 1130
+20 D 28        # Enter: hint 3
+21 U 28
+25 P
+55 D 57        # its page
+56 U 57
+70 P
+80 G 1250 300  # hint 4
+95 D 28
+96 U 28
+100 P
+130 D 57       # its page
+131 U 57
+145 P
+150 G 212 370  # down to weapon 3
+151 G 212 440
+152 G 212 510
+153 G 212 580
+154 G 212 650
+155 G 212 720
+156 G 212 790
+157 G 212 860
+158 G 212 930
+159 G 212 1000
+160 G 212 1070
+161 G 212 1140
+162 G 212 1210
+163 G 212 1280
+164 G 212 1350
+165 G 212 1420
+166 G 212 1490
+167 G 212 1540
+170 P
+172 G 192 1150 # the blast, up again
+178 D 57       # a shot with weapon 3
+179 U 57
+185 P
+215 D 52       # the cursor to it, and Enter
+216 U 52
+220 D 28
+221 U 28
+223 P
+227 P
+240 G 1396 1140 # the key
+255 P
+260 G 1150 330 # by the lock
+275 D 52
+276 U 52
+280 D 28       # Enter: the key goes in, the roller sets off
+281 U 28
+290 P
+303 S hp 33 0   # the bomber that came at 299 dies
+310 P
+340 P
+370 P
+410 P
+440 D 29       # Ctrl+Esc: a life
+441 D 1
+442 U 1
+443 U 29
+455 P
+470 G 1540 330 # the gap, and the way out
+485 P
+510 P
+540 P
+570 E
