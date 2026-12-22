@@ -9,15 +9,14 @@
 #endif
 
 #include "host/host.h"
+#include "skate/app/extract_command.h"
 #include "skate/app/find_assets.h"
-#include "skate/extract/extract.h"
 #include "skate/render/render.h"
 #include "skate/viewer/viewer.h"
 
 const host_program_t host_program = {"skate_view", "The Skateboard Kid"};
 
 enum {
-    MAX_PATH_LENGTH = 512,
     MAX_TEXT = 1024
 };
 
@@ -78,34 +77,6 @@ static bool parse_arguments(int argc, char **argv, arguments_t *arguments)
     return !arguments->force || arguments->extract;
 }
 
-/* Errors go to stderr only: this is a command-line run, without a message box. */
-static int extract(const arguments_t *arguments)
-{
-    char data[MAX_PATH_LENGTH], assets[MAX_PATH_LENGTH], error[MAX_TEXT];
-
-    if (arguments->data != NULL) {
-        snprintf(data, sizeof data, "%s", arguments->data);
-        assets_folder_for(data, assets, sizeof assets);
-    } else if (!find_data(data, sizeof data, assets, sizeof assets)) {
-        fprintf(stderr,
-                "skate_view: There is no DATA1.RSC here, in orig/, beside the program or up to two folders above "
-                "it. Name its folder: --extract DATA\n");
-        return 1;
-    }
-
-    if (arguments->assets_directory != NULL) {
-        snprintf(assets, sizeof assets, "%s", arguments->assets_directory);
-    }
-
-    if (!extract_assets(data, assets, arguments->force, error, sizeof error)) {
-        fprintf(stderr, "skate_view: %s\n", error);
-        return 1;
-    }
-
-    printf("skate_view: wrote %s\n", assets);
-    return 0;
-}
-
 int main(int argc, char **argv)
 {
     arguments_t arguments;
@@ -124,7 +95,7 @@ int main(int argc, char **argv)
     }
 
     if (arguments.extract) {
-        return extract(&arguments);
+        return extract_command(arguments.data, arguments.assets_directory, arguments.force);
     }
 
     const char *directory = arguments.assets_directory != NULL ? arguments.assets_directory : find_assets();

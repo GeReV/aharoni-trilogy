@@ -105,6 +105,27 @@ static void test_key_repeat(void)
     CHECK(presses(3000) == 1); /* off */
 }
 
+/* Z and X are read beside Ins and number-pad 5 by the level itself (design 7.3), never put in their place: a key held
+ * while a level ends comes up as itself, and nothing stays down. */
+static void test_z_and_x_come_up(void)
+{
+    start();
+    g.key_repeat = true;
+    headless_push(HOST_EVENT_KEY_DOWN, SC_Z, 0);
+    headless_push(HOST_EVENT_KEY_DOWN, SC_X, 0);
+    wait_frame(&g);
+    CHECK(g.keys.down[SC_Z] && g.keys.down[SC_X] && !g.keys.down[SC_INS] && !g.keys.down[SC_PAD5]);
+    uint8_t first = keys_take(&g.keys);
+    uint8_t second = keys_take(&g.keys);
+    CHECK(first == SC_Z && second == SC_X);
+    headless_push(HOST_EVENT_KEY_UP, SC_Z, 0);
+    headless_push(HOST_EVENT_KEY_UP, SC_X, 0);
+    for (int i = 0; i < 20; i++) {
+        wait_frame(&g);
+    }
+    CHECK(!g.keys.down[SC_Z] && !g.keys.down[SC_X] && !g.keys.down[SC_INS] && !g.keys.down[SC_PAD5]);
+}
+
 static void test_wait_key(void)
 {
     start();
@@ -196,6 +217,7 @@ int main(int argc, char **argv)
     test_no_burst_after_a_long_stop();
     test_pass_and_fade();
     test_key_repeat();
+    test_z_and_x_come_up();
     test_wait_key();
     test_hooks();
     test_quit_in_every_wait(argv[0]);

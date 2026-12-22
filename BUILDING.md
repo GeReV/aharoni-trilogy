@@ -35,8 +35,9 @@ Super Kof extracts its art from `MONKEY.RSC` by itself (see [its page](docs/supe
 extract it into the project's `assets/` on purpose, put `MONKEY.RSC` into `orig/` and run `make superkof-assets`, which
 runs `build/superkof --extract orig/MONKEY.RSC --assets assets`.
 
-The Skateboard Kid is not playable yet. `make skate-assets` extracts its art from the folder `SKATE_DATA`, and `make skate-view`
-shows its levels and sprites, extracting first if need be. In this project its art is in `build/assets/skate`, because
+The Skateboard Kid can be played, without sound so far ([its page](docs/skate/README.md)). `make skate-assets` extracts its
+art from the folder `SKATE_DATA`; then `build/skate --assets build/assets/skate` plays it, and `make skate-view` shows its
+levels and sprites, extracting first if need be. In this project its art is in `build/assets/skate`, because
 `assets/` is Super Kof's: `make clean` deletes it, edits and all. [Its art](docs/skate/ART.md) describes the files.
 
 ## Tests

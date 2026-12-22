@@ -55,3 +55,13 @@ def test_viewer_says_it_cannot_show_yet(assets, tmp_path):
                         "TESTHOST.EXE screen", seconds=120)  # errors go to the screen, not into the file
     assert "The Skateboard Kid cannot show its picture under DOS yet." in output
     assert "no error code" not in output
+
+
+def test_game_says_it_cannot_show_yet(assets, tmp_path):
+    shutil.copytree(assets, tmp_path / "ASSETS")
+    shutil.copyfile(BUILT / "skate.exe", tmp_path / "SKATE.EXE")
+    shutil.copyfile(BUILT.parent / "testhost.exe", tmp_path / "TESTHOST.EXE")
+    output = dosbox.run(DOSBOX, tmp_path, "SKATE.EXE --assets C:\\ASSETS", "IF NOT ERRORLEVEL 1 ECHO no error code",
+                        "TESTHOST.EXE screen", seconds=120)
+    assert "The Skateboard Kid cannot show its picture under DOS yet." in output
+    assert "no error code" not in output

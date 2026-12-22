@@ -22,6 +22,19 @@ static player_t *ply(game_t *g)
     return &g->player;
 }
 
+/* Ins, or Z: many keyboards have no Ins. Not in the original (design 7.3); only a level reads them, so everywhere
+ * else Z stays a letter. */
+static bool jump_held(const game_t *g)
+{
+    return g->keys.down[SC_INS] || g->keys.down[SC_Z];
+}
+
+/* Number-pad 5, or X. */
+static bool grab_held(const game_t *g)
+{
+    return g->keys.down[SC_PAD5] || g->keys.down[SC_X];
+}
+
 /* ply_SpawnDustPuff, SKATE 1000:0000 */
 static void spawn_dust_puff(game_t *g, int x, int y)
 {
@@ -160,7 +173,7 @@ static void apply_gravity(game_t *g, int pose_bank, int step_x)
     } else {
         p->y2 = (int16_t)(collision_fall_distance(g, TER_GROUND, p->vy + 2, step_x + p->x, p->y2) + p->y2);
     }
-    if (g->keys.down[SC_PAD5] && p->vy > 0) {
+    if (grab_held(g) && p->vy > 0) {
         t = collision_fall_distance(g, TER_HANG, p->vy, p->facing + p->x, p->y - 58); /* and nothing comes of it */
     } else {
         t = p->vy;
@@ -187,8 +200,7 @@ static void grab_hang_surface_above(game_t *g)
     bool riding =
         p->state == PS_AIR_RIGHT || p->state == PS_AIR_LEFT || p->state == PS_RIDE_RIGHT || p->state == PS_RIDE_LEFT;
 
-    if (g->keys.down[SC_PAD5] && riding && p->vy >= 0 &&
-        (terrain_surface_at(g, p->facing + p->x, p->y - 58) & TER_HANG) != 0) {
+    if (grab_held(g) && riding && p->vy >= 0 && (terrain_surface_at(g, p->facing + p->x, p->y - 58) & TER_HANG) != 0) {
         p->state = PS_HANG;
         p->pose = (int16_t)((p->facing < 0) * 2 + 0x27);
         p->y = (int16_t)(p->y - 58);
@@ -266,7 +278,7 @@ static void ride_keys(game_t *g, int dir)
     player_t *p = ply(g);
     bool right = dir > 0;
 
-    if (g->keys.down[SC_INS]) {
+    if (jump_held(g)) {
         p->state = right ? PS_AIR_RIGHT : PS_AIR_LEFT;
         p->y2 = (int16_t)(p->y2 - 12);
         set_tilt_pose(g, right ? 0 : 0x11);
@@ -377,7 +389,7 @@ static void standing(game_t *g)
     } else if (g->keys.down[SC_LEFT]) {
         p->pose = 0x23;
         p->state = PS_TURN_TO_LEFT;
-    } else if (g->keys.down[SC_INS]) {
+    } else if (jump_held(g)) {
         p->state = p->facing >= 0 ? PS_AIR_RIGHT : PS_AIR_LEFT;
         p->vy = -14;
         p->pose = p->facing >= 0 ? 0x10 : 0x21;
@@ -435,7 +447,7 @@ static void hang(game_t *g)
     if (g->keys.down[SC_UP] && p->pose == 0x2B && (terrain_surface_at(g, p->x, p->y) & TER_GROUND) != 0) {
         p->state = PS_CLIMB_UP;
         p->pose = 0x2D;
-    } else if (g->keys.down[SC_PAD5]) {
+    } else if (grab_held(g)) {
         if (p->pose == 0x27 || p->pose == 0x29) {
             p->pose++;
         } else {

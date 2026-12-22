@@ -1,0 +1,60 @@
+# The Skateboard Kid in C
+
+A reimplementation in C of **The Skateboard Kid**, a 1992 MS-DOS game by Udi and Yuval Aharoni. It follows a
+byte-exact Pascal reconstruction of the game, and plays as the original does: the same rules, the same random
+numbers, the same pace.
+
+**Not released yet.** The whole game can be played, from the intro to the end and the high scores, but **without
+sound** so far: the music and the effects run, unheard. It runs on Linux, Windows and macOS; under DOS it says that it
+cannot show its picture yet.
+
+No game files are included: the art comes from your own copy of the game.
+[BUILDING.md](../../BUILDING.md) says how to build and test.
+
+## Play
+
+Put `DATA1.RSC`, `DATA2.RSC`, `DATA3.RSC`, `SONG.MBK` and `SPEAKER.MUS` from your copy of the game beside the program,
+or in an `orig/` folder there. The first time the game starts it extracts the art into `assets/` beside them, where you
+can edit it ([the art](ART.md) says how). Only the original files are accepted.
+
+```sh
+build/skate                        # Visual Studio: build\Release\skate.exe
+build/skate --sound speaker        # the sound card the original asks for at every start: adlib (if not given) or speaker
+build/skate --assets DIR           # by default assets/ here, beside the program, or up to two folders above it
+build/skate --extract [DATA]       # extract the art from the folder DATA again, then end; --force replaces an
+                                   # assets folder, edits and all
+```
+
+In this project the art is in `build/assets/skate` (`make skate-assets`), so start it with
+`build/skate --assets build/assets/skate`.
+
+| key | effect |
+|---|---|
+| Right, Left | ride that way; the other way turns the board; in the air, steer |
+| PgUp, PgDn / Home, End | on the ground, also turn to face right / left |
+| Ins, or Z | jump |
+| 5 on the number pad, or X | grab a hang surface above and ahead; hold it to hang, let go to drop |
+| Up / Down | climb out of a hang / let yourself down into one |
+| Space | fire ahead; with Up upwards, with PgUp, PgDn, Home or End aslant |
+| comma / full stop | choose the previous / next item in the panel |
+| Enter | use the item chosen; with no item, search the place you are at |
+| F1 | pause until the next key |
+| F2 | change the detail: how much the levels show beside what matters |
+| Ctrl+S | sound on and off |
+| Ctrl+Esc | give up a life; in training, start again |
+| Esc | end the game; in training, back to the menu |
+
+The arrows are those of the number pad or the others, as you like. Z and X were not in the original: many keyboards
+have no Ins and no number pad. They do this only in a level; in the name entry they are letters.
+
+In the menu, Up or Left and Down or Right move, Enter or Space chooses and Esc goes to "end". Any key ends the intro
+and the end. After a high score the letter keys type your name in Hebrew, as on an Israeli keyboard; Backspace,
+Left and Right correct it, Enter or Esc keeps it.
+
+The high scores are kept in `hiscores` in the folder you start the game from, in the original's format: the same file
+works in both. A missing or damaged file counts as an empty table.
+
+## License
+
+The code is under the MIT license, in [LICENSE](../../LICENSE). It does not cover the original game, its art or its
+music.

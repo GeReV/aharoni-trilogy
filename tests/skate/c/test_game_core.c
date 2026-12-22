@@ -1,9 +1,10 @@
-/* test_game_core: keys, actor slots, terrain and collision, with hand-made tiles and sprites. */
+/* test_game_core: keys, actor slots, terrain and collision, with hand-made tiles and sprites; the keys a player uses. */
 #include <string.h>
 
 #include "skate/game/actor.h"
 #include "skate/game/game.h"
 #include "skate/game/keys.h"
+#include "skate/game/player.h"
 #include "skate/game/terrain.h"
 #include "tests/common/check.h"
 
@@ -225,6 +226,49 @@ static void test_edited_art_changes_no_rule(void)
     CHECK(sprite_box(&g, 1).w == 32 && sprite_box(&g, 2).w == 0 && sprite_box(&g, 500).w == 0);
 }
 
+/* The player after one update in the state given, on the ground, with the key held. */
+static player_t one_update(player_state_t state, int16_t pose, uint8_t key)
+{
+    start();
+    g.map.width = 20;
+    for (int column = 0; column < 20; column++) {
+        put_tile(column, 2, 1);
+    }
+    g.player.state = state;
+    g.player.pose = pose;
+    g.player.facing = 8;
+    g.player.x = 48;
+    g.player.y = 41; /* on the ground of row 2 */
+    g.player.y2 = 41;
+    if (key != 0) {
+        keys_press(&g.keys, key);
+    }
+    player_update(&g);
+    return g.player;
+}
+
+/* Design 7.3: in a level, Z does what Ins does (jump) and X what number-pad 5 does (grab). */
+static void test_z_jumps_and_x_grabs(void)
+{
+    player_t still = one_update(PS_STANDING, 0x23, 0);
+    player_t ins = one_update(PS_STANDING, 0x23, SC_INS);
+    player_t z = one_update(PS_STANDING, 0x23, SC_Z);
+    CHECK(still.state == PS_STANDING && ins.state == PS_AIR_RIGHT && ins.vy == -14);
+    CHECK(memcmp(&ins, &z, sizeof ins) == 0);
+
+    still = one_update(PS_RIDE_RIGHT, 0x10, 0);
+    ins = one_update(PS_RIDE_RIGHT, 0x10, SC_INS);
+    z = one_update(PS_RIDE_RIGHT, 0x10, SC_Z);
+    CHECK(still.state == PS_RIDE_RIGHT && ins.state == PS_AIR_RIGHT && ins.vy == -14);
+    CHECK(memcmp(&ins, &z, sizeof ins) == 0);
+
+    still = one_update(PS_HANG, 0x27, 0);
+    player_t pad5 = one_update(PS_HANG, 0x27, SC_PAD5);
+    player_t x = one_update(PS_HANG, 0x27, SC_X);
+    CHECK(still.pose != 0x28 && pad5.pose == 0x28);
+    CHECK(memcmp(&pad5, &x, sizeof pad5) == 0);
+}
+
 int main(void)
 {
     test_keys();
@@ -236,5 +280,6 @@ int main(void)
     test_walls_and_steps();
     test_outside_the_map();
     test_edited_art_changes_no_rule();
+    test_z_jumps_and_x_grabs();
     return check_result();
 }

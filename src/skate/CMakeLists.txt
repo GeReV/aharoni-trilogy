@@ -24,9 +24,11 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(skate_test_viewer PROPERTIES FIXTURES_REQUIRED skate_asset_fixtures)
 endif()
 
-games_add_program(skate_view skate_game src/skate/viewer/main.c src/skate/viewer/viewer.c src/skate/app/find_assets.c)
+games_add_program(skate_view skate_game src/skate/viewer/main.c src/skate/viewer/viewer.c src/skate/app/find_assets.c
+  src/skate/app/extract_command.c)
+games_add_program(skate skate_game src/skate/app/main.c src/skate/app/find_assets.c src/skate/app/extract_command.c)
 
-games_add_test(skate_test_game_core skate_game tests/skate/c/test_game_core.c)
+games_add_test(skate_test_game_core skate_game tests/skate/c/test_game_core.c src/host/headless/host_headless.c)
 games_add_test(skate_test_hud skate_game tests/skate/c/test_hud.c src/host/headless/host_headless.c)
 
 games_add_executable(skate_test_sound skate_game tests/skate/c/test_sound.c)
