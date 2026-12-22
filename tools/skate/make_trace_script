@@ -1,0 +1,113 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+# make_trace_script: print a long key script for Skate's traces, played by a made-up player.
+#
+# Why it exists: scripts written by hand cover what someone thought of; a long random ride through a level reaches
+# enemies, slopes and timings nobody planned. The player mostly rides right, turns back now and then, jumps, shoots in
+# every direction, moves the item cursor and uses what it is on, and gets back to full energy every 100 updates, so
+# the ride lasts. A P every 200 updates dumps the pages. Random enemies come, as in the game.
+#
+# The same arguments always give the same script: its random numbers are its own, not Python's.
+#
+# Usage: tools/skate/make_trace_script --seed N --level L --updates N [--detail N] [--speaker]
+#   tools/skate/make_trace_script --seed 3 --level 1 --updates 3000 > tests/skate/traces/level1_random.txt
+# Exit codes: 0 printed, 2 usage.
+import argparse
+import sys
+
+RIGHT, LEFT, INS, SPACE, ENTER, COMMA, PERIOD = 77, 75, 82, 57, 28, 51, 52
+AIMS = [None, 72, 73, 81, 71, 79]  # none, Up, PgUp, PgDn, Home, End
+
+
+class Numbers:
+    """A 32-bit linear congruential generator: the script must not change with Python's random module."""
+
+    def __init__(self, seed: int):
+        self.state = seed & 0xFFFFFFFF
+
+    def below(self, limit: int) -> int:
+        self.state = (self.state * 1103515245 + 12345) & 0xFFFFFFFF
+        return (self.state >> 16) % limit
+
+
+def script(seed: int, level: int, updates: int, detail: int, speaker: bool) -> str:
+    n = Numbers(seed)
+    commands: dict[int, list[str]] = {}
+
+    def at(update: int, command: str) -> None:
+        commands.setdefault(update, []).append(command)
+
+    held, busy_until, back_at = RIGHT, 0, 0
+    at(1, f"D {RIGHT}")
+    for u in range(2, updates):
+        if u % 100 == 0:
+            at(u, "S energy 71")
+        if u % 200 == 0:
+            at(u, "P")
+        if held == LEFT and u >= back_at and u >= busy_until:  # back to riding right
+            at(u, f"U {LEFT}")
+            at(u, f"D {RIGHT}")
+            held = RIGHT
+            busy_until = u + 2
+            continue
+        if u < busy_until:
+            continue
+        roll = n.below(100)
+        if roll < 3:  # turn round, and back later
+            other = LEFT if held == RIGHT else RIGHT
+            at(u, f"U {held}")
+            at(u, f"D {other}")
+            held = other
+            busy_until = u + 2
+            back_at = u + 10 + n.below(30)
+        elif roll < 10:  # a jump
+            at(u, f"D {INS}")
+            at(u + 1, f"U {INS}")
+            busy_until = u + 2
+        elif roll < 15:  # a shot
+            aim = AIMS[n.below(len(AIMS))]
+            if aim is not None:
+                at(u, f"D {aim}")
+                at(u + 2, f"U {aim}")
+            at(u, f"D {SPACE}")
+            at(u + 1, f"U {SPACE}")
+            busy_until = u + 3
+        elif roll < 16:  # the item cursor, then Enter
+            key = COMMA if n.below(2) == 0 else PERIOD
+            at(u, f"D {key}")
+            at(u + 1, f"U {key}")
+            at(u + 2, f"D {ENTER}")
+            at(u + 3, f"U {ENTER}")
+            busy_until = u + 4
+    lines = ["# made by: tools/skate/make_trace_script " + " ".join(sys.argv[1:]), f"seed {seed}", f"level {level}"]
+    if detail != 2:
+        lines.append(f"detail {detail}")
+    if speaker:
+        lines.append("sound speaker")
+    for u in sorted(commands):
+        if u < updates:
+            lines += [f"{u} {c}" for c in commands[u]]
+    lines.append(f"{updates} E")
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="tools/skate/make_trace_script",
+                                     description="Print a long key script for Skate's traces.")
+    parser.add_argument("--seed", type=int, required=True, help="the script's and the game's random seed")
+    parser.add_argument("--level", type=int, required=True, choices=range(8), help="the level the game starts on")
+    parser.add_argument("--updates", type=int, required=True, help="how long, in updates (at least 10)")
+    parser.add_argument("--detail", type=int, default=2, choices=range(3), help="the detail level (2)")
+    parser.add_argument("--speaker", action="store_true", help="the PC speaker instead of the AdLib")
+    args = parser.parse_args()
+    if args.updates < 10:
+        parser.error("--updates must be at least 10")
+    sys.stdout.write(script(args.seed, args.level, args.updates, args.detail, args.speaker))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

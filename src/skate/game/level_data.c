@@ -4,12 +4,8 @@
 #include "common/random.h"
 #include "skate/game/actor.h"
 
-typedef struct point {
-    int16_t x, y;
-} point_t;
-
 /* lvl_L7Waypoints, SKATE 20f7:0470: numbered from 1, as in the original. */
-static const point_t l7_waypoints[8] = {
+const point_t level_l7_waypoints[8] = {
     {0, 0}, {303, 111}, {159, 191}, {447, 191}, {303, 271}, {159, 351}, {447, 351}, {303, 431},
 };
 
@@ -70,7 +66,7 @@ static void start_player(game_t *g, int16_t x, int16_t y)
 }
 
 /* lvl_PlaceBossBlockL4, SKATE 1000:2302 */
-static void place_boss_block_l4(game_t *g)
+void level_place_boss_block_l4(game_t *g)
 {
     const int h = g->map.height;
 
@@ -249,7 +245,7 @@ static void place_level4(game_t *g)
     append(g, 0x8B, 4288, 540, 0, 0, KIND_BOSS, 0, 0, 0, CT_KILL, 80, 0, 19);
 
     if (!g->object_flags[19]) {
-        place_boss_block_l4(g);
+        level_place_boss_block_l4(g);
     }
 
     append(g, 0x7D, 560, 462, 0, 0, KIND_STATIC, 0, 3, 0, 0, 0, 0, 0);
@@ -377,7 +373,7 @@ static void place_level6(game_t *g)
 /* lvl_Init, level 7 */
 static void place_level7(game_t *g)
 {
-    const point_t *const center = &l7_waypoints[4];
+    const point_t *const center = &level_l7_waypoints[4];
     const int stars = g->detail * 10 + 10;
 
     colors_set_background(&g->colors, 0, 0, 0);

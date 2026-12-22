@@ -5,6 +5,9 @@
 
 #include "common/random.h"
 #include "skate/game/actor.h"
+#include "skate/game/bosses.h"
+#include "skate/game/enemies.h"
+#include "skate/game/items.h"
 #include "skate/game/player.h"
 #include "skate/game/terrain.h"
 #include "skate/game/weapon.h"
@@ -100,27 +103,30 @@ static void shot_trail(game_t *g, int sprite, const actor_t *a)
     }
 }
 
-static void player_shot(game_t *g, int slot)
+static void player_shot(game_t *g, int slot, actor_scratch_t *s)
 {
     actor_t *a = &g->actors[slot];
 
     if (off_screen(g, a, 32) || a->hp <= 0) {
         if (a->hp <= 0) {
-            for (int i = 1; i <= g->detail * 4; i++) {
+            for (s->yr = 1; s->yr <= g->detail * 4; s->yr++) {
                 int vx = random_below(&g->random_seed, 17) - 8;
                 int vy = random_below(&g->random_seed, 16) - 10;
                 actor_model_t m = actor_model(0x42, a->x, a->y, vx, vy, KIND_SPARK, 2, 3, 0, 0);
                 actor_spawn_low(g, &m, 3, 0);
+            }
+            if (g->detail > 0) {
+                s->yr = g->detail * 4; /* a Pascal for leaves its variable at the last value */
             }
         }
         actor_free(g, slot);
         return;
     }
     if (a->state == 10 && g->detail > 0) {
-        int sprite = a->sprite >= 0x68 ? 0x68 : 0x62;
-        shot_trail(g, sprite, a);
+        s->probe_x = a->sprite >= 0x68 ? 0x68 : 0x62;
+        shot_trail(g, s->probe_x, a);
         if (g->detail == 2) {
-            shot_trail(g, sprite, a);
+            shot_trail(g, s->probe_x, a);
         }
     }
     a->x = (int16_t)(a->x + a->vx);
@@ -132,33 +138,33 @@ static void player_shot(game_t *g, int slot)
     weapon_shot_hit_test(g, slot);
 }
 
-static void protector(game_t *g, actor_t *a)
+static void protector(game_t *g, actor_t *a, actor_scratch_t *s)
 {
     const player_t *p = &g->player;
-    int x = (p->facing + 8) / 2 + p->x;
 
+    s->probe_x = (p->facing + 8) / 2 + p->x;
     if (abs(p->pose - 0x23) <= 1) {
-        x = (0x23 - p->pose + 1) * 4 + p->x;
+        s->probe_x = (0x23 - p->pose + 1) * 4 + p->x;
     }
-    int y = player_pose_camera_y[p->pose] + p->y + a->aux2;
+    s->yl = player_pose_camera_y[p->pose] + p->y + a->aux2;
     if (a->state == 3) {
         a->state = 0;
         a->aux1 = (int16_t)(g->frame_count % 16);
         return;
     }
-    int phase = (g->frame_count + 16 - a->aux1) % 16;
-    a->x = (int16_t)(x + sine[phase]);
-    if (phase == 4) {
+    s->yr = (g->frame_count + 16 - a->aux1) % 16; /* the phase */
+    a->x = (int16_t)(s->probe_x + sine[s->yr]);
+    if (s->yr == 4) {
         a->layer = 2;
-    } else if (phase == 12) {
+    } else if (s->yr == 12) {
         a->layer = 3;
     }
-    if (phase >= 4) {
-        phase -= 4;
+    if (s->yr >= 4) {
+        s->yr -= 4;
     } else {
-        phase += 12;
+        s->yr += 12;
     }
-    a->y = (int16_t)((-a->aux2 - 31) * sine[phase] / 112 + y);
+    a->y = (int16_t)((-a->aux2 - 31) * sine[s->yr] / 112 + s->yl);
 }
 
 static void one_shot(game_t *g, actor_t *a)
@@ -180,6 +186,43 @@ static void timer(game_t *g, actor_t *a)
         g->exit_open = true;
     } else {
         a->count--;
+    }
+}
+
+/* Out, then back down onto (aux1, aux2), where it opens what its key opens. */
+static void thrown(game_t *g, int slot)
+{
+    actor_t *a = &g->actors[slot];
+
+    if (a->x == a->aux1 && a->y == a->aux2 && a->layer == 2) {
+        items_arrive(g, a->aux1, actor_key(a));
+        actor_free(g, slot);
+        return;
+    }
+    if (a->vx == 0) {
+        a->layer = 2;
+    }
+    if (a->x < a->aux1) {
+        a->vx = (int16_t)(a->vx + 2);
+    } else if (a->x > a->aux1) {
+        a->vx = (int16_t)(a->vx - 2);
+    }
+    if (a->layer != 2) {
+        a->x = (int16_t)(a->x + a->vx);
+        a->y = (int16_t)(a->y + a->vy);
+        return;
+    }
+    if ((a->x <= a->aux1 && a->vx <= 0) || (a->x >= a->aux1 && a->vx >= 0)) {
+        a->vx = 0;
+        a->x = a->aux1;
+    } else {
+        a->x = (int16_t)(a->x + a->vx);
+    }
+    if ((a->y <= a->aux2 && a->vy <= 0) || (a->y >= a->aux2 && a->vy >= 0)) {
+        a->vy = 0;
+        a->y = a->aux2;
+    } else {
+        a->y = (int16_t)(a->y + a->vy);
     }
 }
 
@@ -219,9 +262,9 @@ static void falling(actor_t *a)
     fall(a);
 }
 
-static void bouncer(game_t *g, actor_t *a)
+static void bouncer(game_t *g, actor_t *a, actor_scratch_t *s)
 {
-    int probe_x = a->x;
+    s->probe_x = a->x;
 
     if (a->state != 12 && a->state != 2 && a->count > 1) {
         if (a->count - 1 == a->frame) {
@@ -250,7 +293,7 @@ static void bouncer(game_t *g, actor_t *a)
         a->vy = 16;
     }
     g->landed = false;
-    a->y = (int16_t)(collision_fall_distance(g, TER_GROUND, a->vy, probe_x, a->y) + a->y);
+    a->y = (int16_t)(collision_fall_distance(g, TER_GROUND, a->vy, s->probe_x, a->y) + a->y);
     if (!g->landed) {
         return;
     }
@@ -266,11 +309,12 @@ static void bouncer(game_t *g, actor_t *a)
     }
 }
 
-static void update(game_t *g, int slot)
+static void update(game_t *g, int slot, actor_scratch_t *s)
 {
     actor_t *a = &g->actors[slot];
 
     switch (a->kind) {
+    case KIND_FREE: /* freed just above, below the map */
     case KIND_STATIC:
         break;
     case KIND_WRAPPER:
@@ -283,16 +327,19 @@ static void update(game_t *g, int slot)
         patroller(g, a);
         break;
     case KIND_PLAYER_SHOT:
-        player_shot(g, slot);
+        player_shot(g, slot, s);
         break;
     case KIND_PROTECTOR:
-        protector(g, a);
+        protector(g, a, s);
         break;
     case KIND_ONE_SHOT:
         one_shot(g, a);
         break;
     case KIND_TIMER:
         timer(g, a);
+        break;
+    case KIND_THROWN:
+        thrown(g, slot);
         break;
     case KIND_PROJECTILE:
         projectile(g, slot);
@@ -304,10 +351,12 @@ static void update(game_t *g, int slot)
         falling(a);
         break;
     case KIND_BOUNCER:
-        bouncer(g, a);
+        bouncer(g, a, s);
         break;
     default:
-        not_written("the actor kind", a->kind);
+        if (!enemies_update(g, slot, s) && !bosses_update(g, slot, s)) {
+            not_written("the actor kind", a->kind);
+        }
         break;
     }
 }
@@ -315,15 +364,16 @@ static void update(game_t *g, int slot)
 void actors_update(game_t *g)
 {
     int top = g->actor_top; /* a Pascal for: what is spawned on the way waits for the next step */
+    actor_scratch_t s = {0, 0, 0}; /* the original's are left from its last call: never read before set there */
 
     for (int slot = 1; slot <= top; slot++) {
         actor_t *a = &g->actors[slot];
         if (a->kind == KIND_FREE) {
             continue;
         }
-        int probe_x = sprite_box(g, a->sprite).w / 2 + a->x;
+        s.probe_x = sprite_box(g, a->sprite).w / 2 + a->x;
         if (g->level == 4 && a->y > g->map.height * 16 - 32 && (a->kind == KIND_TURRET || a->kind == KIND_WALKER)) {
-            player_splash(g, probe_x);
+            player_splash(g, s.probe_x);
             a->kind = KIND_FALLING;
             a->vx = 0;
             a->vy = 16;
@@ -332,50 +382,62 @@ void actors_update(game_t *g)
         } else if (a->y > g->map.height * 16 + 64 && slot > 30) {
             actor_free(g, slot);
         }
-        update(g, slot);
+        update(g, slot, &s);
     }
 }
 
-/* act_PickSpawnPoint, SKATE 1000:5305: Side is never 3, so nothing comes from below. */
-static void pick_spawn_point(game_t *g, int *x, int *y)
+void actors_step_x(game_t *g, int slot, int step, actor_scratch_t *s)
 {
-    unsigned side = random_below(&g->random_seed, 3);
+    actor_t *a = &g->actors[slot];
+    terrain_t t = terrain_at(g, s->probe_x + step, a->y - 8);
 
-    if (side == 0) {
-        *x = g->scr_x * 8 - 32;
-    } else if (side == 2) {
-        *x = g->scr_x * 8 + 320 + 32;
-    } else {
-        *x = g->scr_x * 8 + random_below(&g->random_seed, 320);
+    if ((t.kind & TER_WALL) != 0 && 15 - (a->y - 8) % 16 < t.height) {
+        return;
     }
-    if (side == 1) {
-        *y = g->scr_y - 32;
-    } else {
-        *y = g->scr_y + random_below(&g->random_seed, 192);
-    }
+    a->x = (int16_t)(a->x + step);
+    s->probe_x += step;
 }
 
-void actors_spawn_random_enemy(game_t *g)
+void actors_move_and_fall(game_t *g, int slot, actor_scratch_t *s)
 {
-    int x;
-    int y;
+    actor_t *a = &g->actors[slot];
 
-    if (g->quiet) {
+    if (a->vx != 0 && terrain_can_step(g, s->probe_x, s->probe_x + a->vx, a->y)) {
+        a->x = (int16_t)(a->x + a->vx);
+        s->probe_x += a->vx;
+    }
+    a->vy = (int16_t)(a->vy + 2);
+    if (a->vy > 16) {
+        a->vy = 16;
+    }
+    g->landed = false;
+    a->y = (int16_t)(collision_fall_distance(g, TER_GROUND, a->vy, s->probe_x, a->y) + a->y);
+}
+
+void actors_roller_step(game_t *g, int slot, actor_scratch_t *s)
+{
+    actor_t *a = &g->actors[slot];
+
+    if (a->state != 2) {
+        actors_step_x(g, slot, a->vx, s);
+        if (collision_snap_to_ground(g, s->probe_x, &a->y, 0)) {
+            a->state = 2;
+            a->vy = 0;
+        }
         return;
     }
-    (void)random_below(&g->random_seed, 100);
-    if (actor_find_free(g, 31, ACTOR_SLOTS) < 0) {
+    actors_move_and_fall(g, slot, s);
+    if (!g->landed) {
         return;
     }
-    pick_spawn_point(g, &x, &y);
-    if (!collision_column_is_free(g, x, y - 8, y, y)) {
-        return;
+    a->state = 1;
+    int16_t yl = a->y;
+    int16_t yr = a->y;
+    s->yl = collision_snap_to_ground(g, s->probe_x - 8, &yl, 0) ? INT16_MAX : yl;
+    s->yr = collision_snap_to_ground(g, s->probe_x + 8, &yr, 0) ? INT16_MAX : yr;
+    if (s->yr > s->yl) {
+        a->vx = 8;
+    } else if (s->yr < s->yl) {
+        a->vx = -8;
     }
-    if (y + 64 >= g->map.height * 16) {
-        return;
-    }
-    if (g->level == 0 || g->level == 2 || g->level == 7) {
-        return;
-    }
-    not_written("the random enemies of level", g->level);
 }

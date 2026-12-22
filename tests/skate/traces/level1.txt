@@ -1,0 +1,62 @@
+# Level 1 played through: hint 1 by the patroller, the secret points, both protectors, the key and hint 2 on its
+# ledge, weapon 2, a hard landing the kill protector takes, homers wearing the other one down, a death with all six
+# slots full (they stay full: defect 6), the level again without the objects already taken, and out through the door.
+seed 4
+3 D 28   # Enter by the patroller: hint 1, until a key (Enter, by default)
+4 U 28
+5 P
+10 D 77  # right, to the secret place
+85 U 77
+90 P
+95 D 28  # Enter: the secret points
+96 U 28
+100 P
+101 D 77 # ride through them
+120 U 77
+130 P
+140 G 420 40   # the kill protector
+150 P
+160 G 1384 150 # the hurt protector
+170 P
+180 G 1060 125 # the key, on its ledge
+195 P
+200 D 28  # Enter on slot 0: hint 2
+201 U 28
+205 P
+210 G 1860 105 # weapon 2
+220 P
+230 D 57  # a shot with it
+231 U 57
+240 G 600 20   # a hard landing: the kill protector takes it
+260 P
+270 P
+280 D 77 # ride on, and wait for homers
+300 U 77
+400 P
+600 P
+800 P
+1000 P
+1001 S item 123 2
+1001 S item 124 1
+1001 S item 86 1
+1001 S item 84 1
+1001 S item 85 1
+1002 G 1456 20 # all six full: a fatal landing
+1010 P
+1030 P
+1060 P
+1080 P
+1100 D 77  # the level again
+1120 U 77
+1140 P
+1150 D 52  # the cursor to the key
+1151 U 52
+1160 G 2712 20 # onto the bar by the lock
+1175 P
+1180 D 28  # Enter: the key into the lock, and the door opens
+1181 U 28
+1200 P
+1220 P
+1240 P
+1300 P
+1400 E

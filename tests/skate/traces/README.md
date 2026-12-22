@@ -32,3 +32,6 @@ Update 0 is before the first update: only `D`, `U` and `W` can go there. Both pa
 game waits for a key. An update starts wherever the original waits for its clock, and at each picture of the two
 scenes that have no pace (the fireworks of "The End" and the name entry). Every update runs 10 ticks of the sound
 driver, and every step of a fade 2.
+
+`levelN_random.txt` are made by `tools/skate/make_trace_script` (its first line says how): a made-up player riding a
+level for 3,000 updates with random enemies on. Make another the same way rather than editing one by hand.

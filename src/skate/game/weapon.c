@@ -41,7 +41,7 @@ void weapon_choose_aim(game_t *g)
 }
 
 /* wpn_SpawnAtPlayer, SKATE 1000:1345 */
-static void spawn_at_player(game_t *g,
+void weapon_spawn_at_player(game_t *g,
                             uint8_t kind,
                             uint8_t state,
                             int sprite,
@@ -81,7 +81,7 @@ static void spawn_sparks(game_t *g, int sprite, int muzzle_dy)
     for (int i = 1; i <= 5; i++) {
         int vx = random_below(&g->random_seed, 16) - 8;
         int vy = random_below(&g->random_seed, 16) - 8;
-        spawn_at_player(g, KIND_SPARK, 0, sprite, 0, muzzle_dy, vx, vy, 3, 1, 0);
+        weapon_spawn_at_player(g, KIND_SPARK, 0, sprite, 0, muzzle_dy, vx, vy, 3, 1, 0);
     }
 }
 
@@ -94,26 +94,27 @@ void weapon_fire(game_t *g)
     r.muzzle_dy = player_pose_y[g->player.pose] + r.muzzle_dy;
     switch (g->weapon) {
     case 1:
-        spawn_at_player(g, KIND_PLAYER_SHOT, 0, r.direction_sprite + 0x58, r.muzzle_dx, r.muzzle_dy, r.vx * 16,
-                        r.vy * 16, 1, 1, direction);
+        weapon_spawn_at_player(g, KIND_PLAYER_SHOT, 0, r.direction_sprite + 0x58, r.muzzle_dx, r.muzzle_dy, r.vx * 16,
+                               r.vy * 16, 1, 1, direction);
         break;
     case 2:
-        spawn_at_player(g, KIND_PLAYER_SHOT, 0, 0x5C, r.muzzle_dx, r.muzzle_dy, r.vx * 16, r.vy * 16, 4, 2, direction);
+        weapon_spawn_at_player(g, KIND_PLAYER_SHOT, 0, 0x5C, r.muzzle_dx, r.muzzle_dy, r.vx * 16, r.vy * 16, 4, 2,
+                               direction);
         break;
     case 3:
-        spawn_at_player(g, KIND_PLAYER_SHOT, 10, 0x66, r.muzzle_dx, r.muzzle_dy, r.vx * 16, r.vy * 16, 2, 6, 0);
+        weapon_spawn_at_player(g, KIND_PLAYER_SHOT, 10, 0x66, r.muzzle_dx, r.muzzle_dy, r.vx * 16, r.vy * 16, 2, 6, 0);
         spawn_sparks(g, 0x62, r.muzzle_dy);
         break;
     case 4:
-        spawn_at_player(g, KIND_PLAYER_SHOT, 0, 0x60, r.muzzle_dx, r.muzzle_dy, r.vx * 16, r.vy * 16, 2, 3, 0);
-        spawn_at_player(g, KIND_PLAYER_SHOT, 0, 0x60, r.muzzle_dx, r.muzzle_dy, r.vx * 16 - r.spread_x * 2,
-                        r.vy * 16 - r.spread_y * 2, 2, 3, 0);
-        spawn_at_player(g, KIND_PLAYER_SHOT, 0, 0x60, r.muzzle_dx, r.muzzle_dy, r.vx * 16 + r.spread_x * 2,
-                        r.vy * 16 + r.spread_y * 2, 2, 3, 0);
+        weapon_spawn_at_player(g, KIND_PLAYER_SHOT, 0, 0x60, r.muzzle_dx, r.muzzle_dy, r.vx * 16, r.vy * 16, 2, 3, 0);
+        weapon_spawn_at_player(g, KIND_PLAYER_SHOT, 0, 0x60, r.muzzle_dx, r.muzzle_dy, r.vx * 16 - r.spread_x * 2,
+                               r.vy * 16 - r.spread_y * 2, 2, 3, 0);
+        weapon_spawn_at_player(g, KIND_PLAYER_SHOT, 0, 0x60, r.muzzle_dx, r.muzzle_dy, r.vx * 16 + r.spread_x * 2,
+                               r.vy * 16 + r.spread_y * 2, 2, 3, 0);
         break;
     case 5:
-        spawn_at_player(g, KIND_PLAYER_SHOT, 10, r.direction_sprite + 0x6C, r.muzzle_dx, r.muzzle_dy, r.vx * 16,
-                        r.vy * 16, 1, 12, direction);
+        weapon_spawn_at_player(g, KIND_PLAYER_SHOT, 10, r.direction_sprite + 0x6C, r.muzzle_dx, r.muzzle_dy, r.vx * 16,
+                               r.vy * 16, 1, 12, direction);
         spawn_sparks(g, 0x68, r.muzzle_dy);
         break;
     default:

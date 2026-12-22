@@ -1,0 +1,46 @@
+# Level 3 played through: hints 3 and 4, weapon 3, the 8-way blast (7Bh) picked up and used, the key, the lock that
+# sets the roller off to break the wall, a life lost after it (defect 4: neither object 0Dh comes back, and the
+# roller's patch writes into slot 30), and out through the gap to level 4.
+seed 6
+level 3
+5 G 340 1140   # hint 3
+20 D 28
+21 U 28
+25 P
+30 G 1250 300  # hint 4
+45 D 28
+46 U 28
+50 P
+55 G 212 1545  # weapon 3
+70 P
+75 D 57
+76 U 57
+85 G 192 1160  # the blast
+100 D 52       # the cursor to it, and Enter
+101 U 52
+105 D 28
+106 U 28
+108 P
+112 P
+130 G 1396 1150 # the key
+145 P
+150 G 1150 340  # by the lock
+165 D 52
+166 U 52
+170 D 28        # Enter: the key goes in, the roller sets off
+171 U 28
+180 P
+200 P
+230 P
+260 P
+300 P
+330 D 29        # Ctrl+Esc: a life
+331 D 1
+332 U 1
+333 U 29
+345 P
+360 G 1540 330  # the gap, and the way out
+375 P
+400 P
+430 P
+460 E

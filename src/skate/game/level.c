@@ -9,10 +9,12 @@
 #include "skate/game/actors.h"
 #include "skate/game/contacts.h"
 #include "skate/game/hud.h"
+#include "skate/game/items.h"
 #include "skate/game/level_data.h"
 #include "skate/game/menu.h"
 #include "skate/game/player.h"
 #include "skate/game/scene.h"
+#include "skate/game/spawn.h"
 #include "skate/game/text.h"
 #include "skate/game/wait.h"
 #include "skate/game/weapon.h"
@@ -168,7 +170,7 @@ static void read_key(game_t *g)
         g->result = g->keys.down[SC_CTRL] ? RES_LIFE_LOST : RES_GAME_OVER;
         break;
     case SC_ENTER:
-        not_written("using an item"); /* item_UseSelected */
+        items_use(g, g->hud_cursor);
         break;
     case SC_F2:
         cycle_detail(g);
@@ -217,7 +219,7 @@ void level_play(game_t *g)
         }
         actors_update(g);
         if (random_below(&g->random_seed, 30) == 0) {
-            actors_spawn_random_enemy(g);
+            spawn_random_enemy(g);
         }
         if (g->player.state != PS_KILLED) {
             contacts_check(g);

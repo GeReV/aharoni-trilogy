@@ -1,0 +1,213 @@
+# Level 2 played through: the secret closet, the arena jumper fought with weapon 5 until it dies and drops the key,
+# the key, and the door it opens.
+seed 5
+level 2
+5 G 72 40      # into the closet
+15 P
+20 D 28        # Enter: the closet opens
+21 U 28
+25 P
+40 P
+60 S weapon 5
+60 G 420 200   # into the arena; full energy every 4 updates while it lasts
+64 S energy 71
+68 S energy 71
+72 S energy 71
+76 S energy 71
+80 P
+80 S energy 71
+84 S energy 71
+88 S energy 71
+90 D 57
+91 U 57
+92 S energy 71
+96 D 57
+96 S energy 71
+97 U 57
+100 S energy 71
+102 D 57
+103 U 57
+104 S energy 71
+108 D 57
+108 S energy 71
+109 U 57
+112 S energy 71
+114 D 57
+115 U 57
+116 S energy 71
+120 D 57
+120 S energy 71
+121 U 57
+124 S energy 71
+126 D 57
+127 U 57
+128 S energy 71
+132 D 57
+132 S energy 71
+133 U 57
+136 S energy 71
+138 D 57
+139 U 57
+140 S energy 71
+144 D 57
+144 S energy 71
+145 U 57
+148 S energy 71
+150 D 57
+151 U 57
+152 S energy 71
+156 D 57
+156 S energy 71
+157 U 57
+160 S energy 71
+162 D 57
+163 U 57
+164 S energy 71
+168 D 57
+168 S energy 71
+169 U 57
+172 S energy 71
+174 D 57
+175 U 57
+176 S energy 71
+180 D 57
+180 S energy 71
+181 U 57
+184 S energy 71
+186 D 57
+187 U 57
+188 S energy 71
+192 D 57
+192 S energy 71
+193 U 57
+196 S energy 71
+198 D 57
+199 U 57
+200 S energy 71
+204 D 57
+204 S energy 71
+205 U 57
+208 S energy 71
+210 D 57
+211 U 57
+212 S energy 71
+216 D 57
+216 S energy 71
+217 U 57
+220 S energy 71
+222 D 57
+223 U 57
+224 S energy 71
+228 D 57
+228 S energy 71
+229 U 57
+232 S energy 71
+234 D 57
+235 U 57
+236 S energy 71
+240 D 57
+240 S energy 71
+241 U 57
+244 S energy 71
+246 D 57
+247 U 57
+248 S energy 71
+252 D 57
+252 S energy 71
+253 U 57
+256 S energy 71
+258 D 57
+259 U 57
+260 S energy 71
+264 D 57
+264 S energy 71
+265 U 57
+268 S energy 71
+270 D 57
+271 U 57
+272 S energy 71
+276 D 57
+276 S energy 71
+277 U 57
+280 S energy 71
+282 D 57
+283 U 57
+284 S energy 71
+288 D 57
+288 S energy 71
+289 U 57
+292 S energy 71
+294 D 57
+295 U 57
+296 S energy 71
+300 D 57
+300 S energy 71
+301 U 57
+304 S energy 71
+306 D 57
+307 U 57
+308 S energy 71
+312 D 57
+312 S energy 71
+313 U 57
+316 S energy 71
+318 D 57
+319 U 57
+320 S energy 71
+324 D 57
+324 S energy 71
+325 U 57
+328 S energy 71
+330 D 57
+331 U 57
+332 S energy 71
+336 D 57
+336 S energy 71
+337 U 57
+340 S energy 71
+342 D 57
+343 U 57
+344 S energy 71
+348 D 57
+348 S energy 71
+349 U 57
+352 S energy 71
+354 D 57
+355 U 57
+356 S energy 71
+360 D 57
+360 S energy 71
+361 U 57
+364 S energy 71
+366 D 57
+367 U 57
+368 S energy 71
+372 D 57
+372 S energy 71
+373 U 57
+376 S energy 71
+378 D 57
+379 U 57
+380 S energy 71
+384 D 57
+384 S energy 71
+385 U 57
+388 S energy 71
+390 D 57
+391 U 57
+392 S energy 71
+396 D 57
+396 S energy 71
+397 U 57
+400 P
+410 D 52       # the cursor to the key
+411 U 52
+420 G 776 200  # by the door
+435 P
+440 D 28       # Enter: the key goes into the lock
+441 U 28
+460 P
+480 P
+520 P
+600 P
+700 E

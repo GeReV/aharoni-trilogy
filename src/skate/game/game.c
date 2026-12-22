@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "host/host.h"
+#include "skate/game/ending.h"
 #include "skate/game/intro.h"
 #include "skate/game/level.h"
 #include "skate/game/menu.h"
@@ -114,6 +115,10 @@ void game_run(const assets_t *assets, const game_options_t *options)
         switch (g->result) {
         case RES_PLAY:
             game_play(g, true);
+            if (g->result == RES_WON) {
+                ending_the_end(g);
+            }
+            ending_record_score(g);
             break;
         case RES_TRAINING:
             game_play(g, false);
