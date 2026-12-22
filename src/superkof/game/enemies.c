@@ -1,8 +1,8 @@
 #include "superkof/game/enemies.h"
 
+#include "common/random.h"
 #include "superkof/game/collision.h"
 #include "superkof/game/object.h"
-#include "superkof/game/random.h"
 #include "superkof/game/sound.h"
 
 enum {

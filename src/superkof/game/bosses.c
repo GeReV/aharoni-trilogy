@@ -1,9 +1,9 @@
 #include "superkof/game/bosses.h"
 
+#include "common/random.h"
 #include "superkof/game/collision.h"
 #include "superkof/game/level_data.h"
 #include "superkof/game/object.h"
-#include "superkof/game/random.h"
 #include "superkof/game/setup.h"
 
 /* aux 255 makes a death play at half speed. */

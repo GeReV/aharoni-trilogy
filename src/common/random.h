@@ -1,6 +1,6 @@
 /* random.h: Turbo Pascal 6's random numbers. */
-#ifndef SUPERKOF_GAME_RANDOM_H
-#define SUPERKOF_GAME_RANDOM_H
+#ifndef COMMON_RANDOM_H
+#define COMMON_RANDOM_H
 
 #include <stdint.h>
 

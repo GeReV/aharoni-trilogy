@@ -1,9 +1,9 @@
 #include "superkof/game/spawn.h"
 
+#include "common/random.h"
 #include "superkof/game/collision.h"
 #include "superkof/game/level_data.h"
 #include "superkof/game/object.h"
-#include "superkof/game/random.h"
 
 /* With the sprite and energy given by the caller: spawn_SlowWalkerSprite2, spawn_FastWalker, spawn_SlowWalkerSprite7,
  * spawn_SlowWalkerSprite21, spawn_ChaseHopper and spawn_HomingFlyer, EMONKEY 1000:22e1 to 23f9 and 1000:2575.

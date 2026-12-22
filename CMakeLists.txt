@@ -98,6 +98,7 @@ games_add_test(test_key_decoder games_common tests/common/test_key_decoder.c src
 games_add_test(test_picture_size games_common tests/common/test_picture_size.c src/host/headless/host_headless.c)
 games_add_test(test_palette games_common tests/common/test_palette.c)
 games_add_test(test_sha256 games_common tests/common/test_sha256.c)
+games_add_test(test_random games_common tests/common/test_random.c)
 games_add_test(test_files games_common tests/common/test_files.c src/host/files.c)
 games_add_test(test_scan_codes games_common tests/common/test_scan_codes.c src/host/sdl/scan_codes.c)
 target_link_libraries(test_scan_codes PRIVATE SDL3::SDL3)

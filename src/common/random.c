@@ -1,4 +1,4 @@
-#include "superkof/game/random.h"
+#include "common/random.h"
 
 uint16_t random_below(uint32_t *seed, uint16_t limit)
 {
