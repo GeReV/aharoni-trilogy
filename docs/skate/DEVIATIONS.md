@@ -1,0 +1,22 @@
+# Where this game differs from the original on purpose
+
+Everything else is meant to be the same, the defects a player can meet included (numbers 4, 6 to 12, 14 and 15 of
+section 10 of the reconstruction's `docs/PROGRAM.md`). `tests/skate/traces` compares both games update by update:
+every variable, every picture shown and every write to the sound chips. If a new trace differs, the cause is either
+in this list or a mistake in the C.
+
+| original | here | where |
+|---|---|---|
+| Asks for the sound card in text mode at every start. | `--sound adlib` or `--sound speaker`; AdLib if not given. | `parse_sound` in `src/skate/app/main.c`, `game_run` |
+| The fireworks behind "The End" and the name entry run as fast as the PC can. | One picture every `PASS_MS` (55 ms), 18 a second. | `wait_show_pass`, `src/skate/game/wait.h` |
+| Scan code 0 and codes over 100 write outside the key table, and code 0 answers the sound question with nothing (defects 1 and 2). | They are ignored, and there is no such question. | `keys_press`, `keys_release` |
+| Looking up the ground outside the map reads other memory (defect 3). | Inside the map's 10,000 bytes it reads what is there, the cells an earlier map left included, as the original does. Past them the ground is empty, and `outside_lookups` counts the lookup. No trace has needed one yet. | `terrain_surface_at` |
+| A missing file or a read error stops the program with its interrupts still hooked (defects 5 and 13). A missing `hiscores` stops it with "Missing file:hiscores". | A message, and a clean exit. A missing, short or unreadable `hiscores` counts as an empty table, and a failed save is ignored. | `assets_load`, `songs_load`, `scores_load`, `scores_save` |
+| Variables start with whatever was in memory. | They start at zero. | `game_run` |
+| With slots 31 to 150 all taken, a new actor is given slot -1, and three places then write before the actor array: the count of level 1's door timer, level 2's key swap, and the flyer that picks the player up on level 4. | Nothing is written then; the flyer does not come. Play never gets near 150 actors: the traces reach 77. | `open_door_l1`, `key_l2` in `src/skate/game/items.c`, `flight_pick_up` |
+| A song event that never waits hangs the sound driver. | It stops after `MAX_CALLS_PER_TICK` (1,000) calls in one tick. The real songs always wait. | `sound_tick`, `src/skate/game/sound.c` |
+| Only Ins jumps and number-pad 5 grabs. | In a level Z also jumps and X also grabs, in both modes: many keyboards have neither. Everywhere else they are letters, for the name entry. | `jump_held`, `grab_held` in `src/skate/game/player.c` |
+| `SONG.MBK` is read from the disk at each bank's offset when a bank is loaded, and `SPEAKER.MUS` at whatever size it has. | Both are read whole at the start and must have the original's sizes (172,102 and 376 bytes): the offsets are the original's. Any other size stops the program, naming the file. | `songs_load` |
+
+Not differences, though they look like it: the free-move state (0Bh), in which the number pad moves the player 16
+pixels a step, is dead code in the original, since nothing sets it; it is kept, and here too nothing sets it.

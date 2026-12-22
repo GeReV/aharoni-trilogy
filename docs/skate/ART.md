@@ -25,6 +25,8 @@ The game works with colour *numbers*, so a picture must keep them:
 - Number 1 is the level's background. Clouds and other distant things are drawn only where the picture has a 1. The files show
   it as light blue; each level has its own colour for it.
 - Colours F2h to F5h are the intro's greys in the files. In the levels the game sets them otherwise.
+- Sprites 9 to 12 of `intro.png`, the explosion, use only colours 92h to BCh. At the explosion the game sets those to a
+  ramp of its own, so in the intro they look other than in the file.
 
 The second font is used in two colours: for the other one the game adds 4 to every number but 0.
 

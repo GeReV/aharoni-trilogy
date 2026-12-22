@@ -7,7 +7,7 @@ game's reconstruction; treat those repositories as **read-only**.
 | game | folder | source of truth |
 |---|---|---|
 | Super Kof (1991) | `superkof` | `../superkof-decomp/src` |
-| The Skateboard Kid (1992) | `skate` | `../skate-decomp/src`; so far only its art, renderer and viewer |
+| The Skateboard Kid (1992) | `skate` | `../skate-decomp/src`; the whole game in the original mode, without sound yet |
 
 - Designs: `docs/superpowers/specs/` (the port: `2026-12-12-superkof-c-port-design.md`; this layout:
   `2026-12-21-multi-game-layout-design.md`). Plans: `docs/superpowers/plans/`. Both are kept out of git.

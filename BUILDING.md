@@ -61,6 +61,14 @@ Super Kof's trace tests compare the C game with the original, update by update. 
 key script from `tests/superkof/traces/` on a copy of the Pascal game in DOSBox-X, and `tools/superkof/trace_compare`
 reports the first difference. They skip without `superkof-decomp` and its toolchain.
 
+The Skateboard Kid's are the same: `tools/skate/pascal_trace` plays a script from `tests/skate/traces/` on an
+instrumented copy of the reconstruction, compiled with the Turbo Pascal 6 and run in the DOSBox-X of `SKATE_DECOMP`'s
+`toolchain/` (its `scripts/pasbuild` does the compiling), and `tools/skate/trace_compare` names the first variable,
+pixel or sound-chip write that differs. The original's results are kept in `build/traces/skate/ref/`, by the script's
+content, so only a new or changed script runs DOSBox-X. `tests/skate/traces/README.md` describes the scripts, and
+`tests/skate/tools/test_trace_coverage.py` checks that together they reach every level, kind, weapon, item, hint and
+sound. They skip without `skate-decomp`, its toolchain or the game's files.
+
 ## Layout, and adding a game
 
 | path | what |
