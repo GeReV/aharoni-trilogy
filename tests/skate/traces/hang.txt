@@ -1,0 +1,56 @@
+# Level 0's bars: jumping up to grab one, swinging on it, climbing out on top, lowering back down, climbing out again,
+# jumping off its top, lowering and letting go; then grabbing the bars facing right.
+level 0
+quiet
+1 D 76   # keypad 5: grab, and hold on
+2 D 75   # left, jumping
+5 D 82
+6 U 82
+15 D 82
+16 U 82
+25 D 82
+26 U 82
+27 U 75  # hanging by now
+35 P
+40 U 76  # a swing
+41 D 76
+50 U 76
+53 D 76
+56 P
+60 D 72  # up: climb out on top
+62 U 72
+68 P
+75 P
+80 D 80  # down: lower to the bar
+82 U 80
+88 P
+95 P
+100 D 72 # climb out again
+101 U 72
+115 D 82 # jump off the top
+116 U 82
+124 P
+150 D 77 # right
+151 D 82
+152 U 82
+160 U 77
+170 D 80 # lower again
+171 U 80
+185 P
+190 U 76 # let go
+194 P
+200 P
+210 D 77 # right, jumping, grabbing whatever is above
+215 D 76
+220 D 82
+221 U 82
+232 D 82
+233 U 82
+244 D 82
+245 U 82
+256 D 82
+257 U 82
+262 P
+270 U 77
+280 P
+290 E

@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "tests" / "common"))
 import built  # noqa: E402
 
 # Scripts the C game cannot play yet, and why.
-NOT_YET = {"ride.txt": "the levels"}
+NOT_YET: dict[str, str] = {}
 
 
 def run_tool(name, *args, timeout=600):
@@ -190,19 +190,16 @@ def original_assets(tmp_path_factory):
     return folder
 
 
-@pytest.mark.skipif(bool(reference_tools_missing()), reason=f"no reference: {reference_tools_missing()}")
-@pytest.mark.parametrize("script", sorted(p.name for p in TRACES.glob("*.txt")))
-def test_trace_matches(script, tmp_path, original_assets):
-    if script in NOT_YET:
-        pytest.skip(f"the C game cannot play {NOT_YET[script]} yet")
+def compare_with_original(script, tmp_path, original_assets):
+    """Plays the script on the original and on the C game, and checks that they did the same."""
     sys.path.insert(0, str(TOOLS))
     import decomp
     scores = decomp.data_file("HISCORES")
     ref, ours = tmp_path / "ref", tmp_path / "ours"
     ours.mkdir()
     compiled = tmp_path / "script.txt"
-    compiled.write_text(tf.compile_script((TRACES / script).read_text()))
-    result = run_tool("pascal_trace", TRACES / script, "--out", ref, "--scores", scores, timeout=900)
+    compiled.write_text(tf.compile_script(script.read_text()))
+    result = run_tool("pascal_trace", script, "--out", ref, "--scores", scores, timeout=900)
     assert result.returncode == 0, result.stderr
     result = subprocess.run([built.program("skate_trace_main"), compiled, original_assets, ours, scores],
                             capture_output=True, text=True, timeout=300)
@@ -211,3 +208,20 @@ def test_trace_matches(script, tmp_path, original_assets):
     assert result.returncode == 0, result.stdout + result.stderr
     saved = (ref / "HISCORES").read_bytes() if (ref / "HISCORES").exists() else scores.read_bytes()
     assert (ours / "HISCORES").read_bytes() == saved
+
+
+@pytest.mark.skipif(bool(reference_tools_missing()), reason=f"no reference: {reference_tools_missing()}")
+@pytest.mark.parametrize("script", sorted(p.name for p in TRACES.glob("*.txt")))
+def test_trace_matches(script, tmp_path, original_assets):
+    if script in NOT_YET:
+        pytest.skip(f"the C game cannot play {NOT_YET[script]} yet")
+    compare_with_original(TRACES / script, tmp_path, original_assets)
+
+
+@pytest.mark.skipif(bool(reference_tools_missing()), reason=f"no reference: {reference_tools_missing()}")
+@pytest.mark.parametrize("level", range(8))
+def test_level_entry_matches(level, tmp_path, original_assets):
+    """Each level as a game starts on it: its first two records and both pages, before any actor moves."""
+    script = tmp_path / f"level{level}.txt"
+    script.write_text(f"level {level}\nquiet\n2 P\n2 E\n")
+    compare_with_original(script, tmp_path, original_assets)

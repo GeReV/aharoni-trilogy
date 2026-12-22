@@ -1,0 +1,41 @@
+# Training (level 0), chosen in the menu: riding both ways and jumping at each detail level, F2 between them, a fall
+# from high up that kills, Ctrl+Esc for a life, a ride over the pit, and Esc back to the menu and out through "end".
+0 W 80   # Down: training, then Enter by default
+1 D 77   # right, at detail 2
+10 D 82  # a jump
+11 U 82
+30 P
+40 U 77
+41 D 60  # F2: detail 0
+42 U 60
+43 D 75  # left
+60 D 82
+61 U 82
+75 P
+90 U 75
+91 D 60  # F2: detail 1
+92 U 60
+93 D 77
+110 D 82
+111 U 82
+120 P
+140 U 77
+141 D 60 # F2: detail 2 again
+142 U 60
+150 G 40 20  # from high up: the landing kills
+160 P
+170 P
+185 P
+240 D 29 # Ctrl+Esc: a life
+241 D 1
+242 U 1
+243 U 29
+250 P
+255 D 77 # right, over the pit
+300 P
+330 U 77
+385 W 1  # for the menu, after: Esc, "end"
+385 W 28
+390 D 1  # Esc: back to the menu
+391 U 1
+2000 E   # not reached: the game ends in the menu

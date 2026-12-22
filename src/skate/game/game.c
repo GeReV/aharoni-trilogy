@@ -5,6 +5,7 @@
 
 #include "host/host.h"
 #include "skate/game/intro.h"
+#include "skate/game/level.h"
 #include "skate/game/menu.h"
 #include "skate/game/scores.h"
 
@@ -23,6 +24,28 @@ const sprite_t *game_sprite(const game_t *g, int sprite)
         return NULL;
     }
     return g->sprites.slots[sprite];
+}
+
+void game_flip_page(game_t *g)
+{
+    g->page = (uint8_t)(1 - g->page);
+    render_set_draw_page(&g->renderer, g->page);
+}
+
+void game_put_sprite(game_t *g, int x, int y, int width, int height, int sprite)
+{
+    const sprite_t *s = game_sprite(g, sprite);
+    if (s == NULL) {
+        return;
+    }
+    image_view_t view = s->view; /* an edited picture smaller than the original's is not stretched */
+    if (width < view.width) {
+        view.width = width;
+    }
+    if (height < view.height) {
+        view.height = height;
+    }
+    render_put(&g->renderer, &view, x, y);
 }
 
 camera_t game_camera(const game_t *g)
@@ -61,13 +84,6 @@ static void init_game(game_t *g)
     scores_load(&g->hi, g->scores_path);
 }
 
-/* game_PlayGame: the levels. */
-static void play_game(game_t *g, bool full_game)
-{
-    (void)g;
-    (void)full_game;
-}
-
 void game_run(const assets_t *assets, const game_options_t *options)
 {
     game_t *g = &game;
@@ -77,6 +93,7 @@ void game_run(const assets_t *assets, const game_options_t *options)
     g->hooks = options->hooks;
     g->scores_path = options->scores_path;
     g->key_repeat = options->key_repeat;
+    g->quiet = options->quiet;
     g->random_seed = options->seed;
     g->detail = 2;
     keys_init(&g->keys);
@@ -96,10 +113,10 @@ void game_run(const assets_t *assets, const game_options_t *options)
         menu_main(g);
         switch (g->result) {
         case RES_PLAY:
-            play_game(g, true);
+            game_play(g, true);
             break;
         case RES_TRAINING:
-            play_game(g, false);
+            game_play(g, false);
             break;
         case RES_HISCORES:
             menu_show_hiscores(g);

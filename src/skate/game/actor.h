@@ -42,6 +42,25 @@ bool actor_spawn(game_t *g, const actor_model_t *model);
  * SKATE 1000:0297 */
 void actor_append(game_t *g, const actor_model_t *model, int16_t hp, uint8_t count, uint8_t object);
 
+/* In a free slot from 16 to 30, the player's things: nothing if there is none. act_SpawnInSlots16to30,
+ * SKATE 1000:00ca */
+void actor_spawn_low(game_t *g, const actor_model_t *model, uint8_t count, int8_t direction);
+
+/* An actor_model_t in one line. */
+actor_model_t actor_model(int sprite,
+                          int x,
+                          int y,
+                          int vx,
+                          int vy,
+                          uint8_t kind,
+                          uint8_t state,
+                          uint8_t layer,
+                          uint8_t vulnerability,
+                          uint8_t contact);
+
+/* act_ClearSlots1to30, SKATE 1000:0061, and act_ClearSlots31to150, SKATE 1000:0095 */
+void actor_clear(game_t *g, int first, int last);
+
 /* Keeps the other fields. eng_FreeActor, SKATE 1c62:05c5 */
 void actor_free(game_t *g, int slot);
 

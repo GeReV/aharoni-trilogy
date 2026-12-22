@@ -114,3 +114,47 @@ void actor_free(game_t *g, int slot)
         }
     }
 }
+
+void actor_spawn_low(game_t *g, const actor_model_t *model, uint8_t count, int8_t direction)
+{
+    int slot = actor_find_free(g, 16, 30);
+    if (slot < 0) {
+        return;
+    }
+    actor_init(g, slot, model);
+    g->actors[slot].count = count;
+    g->actors[slot].direction = direction;
+}
+
+actor_model_t actor_model(int sprite,
+                          int x,
+                          int y,
+                          int vx,
+                          int vy,
+                          uint8_t kind,
+                          uint8_t state,
+                          uint8_t layer,
+                          uint8_t vulnerability,
+                          uint8_t contact)
+{
+    actor_model_t m;
+    m.sprite = (int16_t)sprite;
+    m.x = (int16_t)x;
+    m.y = (int16_t)y;
+    m.vx = (int16_t)vx;
+    m.vy = (int16_t)vy;
+    m.kind = kind;
+    m.state = state;
+    m.layer = layer;
+    m.vulnerability = vulnerability;
+    m.contact = contact;
+    return m;
+}
+
+void actor_clear(game_t *g, int first, int last)
+{
+    for (int i = first; i <= last; i++) {
+        g->actors[i].kind = KIND_FREE;
+        g->actors[i].layer = 0;
+    }
+}

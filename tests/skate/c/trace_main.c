@@ -11,9 +11,11 @@
 #include <string.h>
 
 #include "host/headless/host_headless.h"
+#include "skate/game/hud.h"
 #include "skate/game/menu.h"
 #include "skate/game/songs.h"
 #include "skate/game/wait.h"
+#include "skate/render/sheets.h"
 
 enum {
     RECORD_SIZE = 15684,
@@ -342,17 +344,64 @@ static void key_commands(game_t *g)
     }
 }
 
+/* S: a value set straight away */
+static void set(game_t *g, const command_t *c)
+{
+    if ((c->a == 5 && (c->b < 1 || c->b > ACTOR_SLOTS)) || (c->a == 6 && (c->b < 1 || c->b > OBJECT_FLAGS))) {
+        fprintf(stderr, "skate_trace_main: S %ld %ld at update %u is out of range\n", c->a, c->b, c->update);
+        exit(1);
+    }
+    switch (c->a) {
+    case 1:
+        hud_set_energy(g, (int)c->b);
+        break;
+    case 2:
+        g->player.lives = (int8_t)c->b;
+        hud_draw_lives(g);
+        break;
+    case 3:
+        hud_set_score(g, (int32_t)c->b);
+        break;
+    case 4:
+        g->weapon = (int16_t)c->b;
+        break;
+    case 5:
+        g->actors[c->b].hp = (int16_t)c->c;
+        break;
+    case 6:
+        g->object_flags[c->b] = c->c != 0;
+        break;
+    case 7:
+        (void)hud_add_item(g, (int)c->b, (int)c->c);
+        break;
+    default:
+        fprintf(stderr, "skate_trace_main: S %ld at update %u is unknown\n", c->a, c->update);
+        exit(1);
+    }
+}
+
 static void run_command(game_t *g, const command_t *c)
 {
     switch (c->name) {
     case 'P':
         dump_pages(g);
         break;
+    case 'G':
+        g->player.x = (int16_t)c->a;
+        g->player.y = (int16_t)c->b;
+        g->player.y2 = (int16_t)c->b;
+        g->player.state = PS_AIR_RIGHT;
+        g->player.facing = 8;
+        g->player.vy = 0;
+        break;
+    case 'S':
+        set(g, c);
+        break;
     case 'E':
         close_all();
         exit(0);
     default:
-        fprintf(stderr, "skate_trace_main: command %c at update %u is not played yet\n", c->name, c->update);
+        fprintf(stderr, "skate_trace_main: command %c at update %u is unknown\n", c->name, c->update);
         exit(1);
     }
 }
@@ -401,6 +450,16 @@ static void after_init(game_t *g, void *context)
     }
 }
 
+/* The level to start on, and the objects already gone */
+static void at_game_start(game_t *g, void *context)
+{
+    (void)context;
+    g->level = (uint8_t)runner.settings.level;
+    for (int i = 0; i < runner.settings.flag_count; i++) {
+        g->object_flags[runner.settings.flags[i]] = false;
+    }
+}
+
 static void read_settings(void)
 {
     settings_t *s = &runner.settings;
@@ -413,11 +472,14 @@ static void read_settings(void)
     s->quiet = (int)read_number();
     s->flag_count = (int)read_number();
     if (s->flag_count < 0 || s->flag_count > MAX_FLAGS || (s->sound != SOUND_ADLIB && s->sound != SOUND_SPEAKER) ||
-        s->detail < 0 || s->detail > 2) {
+        s->detail < 0 || s->detail > 2 || s->level < 0 || s->level >= LEVEL_COUNT) {
         fail("the script's settings line is wrong");
     }
     for (int i = 0; i < s->flag_count; i++) {
         s->flags[i] = (int)read_number();
+        if (s->flags[i] < 1 || s->flags[i] > OBJECT_FLAGS) {
+            fail("a flag is not 1 to 100");
+        }
     }
 }
 
@@ -502,6 +564,8 @@ int main(int argc, char **argv)
     options.hooks.after_init = after_init;
     options.hooks.before_update = before_update;
     options.hooks.before_key_wait = before_key_wait;
+    options.hooks.at_game_start = at_game_start;
+    options.quiet = runner.settings.quiet != 0;
     options.chip_write = write_chip;
     headless_set_time_limit(host_time_ms() + 3600000);
 

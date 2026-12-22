@@ -40,6 +40,7 @@ typedef struct game_hooks {
     void (*after_init)(game_t *g, void *context); /* after eng_InitGame */
     void (*before_update)(game_t *g, game_place_t place, void *context);
     uint8_t (*before_key_wait)(game_t *g, void *context); /* the key, when none is waiting */
+    void (*at_game_start)(game_t *g, void *context);       /* game_PlayGame has set the level and the objects */
 } game_hooks_t;
 
 typedef struct game_options {
@@ -49,6 +50,7 @@ typedef struct game_options {
     sound_mode_t sound;
     bool key_repeat; /* a held key is pressed again and again, as on a PC keyboard */
     bool skip_intro;
+    bool quiet; /* for traces: no random enemies, though their random number is still drawn */
     game_hooks_t hooks;
     chip_writer_t chip_write; /* told each write to the sound chips, with hooks.context; NULL for none */
 } game_options_t;
@@ -78,7 +80,7 @@ typedef struct player {
     int16_t vx, vy;
     int16_t pose;  /* a sprite */
     int16_t overlay_sprite;
-    int8_t facing; /* 0 left, 8 right */
+    int8_t facing; /* -8 left, 8 right */
     int8_t energy;
     int8_t lives;
     uint8_t state; /* player_state_t */
@@ -91,6 +93,7 @@ struct game {
     game_hooks_t hooks;
     const char *scores_path;
     bool key_repeat;
+    bool quiet;
     uint8_t repeat_key; /* 0: none */
     uint32_t repeat_at_ms;
     uint8_t last_tick;      /* eng_LastTick: the low byte of the clock's count at the last update */
@@ -157,6 +160,13 @@ void game_quit(game_t *g);
 
 /* eng_Sprites[sprite]; NULL where nothing is loaded. */
 const sprite_t *game_sprite(const game_t *g, int sprite);
+
+/* Page := 1 - Page, then SetDrawPage(Page * 75). */
+void game_flip_page(game_t *g);
+
+/* vga_PutSprite(x, y, width / 4, height, Sprites[sprite].Ptr): the top left of the sprite's picture, on the screen,
+ * cut to the picture when it is smaller. */
+void game_put_sprite(game_t *g, int x, int y, int width, int height, int sprite);
 
 /* Where scr_X and scr_Y put the view. */
 camera_t game_camera(const game_t *g);
