@@ -27,3 +27,7 @@ endif()
 games_add_program(skate_view skate_game src/skate/viewer/main.c src/skate/viewer/viewer.c src/skate/app/find_assets.c)
 
 games_add_test(skate_test_game_core skate_game tests/skate/c/test_game_core.c)
+
+games_add_executable(skate_test_sound skate_game tests/skate/c/test_sound.c)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/sound_files)
+add_test(NAME skate_test_sound COMMAND skate_test_sound ${CMAKE_CURRENT_BINARY_DIR}/sound_files)

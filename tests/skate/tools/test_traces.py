@@ -158,3 +158,16 @@ def test_reference_is_deterministic(tmp_path):
     assert fields["game_level"].read(records[-1]) == 1
     assert fields["ply_x"].read(records[-1]) > fields["ply_x"].read(records[len(records) // 2]) > 0
     assert len(tf.dumps(tmp_path / "max" / "PIX.BIN", planar=True)) >= 6
+
+
+def test_instruments_are_the_originals():
+    import re
+    sys.path.insert(0, str(TOOLS))
+    import decomp
+    source = decomp.DECOMP / "src" / "SOUND.PAS"
+    if not source.exists():
+        pytest.skip(f"{source} not found")
+    original = re.findall(r"\(([\d, ]+)\),?\s*\{ \d+ \}", source.read_text(encoding="latin-1"))
+    ours = re.findall(r"\{([\d, ]+)\}, /\* \d+ \*/", (ROOT / "src/skate/game/instruments.c").read_text())
+    assert len(original) == 152
+    assert [r.replace(" ", "") for r in ours] == [r.replace(" ", "") for r in original]
