@@ -1,0 +1,309 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+# pascal_trace: play a key script on the original Skate and record its state after every update.
+#
+# Why it exists: the C game must match the original exactly. This builds a copy of the Pascal sources from
+# skate-decomp, in this project's build/ folder, whose keys come from a script, whose random seed is fixed, which never
+# waits for the clock or the display, and whose writes to the sound chips are recorded instead of made. It runs
+# unattended in DOSBox-X. skate-decomp itself is only read.
+#
+# Usage: tools/skate/pascal_trace SCRIPT --out DIR [--scores FILE] [--no-cache] [--cycles N]
+#   Writes STATE.BIN, PIX.BIN, CHIP.BIN and, if the game saved, HISCORES into DIR (tools/skate/trace_format.py).
+#   --scores FILE  the hiscores file to start with (default: the player's)
+#   --no-cache     run even if build/traces/skate/ref/ has this result already
+#   --cycles N     DOSBox-X's speed (default max); the result must not depend on it
+#   SKATE_DECOMP names the skate-decomp folder (default ../skate-decomp), SKATE_DATA the game's files.
+# Exit codes: 0 done, 1 build or run failed, 2 usage, 3 skate-decomp, its tools or the game's files are missing.
+import argparse
+import gzip
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import trace_format as tf  # noqa: E402
+from decomp import DATA_FILES, DECOMP, ROOT, data_file, missing, run_dos  # noqa: E402
+from dosbox import DosError  # noqa: E402
+
+REF = ROOT / "tools" / "skate" / "pascal_ref"
+BUILD = ROOT / "build" / "pascal" / "skate"
+CACHE = ROOT / "build" / "traces" / "skate" / "ref"
+SOURCES = ["SKATE.PAS", "MAIN1.INC", "MAIN2.INC", "MAIN3.INC", "MAIN4.INC", "ENGINE.PAS", "SCENES.PAS", "MENU.PAS",
+           "SOUND.PAS", "KBD.PAS", "FONT.PAS", "VGA.PAS"]
+RUN_SECONDS = 300
+RESULTS = ("STATE.BIN", "PIX.BIN", "CHIP.BIN", "HISCORES")
+
+STUBS = "".join(f"procedure {head};\nbegin\nend;\n\n" for head in
+                ("SetPit", "TimerSetRate(Divisor: Word)", "TimerInstall", "TimerRemove", "Int8Handler"))
+CHIP_WRITE = """
+var
+  Port61: Byte;                                 { what the speaker's gate would hold }
+  ChipFile: file;
+
+{ In place of an OUT: which chip, then the tick, register and value. }
+procedure ChipWrite(Chip, Reg: Byte; Value: Word);
+begin
+  BlockWrite(ChipFile, TickNumber, 4);
+  BlockWrite(ChipFile, Chip, 1);
+  BlockWrite(ChipFile, Reg, 1);
+  BlockWrite(ChipFile, Value, 2);
+end;
+
+procedure OpenChips;
+begin
+  Assign(ChipFile, 'CHIP.BIN');
+  Rewrite(ChipFile, 1);
+end;
+
+procedure CloseChips;
+begin
+  System.Close(ChipFile);
+end;
+
+"""
+TICKS = """{ What TIMER.ASM's INT 8 handler does with N ticks of the timer. }
+procedure Ticks(N: Word);
+var
+  R: Word;
+  Done: Boolean;
+begin
+  while N > 0 do
+  begin
+    Dec(N);
+    Inc(TickNumber);
+
+    if TickEnabled <> 0 then
+    begin
+      Dec(TickCount);
+
+      if TickCount = 0 then
+      begin
+        Done := False;
+
+        repeat
+          asm
+            call MusicTick
+            mov R,ax
+          end;
+
+          if Word(0 - TickCount) < R then
+          begin
+            Inc(TickCount, R);
+            Done := True;
+          end
+          else
+            TickCount := 0;
+        until Done;
+      end;
+    end;
+  end;
+end;
+
+"""
+
+# (old, new, how many times old occurs); old may be a compiled regular expression
+EDITS = {
+    "KBD.PAS": [],
+    "ENGINE.PAS": [
+        ("  game_Level: Byte;\n", "  game_Level: Byte;\n  TraceStep: procedure(Place: Byte);\n", 1),
+        ("  Randomize;\n", "  RandSeed := Kbd.Seed;\n", 1),
+        ("  while Abs(Mem[$40:$6C] - LastTick) < 2 do\n    ;\n\n  LastTick := Mem[$40:$6C];\n", "  TraceStep(0);\n", 1),
+    ],
+    "SCENES.PAS": [("    SetDisplayStart(Page * 75);\n", "    SetDisplayStart(Page * 75);\n    TraceStep(1);\n", 2)],
+    "VGA.PAS": [
+        ("  SavedPal: array[0..255] of TPalEntry;\n", "  SavedPal: array[0..255] of TPalEntry;\n  ShownHi: Byte;\n", 1),
+        ("uses Engine;", "uses Engine, Sound;", 1),
+        ("procedure SetDisplayStart(Hi: Byte);\nbegin\n", "procedure SetDisplayStart(Hi: Byte);\nbegin\n  ShownHi := Hi;\n", 1),
+        ("procedure SetPaletteLevel(Level, First, Last: Byte);\nbegin\n",
+         "procedure SetPaletteLevel(Level, First, Last: Byte);\nbegin\n  Sound.Ticks(2);\n", 1),
+        ("      @L1A06:\n        in al,dx\n        and al,8h\n        jz @L1A06\n", "", 1),
+    ],
+    "SOUND.PAS": [
+        ("procedure Shutdown;\n\nimplementation", "procedure Shutdown;\nprocedure Ticks(N: Word);\nprocedure OpenChips;\n"
+                                  "procedure CloseChips;\n\nvar\n  TickNumber: LongInt;\n\nimplementation", 1),
+        (re.compile(r"procedure SetPit; external;.*?\{\$L TIMER\.OBJ\}\n", re.S), STUBS + CHIP_WRITE, 1),
+        ("  Port[$61] := Port[$61] and $FE;\n", "  Port61 := Port61 and $FE;\n  ChipWrite(2, 0, Port61);\n", 1),
+        ("\n  Port[$61] := Port[$61] or 3;\n", "\n  Port61 := Port61 or 3;\n  ChipWrite(2, 0, Port61);\n", 1),
+        (re.compile(r"  inline\(\$FA\);[^\n]*\n  Port\[\$43\] := \$B6;\n  Port\[\$42\] := Lo\(Divisor\);\n"
+                    r"  Port\[\$42\] := Hi\(Divisor\);\n  inline\(\$FB\);[^\n]*\n"), "  ChipWrite(1, 0, Divisor);\n", 1),
+        ("    Port[$43] := $B6;\n    Port[$42] := Lo(Divisor);\n    Port[$42] := Hi(Divisor);\n"
+         "    Port[$61] := Port[$61] or 3;\n",
+         "    ChipWrite(1, 0, Divisor);\n    Port61 := Port61 or 3;\n    ChipWrite(2, 0, Port61);\n", 1),
+        (re.compile(r"procedure AdlibWrite\(Reg, Value: Word\); assembler;\nasm\n.*?\nend;\n", re.S),
+         "procedure AdlibWrite(Reg, Value: Word);\nbegin\n  ChipWrite(0, Lo(Reg), Lo(Value));\nend;\n", 1),
+        ("{ FUNCTION: SKATE 1ded:09ca snd_LoadSongBank }", TICKS + "{ FUNCTION: SKATE 1ded:09ca snd_LoadSongBank }", 1),
+    ],
+    "SKATE.PAS": [
+        ("begin\n  SetTextMode;\n  Kbd.Install;\n", "begin\n  trace_Init;\n  SetTextMode;\n  Kbd.Install;\n", 1),
+        (re.compile(r"\n  \{ logical [^\n]*\n  WriteLn\(.*?Sound\.Mode := MODE_ADLIB;\n", re.S),
+         "\n  Sound.Mode := Kbd.SoundMode;\n", 1),
+        ("  InitGame;\n  PlayIntro;\n", "  InitGame;\n  trace_Settings;\n\n  if Kbd.Intro <> 0 then\n    PlayIntro;\n", 1),
+        ("{$I MAIN4.INC}\n", "{$I MAIN4.INC}\n{$I TRACE.INC}\n", 1),
+    ],
+    "MAIN3.INC": [("begin\n  R := Random(100);\n  Slot := FindFreeActorSlot(31, 150);\n",
+                   "begin\n  if Kbd.Quiet <> 0 then\n    Exit;\n\n  R := Random(100);\n"
+                   "  Slot := FindFreeActorSlot(31, 150);\n", 1)],
+    "MAIN4.INC": [("  game_Level := 1;\n  FromLevel := 0;\n",
+                   "  game_Level := Kbd.StartLevel;\n\n  for FromLevel := 1 to Kbd.FlagCount do\n"
+                   "    lvl_ObjFlag[Kbd.Flags[FromLevel]] := False;\n\n  FromLevel := 0;\n", 1)],
+}
+
+
+class TraceError(Exception):
+    pass
+
+
+def read_source(name: str) -> str:
+    # Latin-1 keeps every byte as it is, whatever the encoding of the comments.
+    return (DECOMP / "src" / name).read_bytes().decode("latin-1").replace("\r\n", "\n")
+
+
+def traced_sources() -> dict[str, str]:
+    texts = {name: read_source(name) for name in SOURCES}
+    for name, edits in EDITS.items():
+        for old, new, count in edits:
+            found = len(old.findall(texts[name])) if isinstance(old, re.Pattern) else texts[name].count(old)
+            if found != count:
+                shown = old.pattern if isinstance(old, re.Pattern) else old
+                raise TraceError(f"{name} has changed: expected {count} of {shown.splitlines()[0]!r}, found {found}")
+            if isinstance(old, re.Pattern):
+                texts[name] = old.sub(lambda _: new, texts[name])
+            else:
+                texts[name] = texts[name].replace(old, new)
+
+    # The stand-in keyboard unit keeps the original's constants.
+    original = texts["KBD.PAS"]
+    start = original.index("const\n  { scan codes")
+    constants = original[start:original.index("\nvar\n", start)]
+    texts["KBD.PAS"] = (REF / "KBD.PAS").read_text().replace("(*CONSTANTS*)", constants)
+    texts["TRACE.INC"] = (REF / "TRACE.INC").read_text()
+    return texts
+
+
+def build(texts: dict[str, str]) -> Path:
+    """Compile the traced copy, unless the last build used the same sources. Returns the EXE."""
+    digest = hashlib.sha256(repr(sorted(texts.items())).encode()).hexdigest()
+    exe, stamp = BUILD / "out" / "SKATE.EXE", BUILD / "built-from"
+    if exe.exists() and stamp.exists() and stamp.read_text() == digest:
+        return exe
+    stamp.unlink(missing_ok=True)
+    shutil.rmtree(BUILD / "src", ignore_errors=True)
+    (BUILD / "src").mkdir(parents=True)
+    for name, text in texts.items():
+        (BUILD / "src" / name).write_bytes(text.replace("\n", "\r\n").encode("latin-1"))
+    result = subprocess.run(
+        [sys.executable, str(DECOMP / "scripts/pasbuild"), str(BUILD / "src/SKATE.PAS"), "--out", str(BUILD / "out")],
+        capture_output=True, text=True, timeout=400, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    if result.returncode != 0 or not exe.exists():
+        raise TraceError(f"the traced copy does not compile:\n{result.stderr.strip()}\n{result.stdout.strip()}")
+    stamp.write_text(digest)
+    return exe
+
+
+def play(folder: Path, cycles: str) -> None:
+    """Run SKATE.EXE in folder, unattended. Raises TraceError if it does not end by itself."""
+    try:
+        output = run_dos(folder, "SKATE.EXE", seconds=RUN_SECONDS, cycles=cycles)
+    except DosError as e:
+        raise TraceError(f"{e}; does the script end with E?") from None
+    if "Runtime error" in output or "trace:" in output or "Missing file" in output:
+        raise TraceError(f"the game stopped: {output}")
+    if not (folder / "STATE.BIN").exists():
+        raise TraceError(f"the game wrote nothing; it printed {output!r}")
+
+
+def scores_file(scores: Path | None) -> Path:
+    return scores if scores else data_file("HISCORES")
+
+
+def trace(script_text: str, scores: Path, use_cache: bool, cycles: str) -> Path:
+    texts = traced_sources()
+    digest = hashlib.sha256(repr(sorted(texts.items())).encode())
+    for part in (script_text.encode(), scores.read_bytes(), *(data_file(n).read_bytes() for n in DATA_FILES)):
+        digest.update(hashlib.sha256(part).digest())
+    cached = CACHE / digest.hexdigest()[:24]
+    if use_cache and (cached / "DONE").exists():
+        return cached
+
+    exe = build(texts)
+    with tempfile.TemporaryDirectory(prefix="trace.") as name:
+        folder = Path(name)
+        shutil.copyfile(exe, folder / "SKATE.EXE")
+        for data in DATA_FILES:
+            shutil.copyfile(data_file(data), folder / data)
+        shutil.copyfile(scores, folder / "HISCORES")
+        (folder / "SCRIPT.TXT").write_bytes(script_text.replace("\n", "\r\n").encode("ascii"))
+        before = (folder / "HISCORES").read_bytes()
+        play(folder, cycles)
+        CACHE.mkdir(parents=True, exist_ok=True)
+        fresh = Path(tempfile.mkdtemp(prefix="new.", dir=CACHE))
+        for result in RESULTS[:3]:
+            with gzip.open(fresh / f"{result}.gz", "wb", compresslevel=6) as out:
+                out.write((folder / result).read_bytes())
+        if (folder / "HISCORES").read_bytes() != before:
+            shutil.copyfile(folder / "HISCORES", fresh / "HISCORES")
+        (fresh / "DONE").write_text("")
+    shutil.rmtree(cached, ignore_errors=True)
+    fresh.rename(cached)
+    return cached
+
+
+USAGE = ("usage: tools/skate/pascal_trace SCRIPT --out DIR [--scores FILE] [--no-cache] [--cycles N]\n"
+         "  --out DIR      where STATE.BIN, PIX.BIN, CHIP.BIN and a saved HISCORES go\n"
+         "  --scores FILE  the hiscores file to start with (default: the player's)\n"
+         "  --no-cache     run even if the result is in build/traces/skate/ref/\n"
+         "  --cycles N     DOSBox-X's speed, default max\n")
+
+
+class Parser(argparse.ArgumentParser):
+    def print_help(self, file=None):
+        print(USAGE, end="", file=file or sys.stdout)
+
+    def error(self, message):
+        print(USAGE, end="", file=sys.stderr)
+        print(f"pascal_trace: {message}", file=sys.stderr)
+        sys.exit(2)
+
+
+def main(argv: list[str]) -> int:
+    ap = Parser(prog="pascal_trace")
+    ap.add_argument("script", type=Path)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--scores", type=Path)
+    ap.add_argument("--no-cache", action="store_true")
+    ap.add_argument("--cycles", default="max")
+    args = ap.parse_args(argv)
+    if missing():
+        print(f"pascal_trace: {missing()}", file=sys.stderr)
+        return 3
+    try:
+        script_text = tf.compile_script(args.script.read_text())
+        result = trace(script_text, scores_file(args.scores), not args.no_cache, args.cycles)
+        args.out.mkdir(parents=True, exist_ok=True)
+        for name in RESULTS:
+            (args.out / name).unlink(missing_ok=True)
+        for name in RESULTS[:3]:
+            with gzip.open(result / f"{name}.gz", "rb") as packed:
+                (args.out / name).write_bytes(packed.read())
+        if (result / "HISCORES").exists():
+            shutil.copyfile(result / "HISCORES", args.out / "HISCORES")
+    except ValueError as e:
+        print(f"pascal_trace: {args.script}: {e}", file=sys.stderr)
+        return 2
+    except (TraceError, OSError, subprocess.TimeoutExpired) as e:
+        print(f"pascal_trace: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
