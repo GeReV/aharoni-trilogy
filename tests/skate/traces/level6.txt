@@ -1,0 +1,32 @@
+# Level 6 played through: weapon 5 and its shots, the first blast, the protector, the second blast high up, both
+# blasts set off, and out at the top to level 7.
+seed 9
+level 6
+5 G 1160 1170    # weapon 5
+20 P
+25 D 57
+26 U 57
+31 D 57
+32 U 57
+37 P
+45 G 528 1160    # the first blast
+60 G 320 1160    # the protector
+75 G 144 580     # the second blast
+90 P
+95 D 52          # the cursor to the blasts
+96 U 52
+100 D 28         # Enter: one blast
+101 U 28
+104 P
+106 P
+115 P
+116 D 52          # the cursor to the other
+117 U 52
+120 D 28         # Enter: the other
+121 U 28
+124 P
+126 P
+140 G 1180 210   # the way out
+150 P
+170 P
+200 E

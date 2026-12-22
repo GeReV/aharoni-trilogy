@@ -1,0 +1,21 @@
+# A game over on level 4, five lives lost five ways: energy run out by the first turret, the water, a hard landing,
+# Ctrl+Esc, and a fall the camera cannot follow; then, with no score to enter, back to the menu and out by "end".
+seed 12
+level 4
+quiet
+5 S energy 7
+6 G 1000 380     # energy: the turret's shots
+30 P
+80 G 1248 300    # the water
+100 P
+160 G 1000 20    # a hard landing from high up
+175 P
+240 D 29         # Ctrl+Esc
+241 D 1
+242 U 1
+243 U 29
+290 W 1          # for the menu after the game over: Esc, "end"
+290 W 28
+300 G 200 20     # a fall the camera cannot follow
+301 G 200 500
+2000 E           # not reached: the game ends in the menu

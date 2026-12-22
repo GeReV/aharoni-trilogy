@@ -1,0 +1,140 @@
+# Level 5 played through: the key, tried where it does nothing, hint 5 beside it, the key short of the field and in
+# the field, the crawler the field sends out, a life lost after it (the field stays down), the charger woken and
+# shot down from 1 hit point, and out past it to level 6.
+# A teleport more than about 80 pixels down loses a life (the camera has not followed), so the way down is in steps;
+# a hint takes every key until its last page is turned, so nothing else is pressed until then.
+seed 8
+level 5
+5 G 2082 200  # down to the key
+6 G 2082 270
+7 G 2082 340
+8 G 2082 410
+9 G 2082 480
+10 G 2082 550
+11 G 2082 620
+12 G 2082 690
+13 G 2082 760
+14 G 2082 830
+15 G 2082 900
+25 D 52        # the cursor to the key
+26 U 52
+30 D 28        # Enter: no use here
+31 U 28
+35 P
+45 D 51        # the cursor back to nothing
+46 U 51
+50 G 2050 930  # hint 5
+60 D 28
+61 U 28
+65 P
+80 P
+80 D 57         # the hint has one page: a key closes it
+81 U 57
+160 G 2300 680 # short of the field
+165 D 52
+166 U 52
+172 D 28
+173 U 28
+178 P
+185 G 2340 680 # past 2336: the field sends out its crawler
+195 D 28       # Enter: the key goes into the field
+196 U 28
+200 P
+220 P
+250 P
+270 P
+290 D 29       # Ctrl+Esc: a life
+291 D 1
+292 U 1
+293 U 29
+310 P
+320 G 2400 200  # the field is down: past 2336 the charger wakes
+321 G 2400 270
+322 G 2400 340
+323 G 2400 410
+324 G 2400 480
+325 G 2400 550
+326 G 2400 620
+327 G 2400 680
+334 S hp 31 1
+334 S energy 71
+336 D 57
+337 S energy 71
+337 U 57
+340 P
+340 S energy 71
+342 D 57
+343 S energy 71
+343 U 57
+346 S energy 71
+348 D 57
+349 S energy 71
+349 U 57
+350 P
+352 S energy 71
+354 D 57
+355 S energy 71
+355 U 57
+358 S energy 71
+360 D 57
+361 S energy 71
+361 U 57
+364 S energy 71
+366 D 57
+367 S energy 71
+367 U 57
+370 P
+370 S energy 71
+372 D 57
+373 S energy 71
+373 U 57
+376 S energy 71
+378 D 57
+379 S energy 71
+379 U 57
+382 S energy 71
+384 D 57
+385 S energy 71
+385 U 57
+388 S energy 71
+390 D 57
+391 S energy 71
+391 U 57
+394 S energy 71
+396 D 57
+397 S energy 71
+397 U 57
+400 S energy 71
+402 D 57
+403 S energy 71
+403 U 57
+406 S energy 71
+408 D 57
+409 S energy 71
+409 U 57
+412 S energy 71
+414 D 57
+415 S energy 71
+415 U 57
+418 S energy 71
+420 D 57
+421 S energy 71
+421 U 57
+424 S energy 71
+426 D 57
+427 S energy 71
+427 U 57
+430 S energy 71
+432 D 57
+433 S energy 71
+433 U 57
+436 S energy 71
+438 D 57
+439 S energy 71
+439 U 57
+470 P
+490 G 2530 680 # past it, and out
+495 D 77
+510 P
+530 P
+570 E

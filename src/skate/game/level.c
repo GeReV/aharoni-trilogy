@@ -1,13 +1,12 @@
 #include "skate/game/level.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "common/random.h"
 #include "skate/game/actor.h"
 #include "skate/game/actors.h"
 #include "skate/game/contacts.h"
+#include "skate/game/flight.h"
 #include "skate/game/hud.h"
 #include "skate/game/items.h"
 #include "skate/game/level_data.h"
@@ -29,12 +28,6 @@ const long level_song_offsets[LEVEL_COUNT] = {142061, 0, 18808, 23861, 29574, 57
 
 /* logical 'לחץ <ESC> כדי לחזור לתפריט', press <ESC> to return to the menu */
 static const char training_text[] = "\x88\x89\x98\x94\x9A\x8C \x98\x85\x86\x87\x8C \x89\x83\x8B <ESC> \x95\x87\x8C";
-
-static void not_written(const char *what)
-{
-    fprintf(stderr, "skate: %s is not written yet\n", what);
-    abort();
-}
 
 void level_load_graphics(game_t *g, uint8_t level)
 {
@@ -120,7 +113,8 @@ static bool check_exits(game_t *g)
     } else if (g->level == 3 && player_in_rect(g, 1540, 335, 1572, 335)) {
         next_level(g, 4);
     } else if (g->level == 4 && p->x >= 4520 && p->y == 447 && riding) {
-        not_written("the flight from level 4 to level 5"); /* scn_L4Pickup, scn_L4FlightToL5 */
+        flight_pick_up(g);
+        flight_to_level5(g);
         next_level(g, 5);
         return true;
     } else if (g->level == 5 && p->x >= 2544 && !g->object_flags[25]) {

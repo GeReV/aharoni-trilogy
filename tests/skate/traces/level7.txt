@@ -1,0 +1,127 @@
+# Level 7: the cycler sent to all seven of its points, one ledge in each of its regions, with its colour going
+# round; the flyer flying about and shot at. No step down is more than 80 pixels, which the camera keeps up with.
+seed 10
+level 7
+5 G 300 60  # region 1
+5 S energy 71
+10 S energy 71
+15 S energy 71
+20 S energy 71
+25 P
+25 S energy 71
+30 S energy 71
+35 S energy 71
+40 S energy 71
+45 S energy 71
+50 G 150 140  # region 2
+50 S energy 71
+55 S energy 71
+60 S energy 71
+65 S energy 71
+70 P
+70 S energy 71
+75 S energy 71
+80 S energy 71
+85 S energy 71
+90 S energy 71
+95 G 440 140  # region 3
+95 S energy 71
+100 S energy 71
+105 S energy 71
+110 S energy 71
+115 P
+115 S energy 71
+120 S energy 71
+125 S energy 71
+130 S energy 71
+135 S energy 71
+140 G 300 220  # region 4
+140 S energy 71
+145 S energy 71
+150 S energy 71
+155 S energy 71
+160 P
+160 S energy 71
+165 S energy 71
+170 S energy 71
+175 S energy 71
+180 S energy 71
+185 G 150 300  # region 5
+185 S energy 71
+190 S energy 71
+195 S energy 71
+200 S energy 71
+205 P
+205 S energy 71
+210 S energy 71
+215 S energy 71
+220 S energy 71
+225 S energy 71
+230 G 440 300  # region 6
+230 S energy 71
+235 S energy 71
+240 S energy 71
+245 S energy 71
+250 P
+250 S energy 71
+255 S energy 71
+260 S energy 71
+265 S energy 71
+270 S energy 71
+275 G 300 380  # region 7
+275 S energy 71
+280 S energy 71
+285 S energy 71
+290 S energy 71
+295 P
+295 S energy 71
+300 S energy 71
+305 S energy 71
+310 S energy 71
+315 S energy 71
+320 S energy 71
+320 D 57
+321 U 57
+325 S energy 71
+326 D 57
+327 U 57
+330 S energy 71
+332 D 57
+333 U 57
+335 S energy 71
+338 D 57
+339 U 57
+340 S energy 71
+344 D 57
+345 S energy 71
+345 U 57
+350 S energy 71
+350 D 57
+351 U 57
+355 S energy 71
+356 D 57
+357 U 57
+360 S energy 71
+360 P
+362 D 57
+363 U 57
+365 S energy 71
+368 D 57
+369 U 57
+370 S energy 71
+374 D 57
+375 S energy 71
+375 U 57
+380 S energy 71
+380 D 57
+381 U 57
+385 S energy 71
+386 D 57
+387 U 57
+390 S energy 71
+392 D 57
+393 U 57
+395 S energy 71
+398 D 57
+399 U 57
+400 E

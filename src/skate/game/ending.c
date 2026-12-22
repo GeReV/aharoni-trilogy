@@ -231,12 +231,11 @@ void ending_record_score(game_t *g)
     while (g->hs_pos > 1 && hi->scores[g->hs_pos - 1] < g->score) {
         g->hs_pos--;
     }
-    for (g->hs_i = SCORE_ENTRIES; g->hs_i >= g->hs_pos + 1; g->hs_i--) {
-        memcpy(hi->names[g->hs_i], hi->names[g->hs_i - 1], sizeof hi->names[0]);
-        hi->scores[g->hs_i] = hi->scores[g->hs_i - 1];
-    }
-    if (g->hs_pos < SCORE_ENTRIES) {
-        g->hs_i = (int16_t)(g->hs_pos + 1); /* a Pascal for leaves its variable at the last value */
+    /* A Pascal for that runs no pass leaves its variable as it was, and one that runs leaves it at its last value. */
+    for (int i = SCORE_ENTRIES; i >= g->hs_pos + 1; i--) {
+        memcpy(hi->names[i], hi->names[i - 1], sizeof hi->names[0]);
+        hi->scores[i] = hi->scores[i - 1];
+        g->hs_i = (int16_t)i;
     }
     ending_enter_name(g, hi->names[g->hs_pos]);
     hi->scores[g->hs_pos] = g->score;
