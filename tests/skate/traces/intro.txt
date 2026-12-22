@@ -1,33 +1,17 @@
-# The whole intro without a key until its wait, then the menu and level 1.
+# The whole intro with the AdLib, then out of the menu through "end".
 intro
+0 W 57  # the key the burst waits for
+0 W 1   # Esc: to "end"
+0 W 28
+25 P
 50 P
+75 P
 100 P
+125 P
 150 P
+175 P
 200 P
+225 P
 250 P
-300 P
-350 P
-400 P
-450 P
-500 P
-550 P
-600 P
-650 P
-700 P
-750 P
-800 P
-850 P
-900 P
-950 P
-1000 P
-1050 P
-1100 P
-1150 P
-1200 P
-1250 P
-1300 P
-1350 P
-1400 P
-1450 P
-1500 P
-1501 E
+275 P
+1000 E  # not reached: the game ends first

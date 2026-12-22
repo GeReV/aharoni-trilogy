@@ -1,0 +1,18 @@
+# The whole intro with the PC speaker, then out of the menu through "end".
+sound speaker
+intro
+0 W 57
+0 W 1
+0 W 28
+25 P
+50 P
+75 P
+100 P
+125 P
+150 P
+175 P
+200 P
+225 P
+250 P
+275 P
+1000 E

@@ -7,6 +7,8 @@
 #include <stdint.h>
 
 #include "skate/game/keys.h"
+#include "skate/game/songs.h"
+#include "skate/game/sound.h"
 #include "skate/game/types.h"
 #include "skate/render/assets.h"
 #include "skate/render/colors.h"
@@ -18,8 +20,53 @@ enum {
     HUD_SLOTS = 7,     /* 0 is the hand, 1 to 6 hold items */
     MESSAGE_SIZE = 41, /* a Pascal String[40]: the length, then the characters */
     SCORE_ENTRIES = 10,
-    NAME_SIZE = 11 /* a Pascal String[10] */
+    NAME_SIZE = 11, /* a Pascal String[10] */
+    MENU_LINES = 6,
+    MENU_TEXT_SIZE = 14, /* a Pascal String[13] */
+    SCENE_OBJECTS = 21
 };
+
+/* Where an update starts: at eng_WaitNextFrame, or at a picture of a scene that has no pace. */
+typedef enum game_place {
+    PLACE_FRAME = 0,
+    PLACE_PASS = 1
+} game_place_t;
+
+typedef struct game game_t;
+
+/* For the trace runner; all NULL in the real game. With them, the waits neither sleep nor run the sound by time. */
+typedef struct game_hooks {
+    void *context;
+    void (*after_init)(game_t *g, void *context); /* after eng_InitGame */
+    void (*before_update)(game_t *g, game_place_t place, void *context);
+    uint8_t (*before_key_wait)(game_t *g, void *context); /* the key, when none is waiting */
+} game_hooks_t;
+
+typedef struct game_options {
+    uint32_t seed;
+    const char *scores_path;
+    const songs_t *songs;
+    sound_mode_t sound;
+    bool key_repeat; /* a held key is pressed again and again, as on a PC keyboard */
+    bool skip_intro;
+    game_hooks_t hooks;
+    chip_writer_t chip_write; /* told each write to the sound chips, with hooks.context; NULL for none */
+} game_options_t;
+
+/* The high scores, as the file "hiscores" holds them. Entries 1 to 10; names are Pascal strings of length 10. */
+typedef struct score_table {
+    int32_t scores[SCORE_ENTRIES + 1];
+    uint8_t names[SCORE_ENTRIES + 1][NAME_SIZE];
+} score_table_t;
+
+/* scn_TObj: a thing of the intro, or a firework. */
+typedef struct scene_object {
+    int16_t x, y, vx, vy;
+    int16_t div_y; /* a layer's parallax divisors; a firework's age */
+    int16_t div_x; /* a firework's fuse: updates until a rocket bursts, -1 for a spark */
+    int16_t sprite;
+    uint8_t state; /* 0 free; 1 a layer behind; 2, 3 in front */
+} scene_object_t;
 
 typedef struct puff {
     int16_t x, y, frame;
@@ -39,8 +86,23 @@ typedef struct player {
     bool back_in_air, front_in_air; /* ply_Y1InAir, ply_Y2InAir */
 } player_t;
 
-typedef struct game {
+struct game {
     const assets_t *assets;
+    game_hooks_t hooks;
+    const char *scores_path;
+    bool key_repeat;
+    uint8_t repeat_key; /* 0: none */
+    uint32_t repeat_at_ms;
+    uint8_t last_tick;      /* eng_LastTick: the low byte of the clock's count at the last update */
+    uint32_t sound_at_ms;   /* the sound has run until then */
+    uint32_t sound_owed;    /* thousandths of a tick */
+    sound_t sound;
+    const tile_set_t *tile_set; /* of the map */
+    uint8_t font;               /* fnt_Cur */
+    uint8_t menu_text[MENU_LINES + 1][MENU_TEXT_SIZE]; /* lines 1 to 6, Pascal strings: the menu changes them */
+    scene_object_t scene[SCENE_OBJECTS + 1];           /* 1 to 21 */
+    int16_t rocket_count;
+    uint8_t intro_key_hit;
     sprite_table_t sprites;
     renderer_t renderer;
     colors_t colors;
@@ -74,8 +136,7 @@ typedef struct game {
     uint8_t tile_count;
     int16_t frame_count;
     uint8_t result; /* game_result_t */
-    int32_t hi_scores[SCORE_ENTRIES + 1];
-    uint8_t hi_names[SCORE_ENTRIES + 1][NAME_SIZE];
+    score_table_t hi;
     player_t player;
     int16_t weapon_cooldown, weapon, aim;
     uint8_t actor_top;
@@ -85,6 +146,23 @@ typedef struct game {
     int16_t last_slot;
     uint8_t level;
     int8_t detail; /* 0 to 2 */
-} game_t;
+};
+
+/* The original's main program, without its question about the sound card. Returns when the player chooses the end.
+ * entry, SKATE 1000:94c7 */
+void game_run(const assets_t *assets, const game_options_t *options);
+
+/* Ends the program, from inside a wait. */
+void game_quit(game_t *g);
+
+/* eng_Sprites[sprite]; NULL where nothing is loaded. */
+const sprite_t *game_sprite(const game_t *g, int sprite);
+
+/* Where scr_X and scr_Y put the view. */
+camera_t game_camera(const game_t *g);
+
+/* Map MAP_INTRO or a level's: its tiles, its tiles' attributes and its cells, which the game may change. Cells past
+ * the map's size keep what an earlier map left there. eng_LoadLevelMap, SKATE 1c62:0907 */
+void game_load_map(game_t *g, int map);
 
 #endif

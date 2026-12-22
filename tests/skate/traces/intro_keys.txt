@@ -1,0 +1,13 @@
+# A key cuts the still short, and Esc the credits; then out of the menu through "end".
+intro
+0 W 1
+0 W 28
+5 P
+10 D 57
+11 U 57
+12 P
+60 P
+80 D 1
+81 U 1
+82 P
+1000 E

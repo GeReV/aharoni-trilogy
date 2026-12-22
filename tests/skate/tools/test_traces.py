@@ -11,6 +11,11 @@ import trace_format as tf  # noqa: E402
 
 TRACES = ROOT / "tests" / "skate" / "traces"
 TOOLS = ROOT / "tools" / "skate"
+sys.path.insert(0, str(ROOT / "tests" / "common"))
+import built  # noqa: E402
+
+# Scripts the C game cannot play yet, and why.
+NOT_YET = {"ride.txt": "the levels"}
 
 
 def run_tool(name, *args, timeout=600):
@@ -171,3 +176,38 @@ def test_instruments_are_the_originals():
     ours = re.findall(r"\{([\d, ]+)\}, /\* \d+ \*/", (ROOT / "src/skate/game/instruments.c").read_text())
     assert len(original) == 152
     assert [r.replace(" ", "") for r in ours] == [r.replace(" ", "") for r in original]
+
+
+@pytest.fixture(scope="session")
+def original_assets(tmp_path_factory):
+    """The art as skate_view extracts it from the original files, unedited."""
+    sys.path.insert(0, str(TOOLS))
+    import decomp
+    folder = tmp_path_factory.mktemp("assets") / "assets"
+    result = subprocess.run([built.program("skate_view"), "--extract", decomp.DATA, "--assets", folder],
+                            capture_output=True, text=True, timeout=300)
+    assert result.returncode == 0, result.stderr
+    return folder
+
+
+@pytest.mark.skipif(bool(reference_tools_missing()), reason=f"no reference: {reference_tools_missing()}")
+@pytest.mark.parametrize("script", sorted(p.name for p in TRACES.glob("*.txt")))
+def test_trace_matches(script, tmp_path, original_assets):
+    if script in NOT_YET:
+        pytest.skip(f"the C game cannot play {NOT_YET[script]} yet")
+    sys.path.insert(0, str(TOOLS))
+    import decomp
+    scores = decomp.data_file("HISCORES")
+    ref, ours = tmp_path / "ref", tmp_path / "ours"
+    ours.mkdir()
+    compiled = tmp_path / "script.txt"
+    compiled.write_text(tf.compile_script((TRACES / script).read_text()))
+    result = run_tool("pascal_trace", TRACES / script, "--out", ref, "--scores", scores, timeout=900)
+    assert result.returncode == 0, result.stderr
+    result = subprocess.run([built.program("skate_trace_main"), compiled, original_assets, ours, scores],
+                            capture_output=True, text=True, timeout=300)
+    assert result.returncode == 0, result.stderr
+    result = run_tool("trace_compare", ref, ours, timeout=300)
+    assert result.returncode == 0, result.stdout + result.stderr
+    saved = (ref / "HISCORES").read_bytes() if (ref / "HISCORES").exists() else scores.read_bytes()
+    assert (ours / "HISCORES").read_bytes() == saved

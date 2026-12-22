@@ -1,0 +1,28 @@
+# Every line of the menu, with every key it knows: the arrows each way and around, Enter and Space, both toggles at
+# each value, the hall of fame, and out through "end". The menu has no update: its pictures are dumped at its waits.
+seed 7
+detail 0
+0 W 80  # Down: training
+0 W 77  # Right: music
+0 W 28  # Enter: without sounds
+0 W 57  # Space: music on
+0 W 28  # without sounds again
+0 W 72  # Up: training
+0 W 75  # Left: start
+0 W 75  # Left, around to "end"
+0 W 77  # Right, around to start
+0 W 72  # Up, around to "end"
+0 W 80  # Down, around to start
+0 W 80
+0 W 80
+0 W 80  # detail
+0 W 28  # medium
+0 W 28  # maximal
+0 W 28  # minimal
+0 W 30  # A: nothing
+0 W 80  # hall of fame
+0 W 28
+0 W 57  # any key leaves the table
+0 W 1   # Esc: "end"
+0 W 28
+1 E     # not reached: the menu has no update
