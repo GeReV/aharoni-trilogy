@@ -378,6 +378,30 @@ static void drawing_goes_to_the_draw_page_only(void)
     CHECK(render_shown_pixels(&r) == r.pages[1]);
 }
 
+/* An edited icon or glyph may be larger than its place: what is off the screen is not drawn. */
+static void put_is_cut_to_the_screen(void)
+{
+    static uint8_t pixels[20 * 40];
+    image_view_t large = {pixels, 20, 20, 40};
+
+    memset(pixels, 90, sizeof pixels);
+    start();
+    render_put(&r, &large, 310, 204);
+    expect_box(310, 204, SCREEN_W - 1, SCREEN_H - 1, 90);
+    CHECK(page_is_as_expected());
+
+    start();
+    render_put(&r, &large, -15, -30);
+    expect_box(0, 0, 4, 9, 90);
+    CHECK(page_is_as_expected());
+
+    start();
+    render_put(&r, &large, SCREEN_W, 0);
+    render_put(&r, &large, 0, SCREEN_H);
+    render_put(&r, &large, -20, 0);
+    CHECK(page_is_as_expected());
+}
+
 int main(void)
 {
     sprite_skips_zero();
@@ -394,5 +418,6 @@ int main(void)
     fill();
     panel_goes_to_both_pages();
     drawing_goes_to_the_draw_page_only();
+    put_is_cut_to_the_screen();
     return check_result();
 }

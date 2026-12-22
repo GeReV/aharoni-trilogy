@@ -4,6 +4,7 @@
 #define SKATE_GAME_GAME_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "skate/game/keys.h"
@@ -150,6 +151,10 @@ struct game {
     uint8_t level;
     int8_t detail; /* 0 to 2 */
 };
+
+/* Refuses art whose maps have not the original's size, or have fewer tiles: the rules put things at fixed places of the
+ * maps, and tiles into them by number. The error names the map. */
+bool game_check_assets(const assets_t *assets, char *error, size_t error_size);
 
 /* The original's main program, without its question about the sound card. Returns when the player chooses the end.
  * entry, SKATE 1000:94c7 */

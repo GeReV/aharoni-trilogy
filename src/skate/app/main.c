@@ -131,7 +131,8 @@ int main(int argc, char **argv)
     host_set_picture_size(SCREEN_W, SCREEN_H);
     assets_t *assets = assets_load(directory, error, sizeof error);
 
-    if (assets == NULL || !songs_load(&songs, directory, error, sizeof error)) {
+    if (assets == NULL || !game_check_assets(assets, error, sizeof error) ||
+        !songs_load(&songs, directory, error, sizeof error)) {
         return fail(error, assets, &songs);
     }
 

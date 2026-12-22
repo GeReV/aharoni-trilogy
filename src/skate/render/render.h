@@ -57,7 +57,8 @@ void render_sprite_behind(renderer_t *r,
                           int divisor_y,
                           camera_t camera);
 
-/* Places are on the screen, and the image must fit there. vga_PutSprite, SKATE 1ab3:0e64 */
+/* At a place on the screen, the panel included. An edited image that does not fit is cut. vga_PutSprite,
+ * SKATE 1ab3:0e64 */
 void render_put(renderer_t *r, const image_view_t *view, int x, int y);
 
 /* On both pages. eng_DrawStatusPanel, SKATE 1c62:0d86 */

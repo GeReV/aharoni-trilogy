@@ -160,6 +160,25 @@ static void test_cursor_returns_to_slot_0(void)
     CHECK(g.hud_slots[0] == 1);
 }
 
+/* The largest font and a tall icon that the loader accepts. */
+static void test_large_edited_art_is_cut(void)
+{
+    static uint8_t tall[32 * 149];
+
+    start();
+    memset(tall, ITEM_INK, sizeof tall);
+    assets.fonts[0].width = assets.fonts[0].height = 32;
+    for (int i = 0; i < GLYPH_COUNT; i++) {
+        assets.fonts[0].glyphs[i] = view(tall, 32, 32);
+    }
+    sprites[1].view = view(tall, 24, 149);
+    g.player.lives = 5;
+    hud_draw_lives(&g);
+    hud_set_score(&g, 1234567);
+    CHECK(hud_add_item(&g, ITEM, 1));
+    CHECK(pixel(0, 42, 204) == ITEM_INK && pixel(0, 42, SCREEN_H - 1) == ITEM_INK);
+}
+
 int main(void)
 {
     test_each_routine_flips_twice();
@@ -168,5 +187,6 @@ int main(void)
     test_score_is_capped();
     test_seventh_item_is_refused();
     test_cursor_returns_to_slot_0();
+    test_large_edited_art_is_cut();
     return check_result();
 }

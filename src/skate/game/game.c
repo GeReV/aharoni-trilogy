@@ -1,5 +1,6 @@
 #include "skate/game/game.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -11,6 +12,43 @@
 #include "skate/game/scores.h"
 
 static game_t game;
+
+typedef struct map_size {
+    int width, height, tiles;
+} map_size_t;
+
+/* The original's: levels 0 to 7, then the intro. */
+static const map_size_t map_sizes[MAP_COUNT] = {
+    {57, 17, 42},   {179, 22, 163}, {59, 23, 26}, {100, 100, 242}, {292, 34, 180},
+    {161, 62, 129}, {77, 129, 119}, {40, 34, 17}, {20, 47, 6},
+};
+
+bool game_check_assets(const assets_t *assets, char *error, size_t error_size)
+{
+    for (int i = 0; i < MAP_COUNT; i++) {
+        const map_size_t *size = &map_sizes[i];
+        const tile_map_t *map = &assets->maps[i];
+        char name[16] = "the intro";
+
+        if (i != MAP_INTRO) {
+            snprintf(name, sizeof name, "level %d", i);
+        }
+
+        if (map->width != size->width || map->height != size->height) {
+            snprintf(error, error_size, "The map of %s must be %d tiles wide and %d high, not %d by %d.", name,
+                     size->width, size->height, map->width, map->height);
+            return false;
+        }
+
+        if (assets->tile_sets[i].count < size->tiles) {
+            snprintf(error, error_size, "The map of %s must have at least %d tiles, not %d.", name, size->tiles,
+                     assets->tile_sets[i].count);
+            return false;
+        }
+    }
+
+    return true;
+}
 
 void game_quit(game_t *g)
 {

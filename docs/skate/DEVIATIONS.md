@@ -17,6 +17,7 @@ in this list or a mistake in the C.
 | A song event that never waits hangs the sound driver. | It stops after `MAX_CALLS_PER_TICK` (1,000) calls in one tick. The real songs always wait. | `sound_tick`, `src/skate/game/sound.c` |
 | Only Ins jumps and number-pad 5 grabs. | In a level Z also jumps and X also grabs, in both modes: many keyboards have neither. Everywhere else they are letters, for the name entry. | `jump_held`, `grab_held` in `src/skate/game/player.c` |
 | `SONG.MBK` is read from the disk at each bank's offset when a bank is loaded, and `SPEAKER.MUS` at whatever size it has. | Both are read whole at the start and must have the original's sizes (172,102 and 376 bytes): the offsets are the original's. Any other size stops the program, naming the file. | `songs_load` |
+| The maps' sizes and tiles come from the resource file. | A map must have the original's size and at least its number of tiles, or the game does not start: the rules put things at fixed places. | `game_check_assets` |
 
 Not differences, though they look like it: the free-move state (0Bh), in which the number pad moves the player 16
 pixels a step, is dead code in the original, since nothing sets it; it is kept, and here too nothing sets it.

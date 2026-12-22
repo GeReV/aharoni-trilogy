@@ -234,13 +234,16 @@ void render_put(renderer_t *r, const image_view_t *view, int x, int y)
 {
     placement_t place;
 
-    assert(x >= 0 && y >= 0 && x + view->width <= SCREEN_W && y + view->height <= SCREEN_H);
     place.x = x;
     place.y = y;
-    place.left = place.top = 0;
-    place.right = view->width;
-    place.bottom = view->height;
-    draw(r, view, &place);
+    place.left = larger(0, -x);
+    place.top = larger(0, -y);
+    place.right = smaller(view->width, SCREEN_W - x);
+    place.bottom = smaller(view->height, SCREEN_H - y);
+
+    if (place.left < place.right && place.top < place.bottom) {
+        draw(r, view, &place);
+    }
 }
 
 void render_panel(renderer_t *r, const image_view_t *panel)

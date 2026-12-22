@@ -46,6 +46,9 @@ A picture can become larger: put it anywhere in the image, make the image larger
 A map's `attributes` has four numbers for each tile: what its left and right halves are to the player, then the first tile
 and the number of tiles of its animation (0: none).
 
+A map keeps its `width` and `height`, and at least the number of tiles it has: the game puts things at fixed places in it. An
+icon or a letter too large for the panel is cut at the edge of the screen.
+
 If something is wrong the program stops, and names the file and the field.
 
 ## Two games in one folder

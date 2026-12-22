@@ -1,5 +1,6 @@
 """How skate starts. What happens in the game itself is compared with the original in test_traces.py; its keys are in
 tests/skate/c/test_game_core.c."""
+import json
 import shutil
 import subprocess
 
@@ -49,6 +50,36 @@ def test_a_cut_song_bank_is_named(tmp_path, assets):
     result = run("--assets", copy, cwd=tmp_path)
     assert result.returncode == 1
     assert "song.mbk" in result.stderr
+
+
+def edit_map(assets, copy, index, name, width, height):
+    shutil.copytree(assets, copy)
+    manifest = json.loads((copy / "manifest.jsn").read_text())
+    manifest["maps"][index].update(width=width, height=height)
+    (copy / "manifest.jsn").write_text(json.dumps(manifest))
+    (copy / "levels" / name).write_text((" ".join(["00"] * width) + "\n") * height)
+
+
+@pytest.mark.parametrize("index, name, called", [(4, "level4.txt", "level 4"), (8, "intro.txt", "the intro")])
+def test_refuses_a_map_of_another_size(tmp_path, assets, index, name, called):
+    """The rules write at fixed places of the maps: with another height they would land elsewhere, or past the map."""
+    edit_map(assets, tmp_path / "assets", index, name, 100, 90)
+    result = run("--assets", tmp_path / "assets", cwd=tmp_path)
+    assert result.returncode == 1
+    assert f"The map of {called} must be" in result.stderr
+
+
+def test_refuses_a_tile_set_cut_short(tmp_path, assets):
+    """The game puts tiles into the maps by number."""
+    shutil.copytree(assets, tmp_path / "assets")
+    manifest = json.loads((tmp_path / "assets/manifest.jsn").read_text())
+    manifest["maps"][4]["attributes"].pop()
+    (tmp_path / "assets/manifest.jsn").write_text(json.dumps(manifest))
+    width = manifest["maps"][4]["width"]
+    (tmp_path / "assets/levels/level4.txt").write_text((" ".join(["00"] * width) + "\n") * manifest["maps"][4]["height"])
+    result = run("--assets", tmp_path / "assets", cwd=tmp_path)
+    assert result.returncode == 1
+    assert "level 4" in result.stderr and "tiles" in result.stderr
 
 
 @pytest.mark.parametrize("sound", [[], ["--sound", "adlib"], ["--sound", "speaker"]])
