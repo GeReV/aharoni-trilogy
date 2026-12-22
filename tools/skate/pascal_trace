@@ -70,6 +70,40 @@ begin
 end;
 
 """
+# In place of AdlibWrite: as the original, it keeps every register but CH, which its stray byte ORs with Value's high
+# byte, and it hands back AX and DX swapped (it pops them in the order it pushed them). AdlibSetInstrument relies on
+# BX and SI surviving the call.
+ADLIB_WRITE = """procedure AdlibWrite(Reg, Value: Word); assembler;
+asm
+        push    ax
+        push    dx
+        pushf
+        push    bx
+        push    cx
+        push    si
+        push    di
+        push    es
+        xor     ax,ax
+        push    ax
+        mov     ax,Reg
+        xor     ah,ah
+        push    ax
+        mov     ax,Value
+        xor     ah,ah
+        push    ax
+        call    ChipWrite
+        pop     es
+        pop     di
+        pop     si
+        pop     cx
+        pop     bx
+        popf
+        mov     ax,Value
+        or      ch,ah
+        pop     ax
+        pop     dx
+end;
+"""
 TICKS = """{ What TIMER.ASM's INT 8 handler does with N ticks of the timer. }
 procedure Ticks(N: Word);
 var
@@ -139,7 +173,7 @@ EDITS = {
          "    Port[$61] := Port[$61] or 3;\n",
          "    ChipWrite(1, 0, Divisor);\n    Port61 := Port61 or 3;\n    ChipWrite(2, 0, Port61);\n", 1),
         (re.compile(r"procedure AdlibWrite\(Reg, Value: Word\); assembler;\nasm\n.*?\nend;\n", re.S),
-         "procedure AdlibWrite(Reg, Value: Word);\nbegin\n  ChipWrite(0, Lo(Reg), Lo(Value));\nend;\n", 1),
+         ADLIB_WRITE, 1),
         ("{ FUNCTION: SKATE 1ded:09ca snd_LoadSongBank }", TICKS + "{ FUNCTION: SKATE 1ded:09ca snd_LoadSongBank }", 1),
     ],
     "SKATE.PAS": [
