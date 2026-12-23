@@ -102,6 +102,7 @@ static void test_no_device(const char *program)
         size_t size = fread(text, 1, sizeof text - 1, file);
         text[size] = '\0';
         (void)fclose(file);
+        (void)remove("driver_messages.txt");
         static const char message[] = "test_driver_sdl: no sound: ";
         const char *first = strstr(text, message);
         CHECK(first != NULL && strstr(first + sizeof message - 1, message) == NULL);

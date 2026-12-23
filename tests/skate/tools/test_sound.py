@@ -3,6 +3,7 @@ import array
 import os
 import subprocess
 import wave
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -54,10 +55,12 @@ def rms(part):
 
 
 def test_files(assets, tmp_path):
-    for name in ("a", "b"):
-        (tmp_path / name).mkdir()
-        result = run_tool(assets, tmp_path / name)
-        assert result.returncode == 0, result.stderr
+    folders = [tmp_path / "a", tmp_path / "b"]
+    for folder in folders:
+        folder.mkdir()
+    with ThreadPoolExecutor() as pool:  # side by side: each takes a while
+        for result in pool.map(lambda folder: run_tool(assets, folder), folders):
+            assert result.returncode == 0, result.stderr
     names = sorted(p.name for p in (tmp_path / "a").iterdir())
     assert len(names) == len(SONGS) + 2 * len(EFFECTS) + 4
     assert all((tmp_path / "a" / n).read_bytes() == (tmp_path / "b" / n).read_bytes() for n in names)

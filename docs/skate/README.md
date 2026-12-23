@@ -5,9 +5,11 @@ byte-exact Pascal reconstruction of the game, and plays as the original does: th
 numbers, the same pace. An improved mode, which the game starts in, moves everything smoothly and the
 skater without delay; F9 switches it off.
 
-**Not released yet.** The whole game can be played, from the intro to the end and the high scores, but **without
-sound** so far: the music and the effects run, unheard. It runs on Linux, Windows and macOS; under DOS it says that it
-cannot show its picture yet.
+**Not released yet.** The whole game can be played, from the intro to the end and the high scores, with its music and
+effects. It runs on Linux, Windows and macOS; under DOS it says that it cannot show its picture yet.
+
+The original wrote to the AdLib card's chip or to the PC speaker. Here the same writes go to an emulated chip or
+speaker. Without a sound device the game says so once and plays on in silence.
 
 No game files are included: the art comes from your own copy of the game.
 [BUILDING.md](../../BUILDING.md) says how to build and test.
@@ -69,3 +71,7 @@ works in both. A missing or damaged file counts as an empty table.
 
 The code is under the MIT license, in [LICENSE](../../LICENSE). It does not cover the original game, its art or its
 music.
+
+The game contains [emu8950](../../third_party/emu8950/README.md), the emulated AdLib chip (MIT, Copyright (c) 2014
+Mitsutaka Okazaki, [its license](../../third_party/emu8950/LICENSE)), `third_party/stb` (stb_image, public domain or MIT) and
+`third_party/cjson` (cJSON, MIT).
