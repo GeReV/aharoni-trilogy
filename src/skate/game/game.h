@@ -7,6 +7,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "common/notice.h"
+#include "common/pacer.h"
 #include "skate/game/keys.h"
 #include "skate/game/songs.h"
 #include "skate/game/sound.h"
@@ -60,6 +62,9 @@ typedef struct game_options {
     const songs_t *songs;
     sound_mode_t sound;
     bool key_repeat; /* a held key is pressed again and again, as on a PC keyboard */
+    bool original; /* starts with every improvement off; F9 switches between the original and the improved game */
+    bool smooth;   /* improvement: smooth motion, F8 */
+    unsigned fps;  /* pictures a second of smooth motion, MIN_FPS to MAX_FPS; 0: DEFAULT_FPS */
     bool skip_intro;
     bool quiet; /* for traces: no random enemies, though their random number is still drawn */
     game_hooks_t hooks;
@@ -101,6 +106,16 @@ typedef struct player {
     bool back_in_air, front_in_air; /* ply_Y1InAir, ply_Y2InAir */
 } player_t;
 
+/* Smooth motion: see motion.h. The game's rules never read it. */
+typedef struct motion {
+    pacer_t pacer;
+    slide_t slide;             /* what the screen shows, on its way */
+    uint32_t start_ms, end_ms; /* of the slide */
+    uint32_t until_ms;         /* when the next update is expected */
+    bool active;
+    bool composed; /* a picture of this slide was drawn */
+} motion_t;
+
 struct game {
     const assets_t *assets;
     game_hooks_t hooks;
@@ -125,6 +140,13 @@ struct game {
     keys_t keys;
     uint32_t random_seed;
     picture_recorder_t pictures;
+    bool original; /* all improvements are off, whatever they are set to */
+    bool smooth;
+    notice_t notice;
+    motion_t motion;
+    uint32_t update_ms;  /* when the tick of the last update began */
+    uint32_t pass_ms;    /* when the last pass was due to end */
+    uint32_t fade_step;  /* the last fade step's number, counted from the program's start */
     bool in_level; /* level_play waits for its next update: that can be worked out ahead */
     bool ahead;    /* this is the copy that looks ahead: see ahead.h */
     uint32_t next_serial;

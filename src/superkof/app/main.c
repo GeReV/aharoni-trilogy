@@ -20,6 +20,7 @@
 #include <SDL3/SDL_main.h>
 #endif
 
+#include "common/pacer.h"
 #include "host/host.h"
 #include "superkof/app/find_assets.h"
 #include "superkof/extract/extract.h"
@@ -27,18 +28,6 @@
 #include "superkof/game/level_data.h"
 
 const host_program_t host_program = {"superkof", "Super Kof"};
-
-static bool parse_fps(const char *text, unsigned *fps)
-{
-    char *end;
-    long value = strtol(text, &end, 10);
-
-    if (end == text || *end != '\0' || value < MIN_FPS || value > MAX_FPS) {
-        return false;
-    }
-    *fps = (unsigned)value;
-    return true;
-}
 
 typedef struct arguments {
     const char *assets_directory;
@@ -67,7 +56,7 @@ static bool parse_arguments(int argc, char **argv, arguments_t *arguments, game_
         if (strcmp(argv[i], "--original") == 0) {
             options->original = true;
         } else if (strcmp(argv[i], "--fps") == 0 && i + 1 < argc) {
-            if (!parse_fps(argv[++i], &options->fps)) {
+            if (!pacer_parse_fps(argv[++i], &options->fps)) {
                 return false;
             }
         } else if (strcmp(argv[i], "--assets") == 0 && i + 1 < argc) {

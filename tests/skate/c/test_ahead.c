@@ -8,82 +8,15 @@
 #include "host/headless/host_headless.h"
 #include "skate/game/actor.h"
 #include "tests/common/check.h"
+#include "tests/skate/c/small_level.h"
 
-enum {
-    FLOOR = 1,
-    FLOOR_ROW = 7,
-    FLOOR_Y = 123 /* where the skater stands on it */
-};
+static game_t before;
 
-static game_t g, before;
-static assets_t assets;
-static tile_set_t tiles;
-static sprite_t sprite;
-static uint8_t pixels[TILE_SIZE * TILE_SIZE];
-static int chip_writes;
-
-static void count_write(void *context, uint32_t tick, chip_write_t write)
-{
-    (void)context;
-    (void)tick;
-    (void)write;
-    chip_writes++;
-}
-
-static void set_map(int width, int height, int floor_row, uint8_t floor_height)
-{
-    memset(&g.map, 0, sizeof g.map);
-    g.map.width = width;
-    g.map.height = height;
-    g.tile_attributes[FLOOR].half[0] = g.tile_attributes[FLOOR].half[1] = (uint8_t)(TER_GROUND | floor_height);
-
-    for (int column = 0; column < width; column++) {
-        g.map.cells[column * height + floor_row] = FLOOR;
-    }
-}
-
-/* The skater on the floor of level 1, where a hint is. */
 static void start(void)
 {
-    static songs_t songs;
-
-    memset(&g, 0, sizeof g);
-    memset(&sprite, 0, sizeof sprite);
-    sprite.view.pixels = pixels;
-    sprite.view.stride = sprite.view.width = sprite.view.height = TILE_SIZE;
-    sprite.box_w = sprite.box_h = TILE_SIZE;
-
-    for (int i = 0; i < MAX_TILES; i++) {
-        tiles.tiles[i] = sprite.view;
-    }
-
-    for (int i = 0; i < SPRITE_SLOTS; i++) {
-        g.sprites.slots[i] = &sprite;
-    }
-
-    g.assets = &assets;
-    g.tile_set = &tiles;
-    keys_init(&g.keys);
-    render_init(&g.renderer);
-    sound_init(&g.sound, &songs, SOUND_ADLIB, count_write, NULL);
-    g.sound.on = true;
-    g.level = 1;
-    g.detail = 2;
-    g.weapon = 1;
-    g.actor_top = 30;
+    start_level();
     g.in_level = true;
     g.scores_path = "test_ahead_must_not_write_this";
-    set_map(80, 30, FLOOR_ROW, 3);
-    g.player.state = PS_RIDE_RIGHT;
-    g.player.facing = 8;
-    g.player.x = 1080;
-    g.player.y = g.player.y2 = g.player.y_at_frame = FLOOR_Y;
-    g.player.energy = 40;
-    g.player.lives = 1;
-    g.scr_x = 115;
-    g.message[0] = 0;
-    g.random_seed = 5;
-    chip_writes = 0;
 }
 
 /* Looks ahead and checks that nobody could notice. */

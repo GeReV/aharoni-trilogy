@@ -30,6 +30,9 @@ typedef enum scan_code {
     SC_CAPS = 58,
     SC_F1 = 59,
     SC_F2 = 60,
+    SC_F6 = 64,
+    SC_F8 = 66,
+    SC_F9 = 67,
     SC_NUM = 69,
     SC_SCROLL = 70,
     SC_HOME = 71,
@@ -48,6 +51,8 @@ typedef struct keys {
     bool down[LAST_SCAN_CODE + 1]; /* by scan code, from 1 */
     uint8_t ring[KEY_RING_SIZE + 1]; /* from 1, as in the original; holds one key less than its size */
     uint8_t read, write;
+    bool unseen[LAST_SCAN_CODE + 1];        /* went down since the last update */
+    bool release_later[LAST_SCAN_CODE + 1]; /* is up again, but the next update shall see it first */
 } keys_t;
 
 /* kbd_Install */
@@ -57,6 +62,12 @@ void keys_init(keys_t *keys);
  * Alt and lock keys are held but not queued. */
 void keys_press(keys_t *keys, uint8_t scan_code);
 void keys_release(keys_t *keys, uint8_t scan_code);
+
+/* For a key that may have been tapped between two updates: stays down until keys_update_done if no update saw it. */
+void keys_release_after_update(keys_t *keys, uint8_t scan_code);
+
+/* An update has seen the keys. */
+void keys_update_done(keys_t *keys);
 
 /* kbd_KeyPressed, SKATE 1f8b:00aa */
 bool keys_pending(const keys_t *keys);

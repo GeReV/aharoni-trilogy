@@ -33,6 +33,10 @@ void keys_press(keys_t *keys, uint8_t scan_code)
     if (scan_code == 0 || scan_code > LAST_SCAN_CODE) {
         return;
     }
+    if (!keys->down[scan_code]) {
+        keys->unseen[scan_code] = true;
+    }
+    keys->release_later[scan_code] = false;
     keys->down[scan_code] = true;
     if (!is_queued(scan_code)) {
         return;
@@ -56,6 +60,29 @@ void keys_release(keys_t *keys, uint8_t scan_code)
         return;
     }
     keys->down[scan_code] = false;
+    keys->unseen[scan_code] = false;
+    keys->release_later[scan_code] = false;
+}
+
+void keys_release_after_update(keys_t *keys, uint8_t scan_code)
+{
+    if (scan_code <= LAST_SCAN_CODE && keys->down[scan_code] && keys->unseen[scan_code]) {
+        keys->release_later[scan_code] = true;
+    } else {
+        keys_release(keys, scan_code);
+    }
+}
+
+void keys_update_done(keys_t *keys)
+{
+    for (int i = 1; i <= LAST_SCAN_CODE; i++) {
+        if (keys->release_later[i]) {
+            keys->down[i] = false;
+        }
+    }
+
+    memset(keys->unseen, 0, sizeof keys->unseen);
+    memset(keys->release_later, 0, sizeof keys->release_later);
 }
 
 /* kbd_KeyPressed, SKATE 1f8b:00aa */

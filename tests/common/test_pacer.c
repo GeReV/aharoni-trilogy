@@ -143,8 +143,22 @@ static void test_even_again_after_not_waiting(void)
     CHECK(uneven == 0);
 }
 
+static void test_fps_option(void)
+{
+    static const char *const wrong[] = {"", "9", "501", "60x", "x", "-30"};
+    unsigned fps = 1;
+
+    for (size_t i = 0; i < sizeof wrong / sizeof wrong[0]; i++) {
+        CHECK(!pacer_parse_fps(wrong[i], &fps) && fps == 1);
+    }
+
+    CHECK(pacer_parse_fps("10", &fps) && fps == 10);
+    CHECK(pacer_parse_fps("500", &fps) && fps == 500);
+}
+
 int main(void)
 {
+    test_fps_option();
     test_even_on_the_display();
     test_uneven_rates_are_right_on_average();
     test_timer();

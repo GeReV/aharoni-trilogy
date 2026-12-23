@@ -10,6 +10,7 @@
 #include "skate/game/intro.h"
 #include "skate/game/level.h"
 #include "skate/game/menu.h"
+#include "skate/game/motion.h"
 #include "skate/game/scores.h"
 
 static game_t game;
@@ -144,6 +145,9 @@ void game_run(const assets_t *assets, const game_options_t *options)
     g->key_repeat = options->key_repeat;
     g->quiet = options->quiet;
     g->random_seed = options->seed;
+    g->original = options->original;
+    g->smooth = options->smooth;
+    motion_set_frame_rate(g, options->fps != 0 ? options->fps : DEFAULT_FPS);
     g->detail = 2;
     keys_init(&g->keys);
     menu_init_text(g);

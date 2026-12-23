@@ -14,6 +14,7 @@
 #include <SDL3/SDL_main.h>
 #endif
 
+#include "common/pacer.h"
 #include "host/host.h"
 #include "skate/app/extract_command.h"
 #include "skate/app/find_assets.h"
@@ -32,12 +33,16 @@ typedef struct arguments {
     const char *data;
     bool extract, force;
     sound_mode_t sound;
+    bool original;
+    unsigned fps; /* 0: not given */
 } arguments_t;
 
 static void print_usage(FILE *out)
 {
-    fputs("usage: skate [--sound adlib|speaker] [--assets DIR]\n"
+    fputs("usage: skate [--original] [--fps N] [--sound adlib|speaker] [--assets DIR]\n"
           "       skate --extract [DATA] [--force] [--assets DIR]\n"
+          "  --original             start without improvements\n"
+          "  --fps N                pictures a second, 10 to 500 (30 if not given)\n"
           "  --sound adlib|speaker  the sound card the original would ask for (adlib if not given)\n"
           "  --assets DIR           the folder with the extracted art\n"
           "  --extract [DATA]       extract the art from the folder DATA, or from the DATA1.RSC found, and end\n"
@@ -46,6 +51,8 @@ static void print_usage(FILE *out)
           "Keys: the arrows or the number pad ride and climb, Ins or Z jumps, number-pad 5 or X grabs, Space fires,\n"
           "comma and full stop choose an item and Enter uses it, F1 pauses, F2 changes the detail,\n"
           "Ctrl+S turns the sound off and on, Ctrl+Esc gives up a life and Esc the game.\n"
+          "F9 switches between the original and the improved game, F8 smooth motion, and F6 between 30 and 60\n"
+          "pictures a second.\n"
           "The high scores are kept in the file hiscores in the current folder.\n",
           out);
 }
@@ -68,7 +75,13 @@ static bool parse_sound(const char *text, sound_mode_t *sound)
 static bool parse_arguments(int argc, char **argv, arguments_t *arguments)
 {
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--sound") == 0 && i + 1 < argc) {
+        if (strcmp(argv[i], "--original") == 0) {
+            arguments->original = true;
+        } else if (strcmp(argv[i], "--fps") == 0 && i + 1 < argc) {
+            if (!pacer_parse_fps(argv[++i], &arguments->fps)) {
+                return false;
+            }
+        } else if (strcmp(argv[i], "--sound") == 0 && i + 1 < argc) {
             if (!parse_sound(argv[++i], &arguments->sound)) {
                 return false;
             }
@@ -149,6 +162,9 @@ int main(int argc, char **argv)
     options.songs = &songs;
     options.sound = arguments.sound;
     options.key_repeat = true;
+    options.original = arguments.original;
+    options.smooth = true;
+    options.fps = arguments.fps;
     game_run(assets, &options);
     songs_free(&songs);
     assets_free(assets);

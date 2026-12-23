@@ -4,11 +4,14 @@
 
 #include "host/host.h"
 #include "skate/game/ahead.h"
+#include "skate/game/motion.h"
 
 enum {
     POLL_MS = 5,
     PRESENT_EVERY_MS = 20,
-    MAX_SOUND_MS = 1000
+    MAX_SOUND_MS = 1000,
+    MAX_LATE_MS = 100, /* a fade or a scene that is further behind does not catch up */
+    UPDATE_MS = 110    /* two ticks */
 };
 
 /* The PC's clock: CLOCK_HZ / 65536 ticks a second. */
@@ -26,11 +29,11 @@ static uint8_t tick_now(void)
     return (uint8_t)((uint64_t)host_time_ms() * CLOCK_HZ / CLOCKS_PER_TICK_MS);
 }
 
-static void present(const game_t *g)
+/* When the running tick began. */
+static uint32_t tick_start_ms(void)
 {
-    uint8_t rgb[256][3];
-    colors_to_rgb(&g->colors, rgb);
-    host_present(render_shown_pixels(&g->renderer), rgb);
+    uint32_t now = host_time_ms();
+    return now - (uint32_t)((uint64_t)now * CLOCK_HZ % CLOCKS_PER_TICK_MS / CLOCK_HZ);
 }
 
 /* The sound driver's ticks for the time since it last ran. */
@@ -58,52 +61,116 @@ static void run_sound(game_t *g)
     }
 }
 
-static void repeat_held_key(game_t *g)
+/* Returns true if it pressed a key. */
+static bool repeat_held_key(game_t *g)
 {
     uint32_t now = host_time_ms();
 
     if (g->repeat_key == 0 || (int32_t)(now - g->repeat_at_ms) < 0) {
-        return;
+        return false;
     }
+
     keys_press(&g->keys, g->repeat_key);
     g->repeat_at_ms += REPEAT_INTERVAL_MS;
+
     if ((int32_t)(now - g->repeat_at_ms) >= 0) {
         g->repeat_at_ms = now + REPEAT_INTERVAL_MS; /* far behind: no burst */
     }
+
+    return true;
 }
 
-static void take_events(game_t *g)
+static void switch_mode(game_t *g, uint8_t scan_code)
+{
+    const char *sign;
+
+    if (scan_code == SC_F9) {
+        g->original = !g->original;
+        sign = g->original ? "ORIGINAL" : "IMPROVED";
+    } else if (g->original) {
+        sign = "ORIGINAL"; /* where there is nothing to switch */
+    } else if (scan_code == SC_F6) {
+        bool faster = g->motion.pacer.fps != FASTER_FPS;
+        motion_set_frame_rate(g, faster ? FASTER_FPS : DEFAULT_FPS);
+        sign = faster ? "60 FPS" : "30 FPS";
+    } else {
+        g->smooth = !g->smooth;
+        sign = g->smooth ? "SMOOTH ON" : "SMOOTH OFF";
+    }
+
+    notice_set(&g->notice, sign, host_time_ms());
+    keys_update_done(&g->keys); /* no tap waits for an update any longer */
+}
+
+/* The keys that switch the improvements. They never reach the game. */
+static bool take_mode_key(game_t *g, const host_event_t *event)
+{
+    bool is_switch = event->scan_code == SC_F6 || event->scan_code == SC_F8 || event->scan_code == SC_F9;
+
+    if (event->type == HOST_EVENT_QUIT || !is_switch) {
+        return false;
+    }
+
+    if (event->type == HOST_EVENT_KEY_DOWN) {
+        switch_mode(g, event->scan_code);
+    }
+
+    return true;
+}
+
+/* Returns true if a key changed. */
+static bool take_events(game_t *g)
 {
     host_event_t event;
+    bool changed = false;
 
     while (host_poll_event(&event)) {
+        if (take_mode_key(g, &event)) {
+            continue;
+        }
+
+        changed = true;
+
         switch (event.type) {
         case HOST_EVENT_KEY_DOWN:
             keys_press(&g->keys, event.scan_code);
+
             if (g->key_repeat) {
                 g->repeat_key = event.scan_code;
                 g->repeat_at_ms = host_time_ms() + REPEAT_DELAY_MS;
             }
+
             break;
         case HOST_EVENT_KEY_UP:
-            keys_release(&g->keys, event.scan_code);
+            if (g->motion.active) {
+                keys_release_after_update(&g->keys, event.scan_code); /* it shows already: it has to happen */
+            } else {
+                keys_release(&g->keys, event.scan_code);
+            }
+
             if (g->repeat_key == event.scan_code) {
                 g->repeat_key = 0;
             }
+
             break;
         case HOST_EVENT_QUIT:
             game_quit(g);
             break;
         }
     }
-    repeat_held_key(g);
+
+    if (repeat_held_key(g)) {
+        changed = true;
+    }
+
+    return changed;
 }
 
 /* One round of a wait. */
 static void idle(game_t *g, uint32_t *presented_at_ms)
 {
     if (host_time_ms() - *presented_at_ms >= PRESENT_EVERY_MS) {
-        present(g);
+        motion_show_page(g);
         *presented_at_ms = host_time_ms();
     }
     host_sleep_ms(POLL_MS);
@@ -111,26 +178,45 @@ static void idle(game_t *g, uint32_t *presented_at_ms)
     run_sound(g);
 }
 
-/* Until the time, which is at most a little ahead. */
-static void wait_until(game_t *g, uint32_t until_ms)
+/* The same with smooth motion. */
+static void idle_sliding(game_t *g)
+{
+    motion_round(g);
+    run_sound(g);
+
+    if (take_events(g)) {
+        motion_keys_changed(g);
+    }
+}
+
+/* Waits for the next picture of a scene or a level; it is due once is_over says so. */
+static void wait_for_update(game_t *g, uint32_t from_ms, uint32_t until_ms, bool (*is_over)(const game_t *g))
 {
     uint32_t presented_at_ms = host_time_ms();
-    present(g);
+
     take_events(g);
     run_sound(g);
-    for (;;) {
-        int32_t left = (int32_t)(until_ms - host_time_ms());
-        if (left <= 0) {
-            return;
-        }
-        if (left < POLL_MS) {
-            host_sleep_ms((unsigned)left);
-            take_events(g);
-            run_sound(g);
-            continue;
-        }
-        idle(g, &presented_at_ms);
+
+    if (motion_is_smooth(g)) {
+        motion_update_done(g, from_ms, until_ms);
+        idle_sliding(g); /* at least once, even when the next update is already due */
+    } else {
+        motion_show_page(g);
     }
+
+    while (!is_over(g)) {
+        if (motion_is_smooth(g)) {
+            idle_sliding(g);
+        } else {
+            idle(g, &presented_at_ms);
+        }
+    }
+}
+
+/* The original compares single bytes, so an update that meets the counter's wrap-around comes a tick early. */
+static bool frame_is_over(const game_t *g)
+{
+    return abs((int)tick_now() - (int)g->last_tick) >= 2;
 }
 
 void wait_frame(game_t *g)
@@ -141,13 +227,10 @@ void wait_frame(game_t *g)
         g->hooks.before_update(g, PLACE_FRAME, g->hooks.context);
         return;
     }
-    uint32_t presented_at_ms = host_time_ms();
-    present(g);
-    take_events(g);
-    run_sound(g);
-    while (abs((int)tick_now() - (int)g->last_tick) < 2) {
-        idle(g, &presented_at_ms);
-    }
+
+    keys_update_done(&g->keys);
+    wait_for_update(g, g->update_ms, g->update_ms + UPDATE_MS, frame_is_over);
+    g->update_ms = tick_start_ms();
     g->last_tick = tick_now();
 }
 
@@ -158,6 +241,11 @@ void wait_show_page(game_t *g)
     wait_frame(g);
 }
 
+static bool pass_is_over(const game_t *g)
+{
+    return (int32_t)(host_time_ms() - g->pass_ms) >= 0;
+}
+
 void wait_show_pass(game_t *g)
 {
     ahead_leave(g);
@@ -166,7 +254,16 @@ void wait_show_pass(game_t *g)
         g->hooks.before_update(g, PLACE_PASS, g->hooks.context);
         return;
     }
-    wait_until(g, host_time_ms() + PASS_MS);
+
+    uint32_t from_ms = g->pass_ms;
+
+    if (host_time_ms() - from_ms > MAX_LATE_MS) {
+        from_ms = host_time_ms();
+    }
+
+    g->pass_ms = from_ms + PASS_MS;
+    keys_update_done(&g->keys);
+    wait_for_update(g, from_ms, g->pass_ms, pass_is_over);
 }
 
 void wait_frames_or_key(game_t *g, int frames)
@@ -189,11 +286,26 @@ uint8_t wait_key(game_t *g)
         return g->hooks.before_key_wait(g, g->hooks.context);
     }
     uint32_t presented_at_ms = host_time_ms();
-    present(g);
+    motion_show_page(g);
     while (!keys_pending(&g->keys)) {
         idle(g, &presented_at_ms);
     }
     return keys_take(&g->keys);
+}
+
+/* Without showing anything. */
+static void sleep_until(game_t *g, uint32_t until_ms)
+{
+    int32_t left;
+
+    take_events(g);
+    run_sound(g);
+
+    while ((left = (int32_t)(until_ms - host_time_ms())) > 0) {
+        host_sleep_ms(left < POLL_MS ? (unsigned)left : POLL_MS);
+        take_events(g);
+        run_sound(g);
+    }
 }
 
 void wait_palette_level(game_t *g, uint8_t level, uint8_t first, uint8_t last)
@@ -206,11 +318,18 @@ void wait_palette_level(game_t *g, uint8_t level, uint8_t first, uint8_t last)
         colors_set_level(&g->colors, level, first, last);
         return;
     }
-    uint32_t now = host_time_ms();
-    uint32_t step = (uint32_t)((uint64_t)now * FADE_STEPS_PER_SECOND / 1000) + 1;
-    wait_until(g, (uint32_t)(((uint64_t)step * 1000 + FADE_STEPS_PER_SECOND - 1) / FADE_STEPS_PER_SECOND));
+
+    /* A step presents once, however long the display makes that take, and follows from the one before, not from now. */
+    uint32_t now_step = (uint32_t)((uint64_t)host_time_ms() * FADE_STEPS_PER_SECOND / 1000);
+
+    if (now_step - g->fade_step > MAX_LATE_MS * FADE_STEPS_PER_SECOND / 1000) {
+        g->fade_step = now_step;
+    }
+
+    g->fade_step++;
+    sleep_until(g, (uint32_t)(((uint64_t)g->fade_step * 1000 + FADE_STEPS_PER_SECOND - 1) / FADE_STEPS_PER_SECOND));
     colors_set_level(&g->colors, level, first, last);
-    present(g);
+    motion_show_page(g);
 }
 
 void wait_fade_in(game_t *g, uint8_t first, uint8_t last)

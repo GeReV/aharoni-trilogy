@@ -1,6 +1,7 @@
-/* wait.h: everything that waits. While it waits it shows the shown page, takes the keyboard's events, presses a held
- * key again and runs the sound driver for the time that passed, a second's worth at most. With the trace runner's
- * hooks it does none of that: an update is a call of the hook, and a fade step two ticks of the sound. */
+/* wait.h: everything that waits. While it waits it shows the shown page, or smooth motion's pictures (motion.h), takes
+ * the keyboard's events, presses a held key again, switches the improvements with F6, F8 and F9, and runs the sound
+ * driver for the time that passed, a second's worth at most. With the trace runner's hooks it does none of that: an
+ * update is a call of the hook, and a fade step two ticks of the sound. */
 #ifndef SKATE_GAME_WAIT_H
 #define SKATE_GAME_WAIT_H
 

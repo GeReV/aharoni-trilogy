@@ -9,6 +9,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+enum {
+    DEFAULT_FPS = 30,
+    FASTER_FPS = 60, /* what F6 switches to */
+    MIN_FPS = 10,
+    MAX_FPS = 500
+};
+
 typedef struct pacer {
     unsigned fps;
     unsigned refresh; /* of the display, if host_present waits for it; else 0 */
@@ -28,5 +35,8 @@ bool pacer_is_due(pacer_t *p, uint32_t now);
 /* How long to sleep at the end of a round. Short, so that keys are read in time. With a display, until half a refresh
  * before the next one: late enough for new keys, early enough to be ready. */
 unsigned pacer_sleep_ms(const pacer_t *p, uint32_t now);
+
+/* For --fps. False if the text is not a whole number from MIN_FPS to MAX_FPS. */
+bool pacer_parse_fps(const char *text, unsigned *fps);
 
 #endif

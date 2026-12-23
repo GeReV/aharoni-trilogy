@@ -1,5 +1,7 @@
 #include "common/pacer.h"
 
+#include <stdlib.h>
+
 enum {
     POLL_MS = 4,
     HURRY_SECONDS = 10
@@ -70,4 +72,17 @@ unsigned pacer_sleep_ms(const pacer_t *p, uint32_t now)
         return 1;
     }
     return left < POLL_MS ? (unsigned)left : POLL_MS;
+}
+
+bool pacer_parse_fps(const char *text, unsigned *fps)
+{
+    char *end;
+    long value = strtol(text, &end, 10);
+
+    if (end == text || *end != '\0' || value < MIN_FPS || value > MAX_FPS) {
+        return false;
+    }
+
+    *fps = (unsigned)value;
+    return true;
 }

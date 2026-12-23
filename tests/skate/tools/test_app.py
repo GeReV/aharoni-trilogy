@@ -9,7 +9,7 @@ import pytest
 import built
 from conftest import QUIET
 
-USAGE = "usage: skate [--sound adlib|speaker] [--assets DIR]"
+USAGE = "usage: skate [--original] [--fps N] [--sound adlib|speaker] [--assets DIR]"
 
 
 def run(*args, cwd=None):
@@ -87,13 +87,19 @@ def test_runs_with_good_art(tmp_path, assets, sound):
     keeps_running(tmp_path, *sound, "--assets", assets)
 
 
+@pytest.mark.parametrize("options", [["--original"], ["--fps", "60"], ["--fps", "10"], ["--fps", "500"]])
+def test_runs_with_options(tmp_path, assets, options):
+    keeps_running(tmp_path, *options, "--assets", assets)
+
+
 def test_keeps_its_scores_in_the_current_folder(tmp_path, assets):
     keeps_running(tmp_path, "--assets", assets)
     assert [path.name for path in tmp_path.iterdir()] in ([], ["hiscores"])
 
 
 @pytest.mark.parametrize("args", [["--nonsense"], ["--sound", "piano"], ["--sound"], ["--assets"], ["--force"],
-                                  ["level1"]])
+                                  ["level1"], ["--fps"], ["--fps", "9"], ["--fps", "501"], ["--fps", "60x"],
+                                  ["--fps", ""], ["--fps", "-30"]])
 def test_wrong_arguments_show_the_usage(args, tmp_path):
     result = run(*args, cwd=tmp_path)
     assert (result.returncode, result.stdout) == (2, "")
@@ -104,7 +110,8 @@ def test_help():
     result = run("--help")
     assert (result.returncode, result.stderr) == (0, "")
     assert result.stdout.startswith(USAGE)
-    assert [word for word in ["--sound", "--assets", "--extract", "--force", "Ins", "Z", "X", "hiscores"]
+    assert [word for word in ["--sound", "--assets", "--extract", "--force", "--original", "--fps N", "F6", "F8", "F9",
+                             "Ins", "Z", "X", "hiscores"]
             if word not in result.stdout] == []
 
 
