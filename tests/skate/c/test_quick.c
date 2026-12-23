@@ -6,6 +6,7 @@
 
 #include "host/headless/host_headless.h"
 #include "host/host.h"
+#include "skate/game/hint.h"
 #include "skate/game/level.h"
 #include "skate/game/motion.h"
 #include "skate/game/player.h"
@@ -33,6 +34,7 @@ typedef struct seen {
     int first_x;
     uint32_t first_time;
     bool others_slide;
+    bool sinks, rises_again;
 } seen_t;
 
 static seen_t seen;
@@ -85,8 +87,10 @@ static void note_picture(void)
     int x = 0;
     int y = 0;
 
-    if (!g.in_level || !m->active) {
-        return;
+    if (!m->active) { /* the shown page: what the last update recorded */
+        static slide_t page;
+        slide_stay(&page, picture_finished(&g.pictures, 0));
+        s = &page;
     }
 
     for (int i = 0; i < s->to.count; i++) {
@@ -112,6 +116,8 @@ static void note_picture(void)
         seen.widest = max_of(seen.widest, abs(step));
         seen.widest_view = max_of(seen.widest_view, abs(view_step));
         seen.highest = max_of(seen.highest, abs(y - seen.y));
+        seen.sinks |= y > seen.y;
+        seen.rises_again |= y < seen.y && seen.sinks;
         note_line(now, x);
     }
 
@@ -225,18 +231,33 @@ static int step_down(int column)
     return column >= 126 && column < 146 ? SURFACE : SURFACE + 48;
 }
 
+/* 45 degrees up, and then nothing for a while. */
+static int ramp(int column)
+{
+    return column < 152 ? raised(column - 143) : SURFACE + 48;
+}
+
+static int drop; /* pixels */
+
+static int cliff(int column)
+{
+    return column < 146 ? SURFACE : SURFACE + drop;
+}
+
 typedef enum place {
     LEVEL_GROUND,
     HILL,
     GENTLE_HILL,
     EDGE,
+    RAMP,
+    CLIFF,
     WALL,
     PLACES
 } place_t;
 
 static void build(place_t place)
 {
-    static int (*const grounds[])(int) = {level_ground, hill, gentle_hill, step_down, level_ground};
+    static int (*const grounds[])(int) = {level_ground, hill, gentle_hill, step_down, ramp, cliff, level_ground};
 
     set_ground(grounds[place]);
 
@@ -333,6 +354,8 @@ static void ride_and_let_go(place_t place, int dir)
 
 static void test_never_pulled_back(void)
 {
+    drop = 96;
+
     for (int place = LEVEL_GROUND; place < PLACES; place++) {
         ride_and_let_go((place_t)place, 1);
         ride_and_let_go((place_t)place, -1);
@@ -555,6 +578,331 @@ static void test_turning(void)
     }
 }
 
+/* ---- in the air ---- */
+
+typedef struct flight {
+    bool flew, landed, killed, hung;
+    int from_x, to_x; /* the last column before it took off, and the one where it landed */
+    int top;
+    int turns;
+    uint8_t state;
+    uint32_t took_off, landed_at;
+} flight_t;
+
+static flight_t flown;
+
+static void note_flight(void)
+{
+    const player_t *p = &g.player;
+    bool in_air = p->state == PS_AIR_LEFT || p->state == PS_AIR_RIGHT;
+
+    note_picture();
+    flown.killed |= p->state == PS_KILLED;
+    flown.hung |= p->state == PS_HANG;
+    flown.turns += in_air && flown.flew && p->state != flown.state;
+    flown.state = p->state;
+
+    if (in_air && !flown.flew) {
+        flown.flew = true;
+        flown.top = p->y;
+        flown.took_off = host_time_ms();
+    }
+
+    if (!in_air && !flown.flew) {
+        flown.from_x = p->x;
+    }
+
+    if (in_air && p->y < flown.top) {
+        flown.top = p->y;
+    }
+
+    if (flown.flew && !in_air && !flown.landed) {
+        flown.landed = true;
+        flown.to_x = p->x;
+        flown.landed_at = host_time_ms();
+    }
+}
+
+static void watch_flight(bool original)
+{
+    memset(&flown, 0, sizeof flown);
+    flown.from_x = g.player.x;
+    look_again();
+    g.original = original;
+    headless_on_present(note_flight);
+}
+
+static void jump(int dir, bool riding, bool original, uint32_t delay)
+{
+    /* where the original's board leaves a column, the player's already is the next one */
+    int way = original ? 104 : 96;
+
+    start_facing(LEVEL_GROUND, dir);
+
+    if (riding) {
+        down(ahead_key(), 0);
+        play(6);
+    }
+
+    watch_flight(original);
+    uint32_t pressed = host_time_ms() + delay;
+    down(SC_Z, delay);
+    up(SC_Z, delay + (original ? 130 : 10));
+    play(16);
+    CHECK(flown.landed && FLOOR_Y - flown.top == 42 && g.player.y == FLOOR_Y);
+    CHECK((flown.to_x - flown.from_x) * dir == (riding ? way : 0));
+
+    if (!original) {
+        CHECK(flown.took_off - pressed <= (riding ? 80u : 25u));
+        CHECK(seen.back == 0 && seen.view_back == 0 && !seen.rises_again && seen.widest <= 2);
+    }
+}
+
+static void test_jumps_like_the_original(void)
+{
+    for (int i = 0; i < 8; i++) {
+        for (uint32_t delay = 0; delay < 110; delay += 10) {
+            jump(i % 2 == 0 ? 1 : -1, i % 4 >= 2, i >= 4, delay);
+        }
+    }
+}
+
+/* The board leaves a slope from where it is. */
+static void test_jumps_from_a_slope(void)
+{
+    for (int dir = -1; dir <= 1; dir += 2) {
+        for (uint32_t delay = 0; delay < 220; delay += 10) {
+            start_facing(HILL, dir);
+            down(ahead_key(), 0);
+            play(dir > 0 ? 12 : 9);
+            look_again();
+            down(SC_Z, delay);
+            up(SC_Z, delay + 20);
+            play(6);
+            CHECK(seen.widest <= 2 && seen.highest <= 5 && seen.back == 0);
+        }
+    }
+}
+
+static uint32_t fall_time(bool original)
+{
+    start_facing(CLIFF, 1);
+    watch_flight(original);
+    down(SC_RIGHT, 0);
+
+    for (int i = 0; i < 60 && !flown.killed; i++) {
+        play(1);
+    }
+
+    CHECK(flown.killed);
+    return flown.landed_at - flown.took_off;
+}
+
+/* An update moves the skater by 16 pixels at most. */
+static void test_long_fall(void)
+{
+    drop = 352;
+    int longer = (int)(fall_time(false) - fall_time(true));
+    CHECK(abs(longer) <= 110);
+}
+
+/* With both keys down the original turns at every update. */
+static void test_both_keys_in_the_air(void)
+{
+    start_facing(LEVEL_GROUND, 1);
+    watch_flight(false);
+    down(SC_Z, 0);
+    up(SC_Z, 20);
+    down(SC_RIGHT, 100);
+    down(SC_LEFT, 100);
+    play(10);
+    CHECK(flown.turns >= 6 && flown.turns <= 10);
+}
+
+/* Off a ramp or a cliff at every phase of the updates: as high, as far, and as deadly as in the original. */
+static void fly_off(place_t place, int updates)
+{
+    flight_t real;
+    int real_y;
+
+    start_facing(place, 1);
+    watch_flight(true);
+    down(SC_RIGHT, 0);
+    play(updates);
+    real = flown;
+    real_y = g.player.y;
+    CHECK(real.flew && (real.landed || real.killed));
+
+    for (uint32_t delay = 0; delay < 110; delay += 10) {
+        start_facing(place, 1);
+        watch_flight(false);
+        down(SC_RIGHT, delay);
+        play(updates);
+        CHECK(flown.top == real.top && flown.killed == real.killed);
+        CHECK(flown.killed || (flown.to_x == real.to_x && g.player.y == real_y));
+        CHECK(flown.killed || (seen.back == 0 && seen.view_back == 0 && seen.widest <= 2));
+    }
+}
+
+static void test_flights(void)
+{
+    static const int drops[] = {48, 80, 112, 144, 176, 192, 208, 240};
+    int kills = 0;
+
+    fly_off(RAMP, 45);
+
+    for (int i = 0; i < 8; i++) {
+        drop = drops[i];
+        fly_off(CLIFF, 34);
+        kills += flown.killed;
+    }
+
+    CHECK(kills > 0 && kills < 8);
+}
+
+static void put_hang(void)
+{
+    g.tile_attributes[2].half[0] = g.tile_attributes[2].half[1] = TER_HANG | 3;
+    g.map.cells[72 * MAP_HEIGHT + 2] = 2;
+}
+
+static bool grabs(int start, bool riding, bool original, uint32_t delay)
+{
+    start_facing(LEVEL_GROUND, 1);
+    put_hang();
+    g.player.x = (int16_t)(START_X + start);
+    play(1);
+    watch_flight(original);
+    down(SC_X, 0);
+
+    if (riding) {
+        down(SC_RIGHT, 0);
+    }
+
+    down(SC_Z, delay);
+    up(SC_Z, delay + 130);
+    play(14);
+    CHECK(!flown.hung || g.player.y == 43);
+    return flown.hung;
+}
+
+static void test_grabs_a_ledge(void)
+{
+    int grabbed = 0;
+
+    for (int start = -80; start <= 80; start += 8) {
+        for (int riding = 0; riding < 2; riding++) {
+            if (!grabs(start, riding != 0, true, 0)) {
+                continue;
+            }
+
+            grabbed++;
+            CHECK(grabs(start, riding != 0, false, 0));
+        }
+    }
+
+    CHECK(grabbed >= 4);
+}
+
+static void test_turns_in_the_air(void)
+{
+    for (int dir = -1; dir <= 1; dir += 2) {
+        for (uint32_t delay = 0; delay < 220; delay += 10) {
+            start_facing(LEVEL_GROUND, dir);
+            down(ahead_key(), 0);
+            down(SC_Z, 300);
+            up(SC_Z, 340);
+            play(5);
+            up(ahead_key(), delay);
+            down(back_key(), delay);
+            play(3);
+            CHECK(g.player.state == (dir > 0 ? PS_AIR_LEFT : PS_AIR_RIGHT) || g.player.y == FLOOR_Y);
+            CHECK(seen.widest <= 2 && !seen.rises_again);
+            play(12);
+            CHECK(g.player.y == FLOOR_Y);
+        }
+    }
+}
+
+static void test_switching_in_the_air(void)
+{
+    static const uint8_t keys[] = {SC_F8, SC_F9};
+
+    for (int i = 0; i < 2; i++) {
+        for (uint32_t delay = 0; delay < 600; delay += 25) {
+            start_facing(LEVEL_GROUND, 1);
+            down(SC_RIGHT, 0);
+            play(5);
+            down(SC_Z, 20);
+            up(SC_Z, 60);
+            down(keys[i], delay);
+            down(keys[i], delay + 350);
+            play(9);
+            up(SC_RIGHT, 0);
+            play(12);
+
+            if (keys[i] == SC_F8) {
+                CHECK(seen.widest <= 4 && seen.widest_view <= 4 && seen.highest <= 5);
+            } else { /* the shown page is up to two columns old, and the original's update adds one */
+                CHECK(seen.widest <= 24 && seen.widest_view <= 16 && seen.highest <= 24);
+            }
+
+            CHECK(g.player.y == FLOOR_Y && !g.keys.down[SC_Z] && !g.keys.down[SC_RIGHT]);
+        }
+    }
+}
+
+static bool kill(void)
+{
+    player_kill(&g);
+    after_update = NULL;
+    return true;
+}
+
+static bool show_hint(void)
+{
+    down(SC_ENTER, 900);
+    down(SC_ENTER, 1800);
+    down(SC_ENTER, 2700);
+    hint_show(&g, 1110, 110, 2);
+    after_update = NULL;
+    return true;
+}
+
+static void test_interrupted(void)
+{
+    static bool (*const events[])(void) = {NULL, kill, show_hint};
+
+    for (int i = 0; i < 6; i++) {
+        for (uint32_t delay = 0; delay < 110; delay += 10) {
+            start_facing(LEVEL_GROUND, 1);
+            down(SC_RIGHT, delay); /* the steps' phase */
+            play(10);
+
+            if (i >= 3) {
+                down(SC_Z, 0);
+                up(SC_Z, 40);
+                play(3);
+            }
+
+            look_again();
+            after_update = events[i % 3];
+
+            if (i % 3 == 0) {
+                down(SC_F1, 30);
+                down(SC_S, 700);
+            }
+
+            play(2);
+            CHECK(seen.widest <= 8 && seen.widest_view <= 10 && seen.highest <= 16);
+
+            if (i % 3 == 1) {
+                CHECK(g.player.state == PS_KILLED && seen.view_back == 0);
+            }
+        }
+    }
+}
+
 int main(void)
 {
     host_set_picture_size(SCREEN_W, SCREEN_H);
@@ -568,5 +916,14 @@ int main(void)
     test_carried();
     test_smooth_off();
     test_turning();
+    test_jumps_like_the_original();
+    test_jumps_from_a_slope();
+    test_long_fall();
+    test_both_keys_in_the_air();
+    test_flights();
+    test_grabs_a_ledge();
+    test_turns_in_the_air();
+    test_switching_in_the_air();
+    test_interrupted();
     return check_result();
 }

@@ -1,10 +1,12 @@
 #include "skate/game/quick.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "host/host.h"
 #include "skate/game/motion.h"
 #include "skate/game/player.h"
+#include "skate/game/terrain.h"
 
 enum {
     STEPS = 4,          /* in an update */
@@ -14,7 +16,9 @@ enum {
     VIEW_UNITS = 4,     /* the view moves by half pixels and more */
     COLUMN_UNITS = COLUMN_PIXELS * VIEW_UNITS,
     LEFT_BANK = 0x11,   /* the tilted poses facing left */
-    HEAD = 62           /* pixels from the feet */
+    HEAD = 62, /* pixels from the feet */
+    HANDS = 58,
+    MAX_FALL = 16 /* in an update: collision_fall_distance's limit for one call */
 };
 
 static const uint8_t move_keys[QUICK_KEYS] = {SC_LEFT, SC_RIGHT, SC_INS, SC_Z};
@@ -24,9 +28,14 @@ static bool is_riding(const player_t *p)
     return p->state == PS_RIDE_LEFT || p->state == PS_RIDE_RIGHT;
 }
 
+static bool is_in_the_air(const player_t *p)
+{
+    return p->state == PS_AIR_LEFT || p->state == PS_AIR_RIGHT;
+}
+
 static int direction(const player_t *p)
 {
-    return p->state == PS_RIDE_RIGHT ? 1 : -1;
+    return p->state == PS_RIDE_RIGHT || p->state == PS_AIR_RIGHT ? 1 : -1;
 }
 
 bool quick_is_on(const game_t *g)
@@ -36,7 +45,7 @@ bool quick_is_on(const game_t *g)
 
 bool quick_is_running(const game_t *g)
 {
-    return quick_is_on(g) && is_riding(&g->player);
+    return quick_is_on(g) && (is_riding(&g->player) || is_in_the_air(&g->player));
 }
 
 /* ---- the view ---- */
@@ -179,20 +188,24 @@ static void start_afresh(game_t *g)
     quick_t *q = &g->quick;
 
     q->moving = true;
-    q->cell = 0;
+    q->cell = q->fall_step = q->turn_wait = 0;
+    q->jumped_late = false;
     q->behind = 0;
     take_view(g);
     note_place(g);
     note_view(q);
 }
 
-/* What the original does in one update of riding: the whole next column at once. The board then needs four steps. */
-static void begin_cell(game_t *g)
+/* What the original does in one update of riding: the whole next column at once. The board then needs four steps.
+ * Returns true if a jump has to wait for the next step: a board that sets off rolls for a step first, and so lands on
+ * the original's column. */
+static bool begin_cell(game_t *g)
 {
     player_t *p = &g->player;
     quick_t *q = &g->quick;
     int dir = direction(p);
     int x = p->x;
+    bool jump_waits = false;
 
     q->from_y = p->y;
     q->from_y2 = p->y2;
@@ -204,8 +217,119 @@ static void begin_cell(game_t *g)
     q->behind = (int8_t)(x - p->x);
     q->cell = STEPS;
 
-    if (on_ground) {
+    if (on_ground && q->behind != 0 && player_jump_held(g)) {
+        jump_waits = true;
+    } else if (on_ground) {
         player_ride_keys(g, dir);
+        q->cell = is_in_the_air(p) ? 0 : STEPS;
+        q->jumped_late = false;
+    }
+
+    player_grab(g);
+    return jump_waits;
+}
+
+/* A jump from the middle of a cell, at the height that the board has there. */
+static void jump_off(game_t *g)
+{
+    player_t *p = &g->player;
+    quick_t *q = &g->quick;
+
+    p->y = (int16_t)on_the_way(q, q->from_y, p->y);
+    p->y2 = (int16_t)on_the_way(q, q->from_y2, p->y2);
+    q->cell = 0;
+    q->jumped_late = q->behind != 0;
+    player_ride_keys(g, direction(p));
+}
+
+/* Of the way that the speed makes in an update, what this step adds. Rounded up, so that a fall starts at once. */
+static int way_in_step(int speed, int step)
+{
+    int size = abs(speed);
+    int way = (size * (step + 1) + STEPS - 1) / STEPS - (size * step + STEPS - 1) / STEPS;
+
+    return speed < 0 ? -way : way;
+}
+
+/* A quarter of what apply_gravity does. */
+static void fall(game_t *g, int dir)
+{
+    player_t *p = &g->player;
+    quick_t *q = &g->quick;
+
+    if (q->fall_step == 0) {
+        p->y_prev_frame = p->y_at_frame;
+        p->y_at_frame = p->y;
+        p->vy = (int16_t)(p->vy + 2);
+    }
+
+    g->landed = false;
+
+    int front = way_in_step(p->vy + 2 < MAX_FALL ? p->vy + 2 : MAX_FALL, q->fall_step);
+    int back = way_in_step(p->vy < MAX_FALL ? p->vy : MAX_FALL, q->fall_step);
+
+    if (front > 0) {
+        front = collision_fall_distance(g, TER_GROUND, front, COLUMN_PIXELS * 2 * dir + p->x, p->y2);
+    }
+
+    if (back > 0 && player_grab_held(g)) {
+        back = collision_fall_distance(g, TER_HANG, back, p->facing + p->x, p->y - HANDS);
+    }
+
+    if (back > 0) {
+        back = collision_fall_distance(g, TER_GROUND, back, p->x, p->y);
+    }
+
+    p->y2 = (int16_t)(p->y2 + front);
+    p->y = (int16_t)(p->y + back);
+    player_set_tilt_pose(g, dir > 0 ? 0 : LEFT_BANK);
+    q->fall_step = (uint8_t)((q->fall_step + 1) % STEPS);
+}
+
+/* The picture turns where it is, and then goes back the 6 pixels that it does in the original. */
+static void turn_in_air(game_t *g, int dir)
+{
+    quick_t *q = &g->quick;
+    int board = g->player.x + q->behind;
+
+    player_turn_in_air(g, dir);
+    q->behind = (int8_t)(board + AIR_TURN_ORIGIN * dir - g->player.x);
+    q->from.x += AIR_TURN_ORIGIN * dir; /* seen from the new origin */
+    q->turn_wait = STEPS;
+    q->jumped_late = false;
+}
+
+/* A step in the air. Columns count at once, as when riding; the speed changes once in four steps. After a jump from the
+ * middle of a cell the columns still change together with the speed, as the original's do, so that the flight goes past
+ * the same places: the board does not catch up before the key is let go. */
+static void fly(game_t *g)
+{
+    const player_t *p = &g->player;
+    quick_t *q = &g->quick;
+    int dir = direction(p);
+
+    player_steer_in_air(g, dir);
+
+    if (p->vx == 0) {
+        q->jumped_late = false;
+    }
+
+    if ((q->jumped_late ? q->fall_step == 0 : q->behind == 0) && player_can_fly_on(g, dir)) {
+        g->player.x = (int16_t)(p->x + COLUMN_PIXELS * dir);
+        q->behind = (int8_t)(q->behind - COLUMN_PIXELS * dir);
+    }
+
+    fall(g, dir);
+
+    if (q->turn_wait > 0) {
+        q->turn_wait--;
+    }
+
+    if (g->landed) {
+        q->fall_step = 0;
+        player_land(g, dir);
+    } else if (q->turn_wait == 0 && g->keys.down[dir > 0 ? SC_LEFT : SC_RIGHT]) {
+        turn_in_air(g, dir);
     }
 
     player_grab(g);
@@ -221,12 +345,46 @@ static void press_tapped(game_t *g, bool was_down[QUICK_KEYS])
     }
 }
 
-static void release_tapped(game_t *g, const bool was_down[QUICK_KEYS])
+/* What the rules have seen is no tap any longer, but for a jump that has to wait. */
+static void release_tapped(game_t *g, const bool was_down[QUICK_KEYS], bool jump_waits)
 {
     for (int i = 0; i < QUICK_KEYS; i++) {
-        g->keys.down[move_keys[i]] = was_down[i];
-        g->quick.tapped[i] = false;
+        bool *key = &g->keys.down[move_keys[i]];
+        bool is_jump = move_keys[i] == SC_INS || move_keys[i] == SC_Z;
+
+        g->quick.tapped[i] = jump_waits && is_jump && *key;
+        *key = was_down[i];
     }
+}
+
+/* The rules' part of a step. */
+static void move(game_t *g)
+{
+    const player_t *p = &g->player;
+    quick_t *q = &g->quick;
+    bool was_down[QUICK_KEYS];
+    bool jump_waits = false;
+    bool rolling = is_riding(p) && (q->cell != 0 || q->behind != 0);
+
+    press_tapped(g, was_down);
+
+    if (rolling && q->cell > 0 && !p->back_in_air && player_jump_held(g)) {
+        jump_off(g);
+    } else if (rolling || q->cell > 0) { /* on the way to the next column, perhaps already off the edge */
+        for (int i = 0; i < QUICK_KEYS; i++) {
+            g->keys.down[move_keys[i]] = was_down[i];
+        }
+
+        return;
+    } else if (is_riding(p)) {
+        jump_waits = begin_cell(g);
+    }
+
+    if (is_in_the_air(p) && q->cell == 0) {
+        fly(g);
+    }
+
+    release_tapped(g, was_down, jump_waits);
 }
 
 static void take_step(game_t *g, uint32_t time)
@@ -240,13 +398,8 @@ static void take_step(game_t *g, uint32_t time)
         take_view(g);
     }
 
-    if (q->cell == 0 && q->behind == 0) {
-        bool was_down[QUICK_KEYS];
-
-        press_tapped(g, was_down);
-        begin_cell(g);
-        release_tapped(g, was_down);
-    }
+    q->from = q->to;
+    move(g);
 
     if (q->cell > 0) {
         q->cell--;
@@ -256,7 +409,6 @@ static void take_step(game_t *g, uint32_t time)
         q->behind = (int8_t)(q->behind + (q->behind > 0 ? -STEP_PIXELS : STEP_PIXELS));
     }
 
-    q->from = q->to;
     note_place(g);
     follow(g);
     note_view(q);

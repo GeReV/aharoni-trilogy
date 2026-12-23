@@ -133,14 +133,17 @@ typedef struct quick {
     bool tapped[QUICK_KEYS];
     uint8_t step;               /* the next one due, of the four that an update has */
     uint8_t cell;               /* riding: steps until the board is where the player is */
-    int8_t behind;              /* pixels from the player's column to the board */
-    int8_t view_way_x;          /* which way the view last moved: -1, 1; 0 not at all */
+    uint8_t fall_step;          /* in the air: of the four that change the speed once */
+    bool jumped_late; /* in the air: the board jumped short of its column, and is so far behind all the way */
+    uint8_t turn_wait; /* steps until the skater may turn round in the air again */
+    int8_t behind; /* pixels from the player's column to the board */
+    int8_t view_way_x; /* which way the view last moved: -1, 1; 0 not at all */
     int8_t view_way_y;
-    int16_t from_y, from_y2;    /* the wheels when the cell began */
-    int16_t last_x, last_y;     /* the player after the last step */
-    int32_t view_x, view_y;     /* in quarter pixels */
+    int16_t from_y, from_y2; /* the wheels when the cell began */
+    int16_t last_x, last_y; /* the player after the last step */
+    int32_t view_x, view_y; /* in quarter pixels */
     uint32_t clock_ms, step_ms; /* when step 0 was due; when the last step was */
-    quick_place_t from, to;     /* the last step's */
+    quick_place_t from, to; /* the last step's */
 } quick_t;
 
 struct game {
@@ -151,14 +154,14 @@ struct game {
     bool quiet;
     uint8_t repeat_key; /* 0: none */
     uint32_t repeat_at_ms;
-    uint8_t last_tick;      /* eng_LastTick: the low byte of the clock's count at the last update */
-    uint32_t sound_at_ms;   /* the sound has run until then */
-    uint32_t sound_owed;    /* thousandths of a tick */
+    uint8_t last_tick; /* eng_LastTick: the low byte of the clock's count at the last update */
+    uint32_t sound_at_ms; /* the sound has run until then */
+    uint32_t sound_owed; /* thousandths of a tick */
     sound_t sound;
     const tile_set_t *tile_set; /* of the map */
-    uint8_t font;               /* fnt_Cur */
+    uint8_t font; /* fnt_Cur */
     uint8_t menu_text[MENU_LINES + 1][MENU_TEXT_SIZE]; /* lines 1 to 6, Pascal strings: the menu changes them */
-    scene_object_t scene[SCENE_OBJECTS + 1];           /* 1 to 21 */
+    scene_object_t scene[SCENE_OBJECTS + 1]; /* 1 to 21 */
     int16_t rocket_count;
     uint8_t intro_key_hit;
     sprite_table_t sprites;
@@ -172,11 +175,11 @@ struct game {
     notice_t notice;
     motion_t motion;
     quick_t quick;
-    uint32_t update_ms;  /* when the tick of the last update began */
-    uint32_t pass_ms;    /* when the last pass was due to end */
-    uint32_t fade_step;  /* the last fade step's number, counted from the program's start */
+    uint32_t update_ms; /* when the tick of the last update began */
+    uint32_t pass_ms; /* when the last pass was due to end */
+    uint32_t fade_step; /* the last fade step's number, counted from the program's start */
     bool in_level; /* level_play waits for its next update: that can be worked out ahead */
-    bool ahead;    /* this is the copy that looks ahead: see ahead.h */
+    bool ahead; /* this is the copy that looks ahead: see ahead.h */
     uint32_t next_serial;
     int16_t origin_x, origin_y; /* the player's, as picture_item_t has it: turning in the air and hanging move it */
     unsigned outside_lookups; /* terrain_surface_at was asked about a place outside the map's memory */
