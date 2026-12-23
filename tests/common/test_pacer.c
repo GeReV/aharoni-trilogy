@@ -1,4 +1,4 @@
-#include "superkof/game/pacer.h"
+#include "common/pacer.h"
 #include "tests/common/check.h"
 
 static pacer_t pacer;

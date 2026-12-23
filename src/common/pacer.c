@@ -1,4 +1,4 @@
-#include "superkof/game/pacer.h"
+#include "common/pacer.h"
 
 enum {
     POLL_MS = 4,

@@ -6,8 +6,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "common/notice.h"
+#include "common/pacer.h"
 #include "superkof/game/keys.h"
-#include "superkof/game/pacer.h"
 #include "superkof/game/scores.h"
 #include "superkof/game/types.h"
 #include "superkof/render/render.h"
@@ -119,12 +120,6 @@ typedef struct quick {
     uint8_t path_next;                          /* the oldest of them */
     follower_place_t follower_from, follower_to;
 } quick_t;
-
-/* The sign over the picture; see notice.h. */
-typedef struct notice {
-    char text[24]; /* empty: none yet */
-    uint32_t start_ms;
-} notice_t;
 
 /* Who is who from one update to the next. Objects and shots get numbers from ID_FIRST_FREE on. */
 typedef enum scene_id {

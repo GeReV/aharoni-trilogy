@@ -3,8 +3,8 @@
  * Where host_present waits for the display, something is presented at every refresh, and a new picture is drawn at the
  * first refresh after it is due. If the frame rate divides the display's, each picture is timed from the one
  * before: at 30 on a 60 Hz display every picture stays up for exactly two refreshes, however the clocks drift. */
-#ifndef SUPERKOF_GAME_PACER_H
-#define SUPERKOF_GAME_PACER_H
+#ifndef COMMON_PACER_H
+#define COMMON_PACER_H
 
 #include <stdbool.h>
 #include <stdint.h>

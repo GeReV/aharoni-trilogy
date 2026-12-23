@@ -4,11 +4,7 @@
 
 #include "superkof/game/game.h"
 
-enum {
-    NOTICE_MS = 1500
-};
-
-/* Shows a text for NOTICE_MS instead of an older one. It may have the letters in notice.c, some digits and spaces. */
+/* Shows a text for NOTICE_MS instead of an older one. See common/notice.h. */
 void notice_show(game_t *g, const char *text);
 
 /* Draws the sign into a picture of SCREEN_W x SCREEN_H colour numbers, if its time is not over. */
