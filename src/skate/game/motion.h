@@ -11,6 +11,9 @@
 /* Is smooth motion switched on, and not overruled by the original mode? */
 bool motion_is_smooth(const game_t *g);
 
+/* Does anything move between two updates? In a level faster movement does, also without smooth motion. */
+bool motion_is_drawing(const game_t *g);
+
 /* How many pictures a second smooth motion draws from now on. */
 void motion_set_frame_rate(game_t *g, unsigned fps);
 
@@ -20,7 +23,7 @@ void motion_wait_begins(game_t *g, uint32_t until_ms);
 /* The last update is drawn and its page is shown. The wait for the next one began at from_ms. */
 void motion_update_done(game_t *g, uint32_t from_ms);
 
-/* A key went up or down during the wait, or was repeated. */
+/* A key went up or down during the wait, or was repeated, or the skater took a step. */
 void motion_keys_changed(game_t *g);
 
 /* One round of waiting: shows the picture of this moment if one is due, or the last one again where that keeps the

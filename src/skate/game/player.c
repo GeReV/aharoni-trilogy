@@ -3,6 +3,7 @@
 #include "common/random.h"
 #include "skate/game/actor.h"
 #include "skate/game/hud.h"
+#include "skate/game/quick.h"
 #include "skate/game/terrain.h"
 #include "skate/game/weapon.h"
 
@@ -536,13 +537,22 @@ void player_update(game_t *g)
         count_down_weapon(g);
         return;
     }
-    p->y_prev_frame = p->y_at_frame;
-    p->y_at_frame = p->y;
+
+    bool in_steps = quick_is_running(g); /* then quick.h has moved the skater already */
+
+    if (!in_steps) {
+        p->y_prev_frame = p->y_at_frame;
+        p->y_at_frame = p->y;
+    }
     if (p->vx != 0 && p->state != PS_KILLED && p->state != PS_HANG && g->detail > 0) {
         spawn_dust_puff(g, p->x + 2, p->y - 4);
         if (g->detail == 2) {
             spawn_dust_puff(g, p->x + 2, p->y - 4);
         }
+    }
+    if (in_steps) {
+        count_down_weapon(g);
+        return;
     }
     switch (p->state) {
     case PS_KILLED:

@@ -4,6 +4,7 @@
 
 #include "host/host.h"
 #include "skate/game/ahead.h"
+#include "skate/game/quick.h"
 
 enum {
     MIN_SLIDE_MS = 50, /* a late key must not make anything jump; the slide then runs on past the update */
@@ -17,6 +18,11 @@ static renderer_t canvas;
 bool motion_is_smooth(const game_t *g)
 {
     return g->smooth && !g->original;
+}
+
+bool motion_is_drawing(const game_t *g)
+{
+    return motion_is_smooth(g) || (g->in_level && quick_is_on(g));
 }
 
 void motion_set_frame_rate(game_t *g, unsigned fps)
@@ -59,9 +65,24 @@ static int progress_at(const motion_t *m, uint32_t time)
     return passed < length ? (int)(passed * SLIDE_END / length) : SLIDE_END;
 }
 
+/* Without smooth motion everything stands where the last update drew it. */
+static void stand_still(game_t *g, uint32_t time)
+{
+    motion_t *m = &g->motion;
+
+    m->active = picture_count(&g->pictures) != 0;
+
+    if (m->active) {
+        slide_stay(&m->slide, picture_finished(&g->pictures, 0));
+        m->start_ms = m->end_ms = time;
+        m->composed = false;
+    }
+}
+
 /* Turns everything towards where it will be next, from where it is on the screen at this time. */
 static void aim(game_t *g, uint32_t time)
 {
+    static picture_t goal; /* with the skater where the steps have them, if they move them */
     motion_t *m = &g->motion;
 
     if (picture_count(&g->pictures) == 0) {
@@ -90,12 +111,16 @@ static void aim(game_t *g, uint32_t time)
         m->composed = false;
     }
 
-    if (slide_goes_to(&m->slide, next)) {
-        m->slide.to = *next; /* the same places, perhaps other sprites: slide on undisturbed */
+    goal = *next;
+    quick_place_in_slide(g, &m->slide, time);
+    quick_place_in(g, &goal, time);
+
+    if (slide_goes_to(&m->slide, &goal)) {
+        m->slide.to = goal; /* the same places, perhaps other sprites: slide on undisturbed */
         return;
     }
 
-    slide_turn(&m->slide, progress_at(m, time), current, next);
+    slide_turn(&m->slide, progress_at(m, time), current, &goal);
     m->start_ms = time;
     m->end_ms = time + MIN_SLIDE_MS;
 
@@ -122,12 +147,16 @@ void motion_update_done(game_t *g, uint32_t from_ms)
         time = from_ms; /* slides join where the wait should have begun, so a late picture does not shift them */
     }
 
-    aim(g, time);
+    if (motion_is_smooth(g)) {
+        aim(g, time);
+    } else {
+        stand_still(g, time);
+    }
 }
 
 void motion_keys_changed(game_t *g)
 {
-    if (g->motion.active) {
+    if (g->motion.active && motion_is_smooth(g)) {
         aim(g, host_time_ms());
     }
 }
@@ -137,8 +166,12 @@ static const uint8_t *picture_now(game_t *g)
     motion_t *m = &g->motion;
     const uint8_t *page = render_shown_pixels(&g->renderer);
 
-    if (!m->active) {
-        aim(g, host_time_ms()); /* smooth motion was just switched on */
+    if (!m->active) { /* it was just switched on */
+        if (motion_is_smooth(g)) {
+            aim(g, host_time_ms());
+        } else {
+            stand_still(g, host_time_ms());
+        }
     }
 
     if (!m->active) {
@@ -147,6 +180,7 @@ static const uint8_t *picture_now(game_t *g)
 
     const size_t panel = (size_t)SCREEN_W * PLAYFIELD_H;
 
+    quick_place_in_slide(g, &m->slide, host_time_ms());
     slide_draw(&m->slide, &canvas, progress_at(m, host_time_ms()));
     memcpy(canvas.pages[0] + panel, page + panel, sizeof canvas.pages[0] - panel);
     m->composed = true;

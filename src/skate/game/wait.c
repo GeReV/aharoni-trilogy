@@ -5,6 +5,7 @@
 #include "host/host.h"
 #include "skate/game/ahead.h"
 #include "skate/game/motion.h"
+#include "skate/game/quick.h"
 
 enum {
     POLL_MS = 5,
@@ -83,7 +84,7 @@ static bool repeat_held_key(game_t *g)
 static void switch_mode(game_t *g, uint8_t scan_code)
 {
     const char *sign;
-    bool was_smooth = motion_is_smooth(g);
+    bool was_drawing = motion_is_drawing(g);
 
     if (scan_code == SC_F9) {
         g->original = !g->original;
@@ -101,8 +102,13 @@ static void switch_mode(game_t *g, uint8_t scan_code)
 
     notice_set(&g->notice, sign, host_time_ms());
 
-    if (was_smooth && !motion_is_smooth(g)) {
+    if (was_drawing && !motion_is_drawing(g)) {
         keys_update_done(&g->keys); /* no tap waits for an update any longer */
+        quick_hand_over(g);
+    }
+
+    if (scan_code == SC_F8) {
+        motion_keys_changed(g); /* switched on during a wait: things set off now */
     }
 }
 
@@ -137,6 +143,7 @@ static bool take_events(game_t *g)
 
         switch (event.type) {
         case HOST_EVENT_KEY_DOWN:
+            quick_key_down(g, event.scan_code);
             keys_press(&g->keys, event.scan_code);
 
             if (g->key_repeat) {
@@ -146,7 +153,7 @@ static bool take_events(game_t *g)
 
             break;
         case HOST_EVENT_KEY_UP:
-            if (g->motion.active) {
+            if (g->motion.active && !quick_key_up(g, event.scan_code)) {
                 keys_release_after_update(&g->keys, event.scan_code); /* it shows already: it has to happen */
             } else {
                 keys_release(&g->keys, event.scan_code);
@@ -182,13 +189,15 @@ static void idle(game_t *g, uint32_t *presented_at_ms)
     run_sound(g);
 }
 
-/* The same with smooth motion. */
+/* The same while things move between two updates. */
 static void idle_sliding(game_t *g)
 {
     motion_round(g);
     run_sound(g);
 
-    if (take_events(g)) {
+    bool changed = take_events(g);
+
+    if (quick_take_steps(g) || changed) {
         motion_keys_changed(g);
     }
 }
@@ -202,7 +211,7 @@ static void wait_for_update(game_t *g, uint32_t from_ms, uint32_t until_ms, bool
     take_events(g);
     run_sound(g);
 
-    if (motion_is_smooth(g)) {
+    if (motion_is_drawing(g)) {
         motion_update_done(g, from_ms);
         idle_sliding(g); /* at least once, even when the next update is already due */
     } else {
@@ -210,7 +219,7 @@ static void wait_for_update(game_t *g, uint32_t from_ms, uint32_t until_ms, bool
     }
 
     while (!is_over(g)) {
-        if (motion_is_smooth(g)) {
+        if (motion_is_drawing(g)) {
             idle_sliding(g);
         } else {
             idle(g, &presented_at_ms);

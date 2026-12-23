@@ -42,4 +42,5 @@ add_test(NAME skate_test_scores COMMAND skate_test_scores ${CMAKE_CURRENT_BINARY
 games_add_executable(skate_trace_main skate_game tests/skate/c/trace_main.c src/host/headless/host_headless.c)
 games_add_test(skate_test_ahead skate_game tests/skate/c/test_ahead.c src/host/headless/host_headless.c)
 games_add_test(skate_test_motion skate_game tests/skate/c/test_motion.c src/host/headless/host_headless.c)
+games_add_test(skate_test_quick skate_game tests/skate/c/test_quick.c src/host/headless/host_headless.c)
 games_add_test(skate_test_wait skate_game tests/skate/c/test_wait.c src/host/headless/host_headless.c)

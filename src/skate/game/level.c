@@ -12,6 +12,7 @@
 #include "skate/game/level_data.h"
 #include "skate/game/menu.h"
 #include "skate/game/player.h"
+#include "skate/game/quick.h"
 #include "skate/game/scene.h"
 #include "skate/game/spawn.h"
 #include "skate/game/text.h"
@@ -185,7 +186,12 @@ static void read_key(game_t *g)
 void level_begin_update(game_t *g)
 {
     g->frame_count++;
-    follow_player(g);
+
+    if (!quick_is_running(g)) {
+        quick_hand_over(g);
+        follow_player(g);
+    }
+
     render_animate_tiles(&g->map, g->tile_set, g->scr_x / 2, g->scr_y / 16, g->frame_count);
     (void)scene_record(g);
     scene_finish(g);
@@ -229,17 +235,20 @@ void level_play(game_t *g)
     g->scr_y = 0;
     g->puff_count = 0;
     g->event = SND_NONE;
+    g->quick.moving = false;
     picture_reset(&g->pictures);
     follow_player(g);
     scene_render_and_show(g);
     wait_fade_in(g, FADE_FIRST, FADE_LAST);
     keys_flush(&g->keys);
+    g->quick.playing = g->hooks.before_update == NULL; /* traces are of the original's rules */
     do {
         level_begin_update(g);
         g->in_level = true;
         wait_show_page(g);
         g->in_level = false;
     } while (!level_finish_update(g));
+    g->quick.playing = false;
 }
 
 static void set_up_game(game_t *g)

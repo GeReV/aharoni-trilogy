@@ -116,6 +116,33 @@ typedef struct motion {
     bool composed; /* a picture of this slide was drawn */
 } motion_t;
 
+/* The skater and the view at a step. */
+typedef struct quick_place {
+    int32_t x, y;
+    int32_t view_x, view_y; /* in quarter pixels */
+} quick_place_t;
+
+enum {
+    QUICK_KEYS = 4
+};
+
+/* Faster movement: see quick.h. */
+typedef struct quick {
+    bool playing; /* level_play is running, and not for a trace */
+    bool moving;  /* the last step moved the skater */
+    bool tapped[QUICK_KEYS];
+    uint8_t step;               /* the next one due, of the four that an update has */
+    uint8_t cell;               /* riding: steps until the board is where the player is */
+    int8_t behind;              /* pixels from the player's column to the board */
+    int8_t view_way_x;          /* which way the view last moved: -1, 1; 0 not at all */
+    int8_t view_way_y;
+    int16_t from_y, from_y2;    /* the wheels when the cell began */
+    int16_t last_x, last_y;     /* the player after the last step */
+    int32_t view_x, view_y;     /* in quarter pixels */
+    uint32_t clock_ms, step_ms; /* when step 0 was due; when the last step was */
+    quick_place_t from, to;     /* the last step's */
+} quick_t;
+
 struct game {
     const assets_t *assets;
     game_hooks_t hooks;
@@ -144,6 +171,7 @@ struct game {
     bool smooth;
     notice_t notice;
     motion_t motion;
+    quick_t quick;
     uint32_t update_ms;  /* when the tick of the last update began */
     uint32_t pass_ms;    /* when the last pass was due to end */
     uint32_t fade_step;  /* the last fade step's number, counted from the program's start */
