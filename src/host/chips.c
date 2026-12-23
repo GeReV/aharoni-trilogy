@@ -8,7 +8,7 @@
 enum {
     OPL2_CLOCK = 3579545, /* Hz */
     OPL2_TYPE = 2,        /* the emulator's number for the YM3812 */
-    OPL2_VOLUME = 128,    /* of 128 */
+    OPL2_VOLUME = 3,      /* the emulator leaves room for more than any of the songs uses */
     MAX_PENDING = 4096,
     GATE_BITS = 3,
     MAX_SAMPLE = 32767
@@ -95,7 +95,7 @@ static int next_opl2_sample(chips_t *c)
         apply_oldest(c);
     }
 
-    return OPL_calc(c->opl2) * OPL2_VOLUME / 128;
+    return OPL_calc(c->opl2) * OPL2_VOLUME;
 }
 
 /* ---- the speaker ---- */
