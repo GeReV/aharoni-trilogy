@@ -151,8 +151,8 @@ static void test_speaker(void)
     CHECK(periods >= 995 && periods <= 1005);
     CHECK(high > RATE * 48 / 100 && high < RATE * 52 / 100);
 
-    for (uint16_t gate = 0; gate < BOTH_BITS; gate++) {
-        chips_write(chips, HOST_CHIP_SPEAKER_GATE, 0, gate);
+    for (int gate = 0; gate < BOTH_BITS; gate++) {
+        chips_write(chips, HOST_CHIP_SPEAKER_GATE, 0, (uint16_t)gate);
         chips_render(chips, NULL, samples, 1000);
         CHECK(loudest(0, 1000) == 0);
     }

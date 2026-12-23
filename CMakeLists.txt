@@ -51,6 +51,9 @@ if(MSVC)
   target_compile_definitions(games_emu8950 PRIVATE _CRT_SECURE_NO_WARNINGS)
 else()
   target_link_libraries(games_emu8950 PUBLIC m)
+  if(GAMES_SANITIZE)
+    target_compile_options(games_emu8950 PRIVATE -fno-sanitize=shift) # it shifts negative numbers to the left
+  endif()
 endif()
 
 file(GLOB common_sources CONFIGURE_DEPENDS src/common/*.c)
