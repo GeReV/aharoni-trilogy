@@ -134,12 +134,14 @@ typedef struct quick {
     uint8_t step;               /* the next one due, of the four that an update has */
     uint8_t cell;               /* riding: steps until the board is where the player is */
     uint8_t fall_step;          /* in the air: of the four that change the speed once */
-    bool jumped_late; /* in the air: the board jumped short of its column, and is so far behind all the way */
+    bool steering;    /* in the air: a riding key is down, and columns change at column_step */
+    uint8_t column_step;
     uint8_t turn_wait; /* steps until the skater may turn round in the air again */
     int8_t behind; /* pixels from the player's column to the board */
     int8_t view_way_x; /* which way the view last moved: -1, 1; 0 not at all */
     int8_t view_way_y;
-    int16_t from_y, from_y2; /* the wheels when the cell began */
+    int16_t below, below2; /* how far the wheels were below the player's when the cell began */
+    uint8_t rise;          /* steps until that is made up for */
     int16_t last_x, last_y; /* the player after the last step */
     int32_t view_x, view_y; /* in quarter pixels */
     uint32_t clock_ms, step_ms; /* when step 0 was due; when the last step was */

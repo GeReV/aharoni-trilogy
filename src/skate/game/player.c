@@ -31,7 +31,7 @@ bool player_jump_held(const game_t *g)
 }
 
 /* Number-pad 5, or X. */
-bool player_grab_held(const game_t *g)
+static bool grab_held(const game_t *g)
 {
     return g->keys.down[SC_PAD5] || g->keys.down[SC_X];
 }
@@ -149,7 +149,7 @@ void player_hurt(game_t *g, int hit)
 }
 
 /* game_SetTiltPose, SKATE 1000:0774 */
-void player_set_tilt_pose(game_t *g, int pose_bank)
+static void set_tilt_pose(game_t *g, int pose_bank)
 {
     player_t *p = ply(g);
 
@@ -163,7 +163,7 @@ void player_set_tilt_pose(game_t *g, int pose_bank)
 }
 
 /* ply_ApplyGravity, SKATE 1000:11d9 */
-static void apply_gravity(game_t *g, int pose_bank, int step_x)
+void player_fall(game_t *g, int dir)
 {
     player_t *p = ply(g);
     int t;
@@ -173,9 +173,9 @@ static void apply_gravity(game_t *g, int pose_bank, int step_x)
     if (p->vy <= -2) {
         p->y2 = (int16_t)(p->y2 + p->vy + 2);
     } else {
-        p->y2 = (int16_t)(collision_fall_distance(g, TER_GROUND, p->vy + 2, step_x + p->x, p->y2) + p->y2);
+        p->y2 = (int16_t)(collision_fall_distance(g, TER_GROUND, p->vy + 2, 16 * dir + p->x, p->y2) + p->y2);
     }
-    if (player_grab_held(g) && p->vy > 0) {
+    if (grab_held(g) && p->vy > 0) {
         t = collision_fall_distance(g, TER_HANG, p->vy, p->facing + p->x, p->y - 58); /* and nothing comes of it */
     } else {
         t = p->vy;
@@ -185,7 +185,7 @@ static void apply_gravity(game_t *g, int pose_bank, int step_x)
     } else {
         p->y = (int16_t)(collision_fall_distance(g, TER_GROUND, t, p->x, p->y) + p->y);
     }
-    player_set_tilt_pose(g, pose_bank);
+    set_tilt_pose(g, dir > 0 ? 0 : 0x11);
 }
 
 /* ply_DownOnHangSurface, SKATE 1000:1599 */
@@ -202,8 +202,7 @@ void player_grab(game_t *g)
     bool riding =
         p->state == PS_AIR_RIGHT || p->state == PS_AIR_LEFT || p->state == PS_RIDE_RIGHT || p->state == PS_RIDE_LEFT;
 
-    if (player_grab_held(g) && riding && p->vy >= 0 &&
-        (terrain_surface_at(g, p->facing + p->x, p->y - 58) & TER_HANG) != 0) {
+    if (grab_held(g) && riding && p->vy >= 0 && (terrain_surface_at(g, p->facing + p->x, p->y - 58) & TER_HANG) != 0) {
         p->state = PS_HANG;
         p->pose = (int16_t)((p->facing < 0) * 2 + 0x27);
         p->y = (int16_t)(p->y - 58);
@@ -295,7 +294,7 @@ static void air(game_t *g, int dir)
     if (player_can_fly_on(g, dir)) {
         p->x = (int16_t)(p->x + 8 * dir);
     }
-    apply_gravity(g, dir > 0 ? 0 : 0x11, 16 * dir);
+    player_fall(g, dir);
     if (g->landed) {
         player_land(g, dir);
     } else if (g->keys.down[dir > 0 ? SC_LEFT : SC_RIGHT]) {
@@ -309,7 +308,7 @@ static void jump(game_t *g, int dir)
 
     p->state = dir > 0 ? PS_AIR_RIGHT : PS_AIR_LEFT;
     p->y2 = (int16_t)(p->y2 - 12);
-    player_set_tilt_pose(g, dir > 0 ? 0 : 0x11);
+    set_tilt_pose(g, dir > 0 ? 0 : 0x11);
     p->vy = -14;
 }
 
@@ -345,7 +344,7 @@ bool player_roll(game_t *g, int dir)
     if (p->front_in_air) {
         p->y2 = (int16_t)(p->y2 + p->y - p->y_at_frame);
     }
-    player_set_tilt_pose(g, bank);
+    set_tilt_pose(g, bank);
 
     if (p->front_in_air && p->back_in_air) {
         p->vx = (int16_t)(8 * dir);
@@ -491,7 +490,7 @@ static void hang(game_t *g)
     if (g->keys.down[SC_UP] && p->pose == 0x2B && (terrain_surface_at(g, p->x, p->y) & TER_GROUND) != 0) {
         p->state = PS_CLIMB_UP;
         p->pose = 0x2D;
-    } else if (player_grab_held(g)) {
+    } else if (grab_held(g)) {
         if (p->pose == 0x27 || p->pose == 0x29) {
             p->pose++;
         } else {

@@ -1,9 +1,10 @@
 /* quick.h: faster movement, a part of the improved mode. The skater rides, jumps and falls in steps of 2 pixels, 36 a
  * second, on a clock that starts with the key, while the updates move everything else.
  *
- * player_t always holds a state of the original's: a whole column of 8 pixels, the one the board is on its way to. So
- * everything that looks at the skater sees what it sees in the original. quick_t has how far short of that column the
- * board still is, which only the pictures show. Turning, hanging, climbing and dying belong to the updates. */
+ * player_t always holds a state of the original's, the one that the board is on its way to: the next column of 8 pixels,
+ * and in the air the height after a whole update's fall. So the skater goes past the very same places as in the
+ * original, and everything that looks at them sees what it sees there. quick_t has how far short of that place the board
+ * still is, which only the pictures show. Turning, hanging, climbing and dying belong to the updates. */
 #ifndef SKATE_GAME_QUICK_H
 #define SKATE_GAME_QUICK_H
 
