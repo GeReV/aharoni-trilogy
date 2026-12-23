@@ -3,6 +3,7 @@
 #include <stdlib.h>
 
 #include "host/host.h"
+#include "skate/game/ahead.h"
 
 enum {
     POLL_MS = 5,
@@ -134,6 +135,8 @@ static void wait_until(game_t *g, uint32_t until_ms)
 
 void wait_frame(game_t *g)
 {
+    ahead_leave(g);
+
     if (traced(g)) {
         g->hooks.before_update(g, PLACE_FRAME, g->hooks.context);
         return;
@@ -150,12 +153,14 @@ void wait_frame(game_t *g)
 
 void wait_show_page(game_t *g)
 {
+    ahead_leave(g);
     render_show_page(&g->renderer, g->page);
     wait_frame(g);
 }
 
 void wait_show_pass(game_t *g)
 {
+    ahead_leave(g);
     render_show_page(&g->renderer, g->page);
     if (traced(g)) {
         g->hooks.before_update(g, PLACE_PASS, g->hooks.context);
@@ -179,6 +184,7 @@ uint8_t wait_key(game_t *g)
     if (keys_pending(&g->keys)) {
         return keys_take(&g->keys);
     }
+    ahead_leave(g);
     if (traced(g)) {
         return g->hooks.before_key_wait(g, g->hooks.context);
     }
@@ -192,6 +198,8 @@ uint8_t wait_key(game_t *g)
 
 void wait_palette_level(game_t *g, uint8_t level, uint8_t first, uint8_t last)
 {
+    ahead_leave(g);
+
     if (traced(g)) {
         sound_tick(&g->sound);
         sound_tick(&g->sound);

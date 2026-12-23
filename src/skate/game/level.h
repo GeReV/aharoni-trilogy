@@ -17,6 +17,11 @@ void level_load_graphics(game_t *g, uint8_t level);
 /* A fresh entry starts the level's song. lvl_Init, SKATE 1000:75fa */
 void level_init(game_t *g, uint8_t from_level, uint8_t level, bool fresh);
 
+/* One update of a level: level_begin_update draws it, then comes the wait, and level_finish_update does what the original
+ * does after that. True: the level is over. */
+void level_begin_update(game_t *g);
+bool level_finish_update(game_t *g);
+
 /* Until g->result says how it ended. game_PlayLevel, SKATE 1000:7372 */
 void level_play(game_t *g);
 

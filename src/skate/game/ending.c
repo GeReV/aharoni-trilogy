@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "common/random.h"
+#include "skate/game/ahead.h"
 #include "skate/game/menu.h"
 #include "skate/game/scene.h"
 #include "skate/game/scores.h"
@@ -249,6 +250,7 @@ void ending_record_score(game_t *g)
     }
     ending_enter_name(g, hi->names[g->hs_pos]);
     hi->scores[g->hs_pos] = g->score;
+    ahead_leave(g);
     (void)scores_save(hi, g->scores_path);
     menu_show_hiscores(g);
 }

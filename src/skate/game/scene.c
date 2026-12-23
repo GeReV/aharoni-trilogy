@@ -196,7 +196,10 @@ picture_t *scene_record(game_t *g)
 void scene_finish(game_t *g)
 {
     picture_end(&g->pictures);
-    picture_draw(picture_finished(&g->pictures, 0), &g->renderer);
+
+    if (!g->ahead) {
+        picture_draw(picture_finished(&g->pictures, 0), &g->renderer);
+    }
 }
 
 void scene_render_and_show(game_t *g)

@@ -225,3 +225,18 @@ def test_level_entry_matches(level, tmp_path, original_assets):
     script = tmp_path / f"level{level}.txt"
     script.write_text(f"level {level}\nquiet\n2 P\n2 E\n")
     compare_with_original(script, tmp_path, original_assets)
+
+
+@pytest.mark.skipif(not (ROOT / "build" / "assets" / "skate" / "manifest.jsn").exists(), reason="no extracted art")
+@pytest.mark.parametrize("script", sorted(p.name for p in TRACES.glob("*.txt")))
+def test_looking_ahead_changes_nothing(script, tmp_path):
+    compiled = tmp_path / "script.txt"
+    compiled.write_text(tf.compile_script((TRACES / script).read_text()))
+    for name, options in (("plain", []), ("ahead", ["--ahead"])):
+        (tmp_path / name).mkdir()
+        result = subprocess.run([built.program("skate_trace_main"), *options, compiled,
+                                 ROOT / "build" / "assets" / "skate", tmp_path / name],
+                                capture_output=True, text=True, timeout=300)
+        assert result.returncode == 0, result.stderr
+    for name in ("STATE.BIN", "PIX.BIN", "CHIP.BIN", "HISCORES"):
+        assert (tmp_path / "plain" / name).read_bytes() == (tmp_path / "ahead" / name).read_bytes(), name

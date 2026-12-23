@@ -49,7 +49,7 @@ static void start(void)
     memset(sprite_pixels, INK, sizeof sprite_pixels);
 
     for (int row = 0; row < SPRITE_H; row++) {
-        sprite_pixels[row * SPRITE_W] = LEFT_INK;
+        sprite_pixels[(size_t)row * SPRITE_W] = LEFT_INK;
     }
 
     memset(&sprite, 0, sizeof sprite);
@@ -296,11 +296,16 @@ static void test_mirrored_does_not_hop(void)
 
             for (int column = 0; column < SCREEN_W; column++) {
                 bool in = column >= x && column < x + SPRITE_W;
-                uint8_t want = !in ? COLOR_BACKDROP : column == x + SPRITE_W - 1 ? LEFT_INK : INK;
+                uint8_t want = COLOR_BACKDROP;
+
+                if (in) {
+                    want = column == x + SPRITE_W - 1 ? LEFT_INK : INK;
+                }
+
                 CHECK(r.pages[0][60 * SCREEN_W + column] == want);
             }
 
-            CHECK(r.pages[0][(60 + SPRITE_H) * SCREEN_W] == COLOR_BACKDROP);
+            CHECK(r.pages[0][(size_t)(60 + SPRITE_H) * SCREEN_W] == COLOR_BACKDROP);
         }
     }
 }
@@ -347,7 +352,7 @@ static void test_full_and_cut(void)
     CHECK(picture_count(&recorder) == 1);
     picture_draw(picture_finished(&recorder, 0), &r);
     CHECK(r.pages[0][0] == 0 && r.pages[0][SCREEN_W * PLAYFIELD_H - 1] == 0);
-    CHECK(r.pages[0][SCREEN_W * PLAYFIELD_H] == COLOR_CLEARED);
+    CHECK(r.pages[0][(size_t)SCREEN_W * PLAYFIELD_H] == COLOR_CLEARED);
     picture_reset(&recorder);
     CHECK(picture_count(&recorder) == 0);
 }

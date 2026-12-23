@@ -1,16 +1,20 @@
 /* skate_trace_main: play a compiled key script on the C game and write what tools/skate/pascal_trace writes.
  *
- *   skate_trace_main SCRIPT ASSETS OUT_DIR [SCORE_FILE]
+ *   skate_trace_main [--ahead] SCRIPT ASSETS OUT_DIR [SCORE_FILE]
  *
  * SCRIPT is a script as tools/skate/trace_format.py's compile_script makes it. Writes OUT_DIR/STATE.BIN, PIX.BIN and
  * CHIP.BIN in the form trace_format.py describes, and the game keeps its scores in OUT_DIR/HISCORES, which starts as
  * a copy of SCORE_FILE (none: an empty table).
- * Exit: 0 the script's end or the menu's "end" was reached, 1 error, 2 usage, 4 the game waited for ever. */
+ * With --ahead it also works out each update of a level ahead, and checks that it then draws just that. The files stay
+ * the same.
+ * Exit: 0 the script's end or the menu's "end" was reached, 1 error, 2 usage, 4 the game waited for ever,
+ * 5 a look ahead was wrong, or there were too few. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "host/headless/host_headless.h"
+#include "skate/game/ahead.h"
 #include "skate/game/hud.h"
 #include "skate/game/menu.h"
 #include "skate/game/songs.h"
@@ -45,6 +49,9 @@ typedef struct runner {
     bool has_next;
     uint8_t answers[WAIT_QUEUE_SIZE]; /* to key waits */
     unsigned answer_read, answer_write;
+    bool look_ahead;
+    const picture_t *promised; /* what the next update of the level should draw */
+    unsigned looks, level_updates;
 } runner_t;
 
 static runner_t runner;
@@ -263,6 +270,12 @@ static void close_all(void)
     if (fclose(runner.state) != 0 || fclose(runner.pixels) != 0 || fclose(runner.chips) != 0) {
         fail("cannot finish the trace's files");
     }
+
+    if (runner.look_ahead && runner.level_updates > 200 && runner.looks * 100 < runner.level_updates * 90) {
+        fprintf(stderr, "skate_trace_main: only %u of %u updates were looked ahead to\n", runner.looks,
+                runner.level_updates);
+        exit(5);
+    }
 }
 
 /* The next word of the script; false at its end. */
@@ -406,10 +419,44 @@ static void run_command(game_t *g, const command_t *c)
     }
 }
 
+/* Did the update draw what was promised? */
+static void check_promise(const game_t *g)
+{
+    static renderer_t canvas;
+
+    if (runner.promised == NULL) {
+        return;
+    }
+
+    if (g->in_level) {
+        picture_draw(runner.promised, &canvas);
+    }
+
+    if (!g->in_level ||
+        memcmp(canvas.pages[0], render_shown_pixels(&g->renderer), (size_t)SCREEN_W * PLAYFIELD_H) != 0) {
+        fprintf(stderr, "skate_trace_main: the look ahead to update %u was wrong\n", runner.update);
+        exit(5);
+    }
+
+    runner.promised = NULL;
+}
+
+static void look_ahead(const game_t *g)
+{
+    if (!g->in_level) {
+        return;
+    }
+
+    runner.promised = ahead_picture(g);
+    runner.level_updates++;
+    runner.looks += runner.promised != NULL;
+}
+
 /* trace_Step */
 static void before_update(game_t *g, game_place_t place, void *context)
 {
     (void)context;
+    check_promise(g);
     write_record(g, place);
     runner.update++;
     key_commands(g);
@@ -421,6 +468,10 @@ static void before_update(game_t *g, game_place_t place, void *context)
         fetch();
         run_command(g, &c);
         key_commands(g);
+    }
+
+    if (runner.look_ahead) {
+        look_ahead(g);
     }
 }
 
@@ -513,7 +564,8 @@ static void copy_scores(const char *from, const char *folder)
     }
 }
 
-static const char usage[] = "usage: skate_trace_main SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n"
+static const char usage[] = "usage: skate_trace_main [--ahead] SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n"
+                            "  --ahead    also work out each update ahead, and check that it comes so\n"
                             "  SCRIPT     a key script compiled by tools/skate/trace_format.py\n"
                             "  ASSETS     the assets folder\n"
                             "  OUT_DIR    where STATE.BIN, PIX.BIN, CHIP.BIN and HISCORES go\n"
@@ -524,6 +576,11 @@ int main(int argc, char **argv)
     if (argc == 2 && (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0)) {
         fputs(usage, stdout);
         return 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "--ahead") == 0) {
+        runner.look_ahead = true;
+        argc--;
+        argv++;
     }
     if (argc < 4 || argc > 5) {
         fputs(usage, stderr);

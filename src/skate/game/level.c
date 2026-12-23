@@ -182,6 +182,45 @@ static void read_key(game_t *g)
     }
 }
 
+void level_begin_update(game_t *g)
+{
+    g->frame_count++;
+    follow_player(g);
+    render_animate_tiles(&g->map, g->tile_set, g->scr_x / 2, g->scr_y / 16, g->frame_count);
+    (void)scene_record(g);
+    scene_finish(g);
+}
+
+bool level_finish_update(game_t *g)
+{
+    if (g->event != SND_NONE) {
+        sound_play_effect(&g->sound, &g->random_seed, (sound_effect_t)g->event);
+        g->event = SND_NONE;
+    }
+    if (check_exits(g)) {
+        return true;
+    }
+    player_update(g);
+    if (g->scr_y + 240 < g->player.y) {
+        g->result = RES_LIFE_LOST;
+        return true;
+    }
+    actors_update(g);
+    if (random_below(&g->random_seed, 30) == 0) {
+        spawn_random_enemy(g);
+    }
+    if (g->player.state != PS_KILLED) {
+        contacts_check(g);
+    }
+    if (g->keys.down[SC_SPACE]) {
+        weapon_choose_aim(g);
+    }
+    if (keys_pending(&g->keys)) { /* game_KeyPollAlways is always false */
+        read_key(g);
+    }
+    return g->result != RES_NONE;
+}
+
 void level_play(game_t *g)
 {
     g->freeze = false;
@@ -196,36 +235,11 @@ void level_play(game_t *g)
     wait_fade_in(g, FADE_FIRST, FADE_LAST);
     keys_flush(&g->keys);
     do {
-        g->frame_count++;
-        follow_player(g);
-        render_animate_tiles(&g->map, g->tile_set, g->scr_x / 2, g->scr_y / 16, g->frame_count);
-        scene_render_and_show(g);
-        if (g->event != SND_NONE) {
-            sound_play_effect(&g->sound, &g->random_seed, (sound_effect_t)g->event);
-            g->event = SND_NONE;
-        }
-        if (check_exits(g)) {
-            return;
-        }
-        player_update(g);
-        if (g->scr_y + 240 < g->player.y) {
-            g->result = RES_LIFE_LOST;
-            return;
-        }
-        actors_update(g);
-        if (random_below(&g->random_seed, 30) == 0) {
-            spawn_random_enemy(g);
-        }
-        if (g->player.state != PS_KILLED) {
-            contacts_check(g);
-        }
-        if (g->keys.down[SC_SPACE]) {
-            weapon_choose_aim(g);
-        }
-        if (keys_pending(&g->keys)) { /* game_KeyPollAlways is always false */
-            read_key(g);
-        }
-    } while (g->result == RES_NONE);
+        level_begin_update(g);
+        g->in_level = true;
+        wait_show_page(g);
+        g->in_level = false;
+    } while (!level_finish_update(g));
 }
 
 static void set_up_game(game_t *g)

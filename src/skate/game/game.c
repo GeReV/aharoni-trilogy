@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "host/host.h"
+#include "skate/game/ahead.h"
 #include "skate/game/ending.h"
 #include "skate/game/intro.h"
 #include "skate/game/level.h"
@@ -52,7 +53,7 @@ bool game_check_assets(const assets_t *assets, char *error, size_t error_size)
 
 void game_quit(game_t *g)
 {
-    (void)g;
+    ahead_leave(g);
     host_shutdown();
     exit(0);
 }

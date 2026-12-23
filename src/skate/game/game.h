@@ -125,6 +125,8 @@ struct game {
     keys_t keys;
     uint32_t random_seed;
     picture_recorder_t pictures;
+    bool in_level; /* level_play waits for its next update: that can be worked out ahead */
+    bool ahead;    /* this is the copy that looks ahead: see ahead.h */
     uint32_t next_serial;
     int16_t origin_x, origin_y; /* the player's, as picture_item_t has it: turning in the air and hanging move it */
     unsigned outside_lookups; /* terrain_surface_at was asked about a place outside the map's memory */
