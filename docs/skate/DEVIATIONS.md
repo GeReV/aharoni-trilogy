@@ -18,6 +18,18 @@ in this list or a mistake in the C.
 | Only Ins jumps and number-pad 5 grabs. | In a level Z also jumps and X also grabs, in both modes: many keyboards have neither. Everywhere else they are letters, for the name entry. | `jump_held`, `grab_held` in `src/skate/game/player.c` |
 | `SONG.MBK` is read from the disk at each bank's offset when a bank is loaded, and `SPEAKER.MUS` at whatever size it has. | Both are read whole at the start and must have the original's sizes (172,102 and 376 bytes): the offsets are the original's. Any other size stops the program, naming the file. | `songs_load` |
 | The maps' sizes and tiles come from the resource file. | A map must have the original's size and at least its number of tiles, or the game does not start: the rules put things at fixed places. | `game_check_assets` |
+| F6, F8 and F9 are keys like any other, so they end the intro or a pause. | They switch the modes and never reach the game, in either mode. A sign says so for a moment. | `take_mode_key`, `src/skate/game/wait.c` |
+
+## Only in the improved game
+
+`--original` and F9 bring the original back. F8 switches smooth motion alone. The rules, the random numbers and the pace
+are the original's in both modes: `skate_trace_main --ahead` checks that looking ahead changes nothing.
+
+| original | improved | where |
+|---|---|---|
+| Everything moves about 9 times a second, in steps. | Smooth motion: between two updates everything slides towards where the next one will put it. That is worked out on a copy of the game, with the keys as they are, and again when a key changes. This is only the picture. The scenes no key can change (the intro, the hints, the flights and the fireworks) slide too, one step behind. | `src/skate/game/motion.c`, `src/skate/game/ahead.c`, `src/skate/render/picture.c` |
+| A key pressed and released between two updates is not held when the update looks. | The update still sees it once, because its effect was already on the screen. | `keys_release_after_update`, `src/skate/game/keys.c` |
+| A sprite that faces left is drawn 4 pixels further right when it is whole than when the playfield's edge cuts it. | The pictures between two updates always draw it 4 pixels further right, or it would hop at the edge. | `render_sprite_mirrored`, `src/skate/render/render.c` |
 
 Not differences, though they look like it: the free-move state (0Bh), in which the number pad moves the player 16
 pixels a step, is dead code in the original, since nothing sets it; it is kept, and here too nothing sets it.

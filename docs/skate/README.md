@@ -2,7 +2,7 @@
 
 A reimplementation in C of **The Skateboard Kid**, a 1992 MS-DOS game by Udi and Yuval Aharoni. It follows a
 byte-exact Pascal reconstruction of the game, and plays as the original does: the same rules, the same random
-numbers, the same pace.
+numbers, the same pace. An improved mode, which the game starts in, also moves everything smoothly; F9 switches it off.
 
 **Not released yet.** The whole game can be played, from the intro to the end and the high scores, but **without
 sound** so far: the music and the effects run, unheard. It runs on Linux, Windows and macOS; under DOS it says that it
@@ -19,6 +19,8 @@ can edit it ([the art](ART.md) says how). Only the original files are accepted.
 
 ```sh
 build/skate                        # Visual Studio: build\Release\skate.exe
+build/skate --original             # start without improvements
+build/skate --fps 144              # pictures a second of smooth motion, 10 to 500; 30 unless given
 build/skate --sound speaker        # the sound card the original asks for at every start: adlib (if not given) or speaker
 build/skate --assets DIR           # by default assets/ here, beside the program, or up to two folders above it
 build/skate --extract [DATA]       # extract the art from the folder DATA again, then end; --force replaces an
@@ -43,9 +45,16 @@ In this project the art is in `build/assets/skate` (`make skate-assets`), so sta
 | Ctrl+S | sound on and off |
 | Ctrl+Esc | give up a life; in training, start again |
 | Esc | end the game; in training, back to the menu |
+| F9 | switch between the original and the improved game |
+| F6 | improved game: 30 or 60 pictures a second |
+| F8 | improved game: smooth motion on and off |
 
 The arrows are those of the number pad or the others, as you like. Z and X were not in the original: many keyboards
 have no Ins and no number pad. They do this only in a level; in the name entry they are letters.
+
+The original moves everything about 9 times a second, in steps of up to 29 pixels. The improved mode keeps those rules
+and that pace, and draws the pictures in between: everything slides towards where the next step will put it, so a key
+shows at once. How the two modes differ is listed in [DEVIATIONS.md](DEVIATIONS.md).
 
 In the menu, Up or Left and Down or Right move, Enter or Space chooses and Esc goes to "end". Any key ends the intro
 and the end. After a high score the letter keys type your name in Hebrew, as on an Israeli keyboard; Backspace,
