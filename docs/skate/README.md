@@ -2,7 +2,8 @@
 
 A reimplementation in C of **The Skateboard Kid**, a 1992 MS-DOS game by Udi and Yuval Aharoni. It follows a
 byte-exact Pascal reconstruction of the game, and plays as the original does: the same rules, the same random
-numbers, the same pace. An improved mode, which the game starts in, also moves everything smoothly; F9 switches it off.
+numbers, the same pace. An improved mode, which the game starts in, moves everything smoothly and the
+skater without delay; F9 switches it off.
 
 **Not released yet.** The whole game can be played, from the intro to the end and the high scores, but **without
 sound** so far: the music and the effects run, unheard. It runs on Linux, Windows and macOS; under DOS it says that it
@@ -52,9 +53,10 @@ In this project the art is in `build/assets/skate` (`make skate-assets`), so sta
 The arrows are those of the number pad or the others, as you like. Z and X were not in the original: many keyboards
 have no Ins and no number pad. They do this only in a level; in the name entry they are letters.
 
-The original moves everything about 9 times a second, in steps of up to 29 pixels. The improved mode keeps those rules
-and that pace, and draws the pictures in between: everything slides towards where the next step will put it, so a key
-shows at once. How the two modes differ is listed in [DEVIATIONS.md](DEVIATIONS.md).
+The original moves everything about 9 times a second, in steps of up to 29 pixels. The improved mode keeps that pace, and
+draws the pictures in between: everything slides towards where the next step will put it. The skater rides in steps of 2
+pixels instead of 8, just as fast as before, and starts with the key: a jump takes off up to a tenth of a second sooner,
+and goes just as high and as far. How the two modes differ is listed in [DEVIATIONS.md](DEVIATIONS.md).
 
 In the menu, Up or Left and Down or Right move, Enter or Space chooses and Esc goes to "end". Any key ends the intro
 and the end. After a high score the letter keys type your name in Hebrew, as on an Israeli keyboard; Backspace,

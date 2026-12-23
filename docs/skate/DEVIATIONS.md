@@ -22,12 +22,17 @@ in this list or a mistake in the C.
 
 ## Only in the improved game
 
-`--original` and F9 bring the original back. F8 switches smooth motion alone. The rules, the random numbers and the pace
-are the original's in both modes: `skate_trace_main --ahead` checks that looking ahead changes nothing.
+`--original` and F9 bring the original back. F8 switches smooth motion alone. Everything but the skater keeps the
+original's rules and pace. The skater moves on a clock of their own, so a close call can end differently than in the
+original, but the ways through the levels are the same: `skate_reach_tool` tries to ride, jump and grab from everywhere
+in the levels in both modes, and compares where that ends.
 
 | original | improved | where |
 |---|---|---|
 | Everything moves about 9 times a second, in steps. | Smooth motion: between two updates everything slides towards where the next one will put it. That is worked out on a copy of the game, with the keys as they are, and again when a key changes. This is only the picture. The scenes no key can change (the intro, the hints, the flights and the fireworks) slide too, one step behind. | `src/skate/game/motion.c`, `src/skate/game/ahead.c`, `src/skate/render/picture.c` |
+| The skater rides, jumps and falls at the updates, 8 pixels at a time. A key waits for the next one, up to 110 ms. | They move in steps of 2 pixels, 36 a second. From a rest the first step comes with the key; a jump comes with the next step, and a riding board that is just setting off rolls for one step first, so that it lands where the original's does. Each column, and each update's fall, is still worked out whole by the original's rules, and the board then takes four steps for it. So enemies, items and ledges see the skater at the place they are on their way to, 8 pixels ahead of the picture, and up to 14 in a jump. | `src/skate/game/quick.c` |
+| In the air the skater goes to the side at the updates. | A riding key that goes down in the air counts at once. | `column_is_due`, `src/skate/game/quick.c` |
+| The view follows by 8 pixels to the side and 2 up or down an update. | It follows by 2 and a half a step while the skater rides or flies. | `follow`, `src/skate/game/quick.c` |
 | A key pressed and released between two updates is not held when the update looks. | The update still sees it once, because its effect was already on the screen. | `keys_release_after_update`, `src/skate/game/keys.c` |
 | A sprite that faces left is drawn 4 pixels further right when it is whole than when the playfield's edge cuts it. | The pictures between two updates always draw it 4 pixels further right, or it would hop at the edge. | `render_sprite_mirrored`, `src/skate/render/render.c` |
 
