@@ -18,7 +18,9 @@ const host_program_t host_program = {"skate_reach_tool", "skate_reach_tool"};
 
 enum {
     MAX_UPDATES = 26, /* of a try */
-    ONE_UPDATE = 16,  /* pixels; a try's end is seen that much earlier or later */
+    LATE_UPDATES = 2, /* the original gets so many more, as it answers a key later */
+    REST_UPDATES = 8, /* the board comes to rest: a wheel over an edge sinks a little with each */
+    KEY_STEP_MS = 35, /* the keys come this much later from column to column, up to twice */
     MAX_COLUMNS = 640,
     MAX_ROWS = 64,
     LAST_LEVEL = 7
@@ -66,6 +68,7 @@ static uint32_t random_state;
 /* ---- places ---- */
 
 static game_t base, g; /* the level as it starts; a try */
+static game_t rested[2]; /* the skater in one place, in the improved game and the original */
 static end_t ends[2][ACTIONS][MAX_COLUMNS][MAX_ROWS];
 
 /* Nothing that could hurt or move by itself: only what one stands on or runs into. */
@@ -152,10 +155,12 @@ static void look_for_end(void)
 /* A ride without a flight ends where the skater is after all the updates. */
 static end_t follow(const action_t *action)
 {
+    int updates = MAX_UPDATES + (g.original ? LATE_UPDATES : 0);
+
     flew = false;
     memset(&first_end, 0, sizeof first_end);
 
-    for (updates_done = 0; updates_done < MAX_UPDATES && !first_end.tried; updates_done++) {
+    for (updates_done = 0; updates_done < updates && !first_end.tried; updates_done++) {
         bool goes_on = update();
 
         look_for_end();
@@ -168,7 +173,7 @@ static end_t follow(const action_t *action)
             return end_here(g.result == RES_NEXT_LEVEL ? END_LEAVES : END_NOWHERE);
         }
 
-        if (g.level == 4 && g.player.x >= 4500) { /* the flight to level 5 */
+        if (g.level == 4 && g.player.x >= 4512) { /* the flight to level 5 comes next */
             return end_here(END_LEAVES);
         }
     }
@@ -194,24 +199,36 @@ static void drop_events(void)
     }
 }
 
-static end_t try_action(int x, int y, const action_t *action, bool original)
+static void rest(int x, int y, int dir, bool original)
 {
-    put_skater(x, y, action->dir);
+    put_skater(x, y, dir);
     g.original = original;
     g.quick.playing = true;
+
+    for (int i = 0; i < REST_UPDATES; i++) {
+        (void)update();
+    }
+
+    rested[original] = g;
+}
+
+static end_t try_action(const action_t *action, bool original, uint32_t delay)
+{
+    g = rested[original];
     g.sound_at_ms = host_time_ms();
+    (void)update(); /* the clocks start again */
     (void)update();
 
     if (action->rides) {
-        headless_push(HOST_EVENT_KEY_DOWN, action->dir > 0 ? SC_RIGHT : SC_LEFT, 0);
+        headless_push(HOST_EVENT_KEY_DOWN, action->dir > 0 ? SC_RIGHT : SC_LEFT, delay);
     }
 
     if (action->grabs) {
-        headless_push(HOST_EVENT_KEY_DOWN, SC_X, 0);
+        headless_push(HOST_EVENT_KEY_DOWN, SC_X, delay);
     }
 
     if (action->jumps) {
-        headless_push(HOST_EVENT_KEY_DOWN, SC_Z, 0);
+        headless_push(HOST_EVENT_KEY_DOWN, SC_Z, delay);
     }
 
     end_t end = follow(action);
@@ -241,30 +258,39 @@ static bool can_stand(int x, int y, int dir)
 
 static bool same_end(const end_t *a, const end_t *b)
 {
-    if (a->kind == END_LEAVES || b->kind == END_LEAVES || a->kind == END_NOWHERE) {
-        return true; /* the way out can come an update earlier or later than a try's end */
+    if (level == 3 && a->kind == END_LEAVES && b->kind == END_STANDS) {
+        return true; /* a jump may pass over this exit, which is only on the ground; one can ride back */
     }
 
-    if (a->kind == END_RIDES || b->kind == END_NOWHERE || b->kind == END_RIDES) { /* the end came by the clock */
-        return a->kind == b->kind || a->updates > MAX_UPDATES - 3;
+    if (a->kind != b->kind) { /* out of time? */
+        return (b->kind == END_NOWHERE || b->kind == END_RIDES) && a->updates >= MAX_UPDATES - 1;
     }
 
-    return a->kind == b->kind && abs(a->x - b->x) <= ONE_UPDATE && abs(a->y - b->y) <= ONE_UPDATE;
+    if (a->kind == END_STANDS || a->kind == END_HANGS) {
+        return a->x == b->x && a->y == b->y;
+    }
+
+    /* A ride goes on for as long as it is given, by 8 pixels an update; a death may show a little later. */
+    return a->kind != END_RIDES || abs(a->x - b->x) <= (LATE_UPDATES + 1) * 8;
 }
 
 static void try_place(int column, int row, int y)
 {
     int x = column * 8;
+    uint32_t delay = (uint32_t)(column % 3) * KEY_STEP_MS;
 
     for (int dir = -1; dir <= 1; dir += 2) {
         if (!can_stand(x, y, dir)) {
             continue;
         }
 
+        rest(x, y, dir, true);
+        rest(x, y, dir, false);
+
         for (int i = 0; i < ACTIONS; i++) {
             if (actions[i].dir == dir) {
-                ends[0][i][column][row] = try_action(x, y, &actions[i], true);
-                ends[1][i][column][row] = try_action(x, y, &actions[i], false);
+                ends[0][i][column][row] = try_action(&actions[i], true, delay);
+                ends[1][i][column][row] = try_action(&actions[i], false, delay);
             }
         }
     }
