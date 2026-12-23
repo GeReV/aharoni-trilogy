@@ -14,9 +14,11 @@ bool motion_is_smooth(const game_t *g);
 /* How many pictures a second smooth motion draws from now on. */
 void motion_set_frame_rate(game_t *g, unsigned fps);
 
-/* The last update is drawn and its page is shown. The wait for the next one began at from_ms and should end at
- * until_ms. */
-void motion_update_done(game_t *g, uint32_t from_ms, uint32_t until_ms);
+/* A wait for an update begins, which should end at until_ms: whenever smooth motion is switched on, it needs that. */
+void motion_wait_begins(game_t *g, uint32_t until_ms);
+
+/* The last update is drawn and its page is shown. The wait for the next one began at from_ms. */
+void motion_update_done(game_t *g, uint32_t from_ms);
 
 /* A key went up or down during the wait, or was repeated. */
 void motion_keys_changed(game_t *g);

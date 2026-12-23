@@ -31,8 +31,19 @@ static seen_t pictures[MAX_PICTURES];
 static int seen_count;
 static int update;
 static uint8_t rest[SCREEN_W * SCREEN_H];
-static bool bad_panel, streak;
+static bool bad_panel, streak, too_far;
+static uint32_t slide_end_ms; /* of the last picture's slide */
 static int widest_view_step; /* more than this in one slide of the view is a streak */
+
+/* A slide is one update's move, whatever keys change its course. */
+static void check_slides(const slide_t *slide)
+{
+    for (int i = 0; i < slide->to.count; i++) {
+        const picture_item_t *item = &slide->to.items[i];
+        too_far |= abs(slide->from_x[i] - item->x) > MAX_SLIDE_PIXELS;
+        too_far |= abs(slide->from_y[i] - item->y) > MAX_SLIDE_PIXELS;
+    }
+}
 
 static void note_picture(void)
 {
@@ -43,6 +54,11 @@ static void note_picture(void)
     bad_panel |= memcmp(last + PLAYFIELD_PIXELS, page + PLAYFIELD_PIXELS, SCREEN_W * SCREEN_H - PLAYFIELD_PIXELS) != 0;
     streak |= g.motion.active && (abs(slide->to.camera.x - slide->from_camera.x) > widest_view_step ||
                                   abs(slide->to.camera.y - slide->from_camera.y) > widest_view_step);
+
+    if (g.motion.active) {
+        slide_end_ms = g.motion.end_ms;
+        check_slides(slide);
+    }
 
     if (seen_count < MAX_PICTURES) {
         seen_t *p = &pictures[seen_count++];
@@ -69,7 +85,7 @@ static void start(void)
     headless_on_present(note_picture);
     seen_count = 0;
     update = 0;
-    bad_panel = streak = false;
+    bad_panel = streak = too_far = false;
     widest_view_step = 8;
 }
 
@@ -204,6 +220,91 @@ static void test_short_tap(void)
         tap_jump(false, delay);
         tap_jump(true, delay);
     }
+}
+
+static void tap_and_switch(uint8_t key, uint32_t delay)
+{
+    start();
+    play(SETTLED);
+    down(SC_Z, 20);
+    up(SC_Z, 40);
+    down(key, delay);
+    up(key, delay + 5);
+    play(2);
+    CHECK(!g.keys.down[SC_Z]);
+
+    if (key == SC_F6) {
+        CHECK(g.player.y < FLOOR_Y);
+    }
+}
+
+static void test_a_tap_survives_f6(void)
+{
+    static const uint8_t keys[] = {SC_F6, SC_F8, SC_F9};
+
+    for (int i = 0; i < 3; i++) {
+        tap_and_switch(keys[i], 30);
+        tap_and_switch(keys[i], 50);
+    }
+}
+
+/* The slide ends with the update, also when it starts in the middle of the wait. */
+static void test_switching_on_late(void)
+{
+    start();
+    g.smooth = false;
+    down(SC_RIGHT, 0);
+    play(SETTLED);
+    uint32_t due = g.update_ms + 110;
+    slide_end_ms = 0;
+    down(SC_F8, 40);
+    play(1);
+    CHECK(slide_end_ms == due);
+}
+
+static void test_no_item_slides_too_far(void)
+{
+    enum {
+        HANG = 2,
+        HANG_ROW = 2
+    };
+
+    start();
+    set_map(120, 30, FLOOR_ROW, 3);
+    g.tile_attributes[HANG].half[0] = g.tile_attributes[HANG].half[1] = (uint8_t)(TER_HANG | 3);
+
+    for (int column = 0; column < 120; column++) {
+        g.map.cells[column * 30 + HANG_ROW] = HANG;
+    }
+
+    bool air_turn = false;
+    bool hung = false;
+
+    for (int i = 0; i < 10; i++) { /* there and back: each round 30 updates */
+        uint8_t ahead = i % 2 == 0 ? SC_RIGHT : SC_LEFT;
+        uint8_t back = i % 2 == 0 ? SC_LEFT : SC_RIGHT;
+
+        down(ahead, 35);
+        play(8);
+        down(SC_Z, 20);
+        up(SC_Z, 60);
+        play(3);
+        up(ahead, 15);
+        down(back, 45); /* in the air */
+        play(2);
+        air_turn |= g.player.state == (i % 2 == 0 ? PS_AIR_LEFT : PS_AIR_RIGHT);
+        up(back, 70);
+        play(4);
+        down(SC_X, 30);
+        down(SC_Z, 40);
+        up(SC_Z, 90);
+        play(8);
+        hung |= g.player.state == PS_HANG;
+        up(SC_X, 50);
+        play(5);
+    }
+
+    CHECK(air_turn && hung && !too_far);
 }
 
 static void test_pause(void)
@@ -389,6 +490,9 @@ int main(void)
     test_original_has_no_pictures_between();
     test_speed();
     test_short_tap();
+    test_a_tap_survives_f6();
+    test_switching_on_late();
+    test_no_item_slides_too_far();
     test_pause();
     test_switching();
     test_panel();

@@ -83,6 +83,7 @@ static bool repeat_held_key(game_t *g)
 static void switch_mode(game_t *g, uint8_t scan_code)
 {
     const char *sign;
+    bool was_smooth = motion_is_smooth(g);
 
     if (scan_code == SC_F9) {
         g->original = !g->original;
@@ -99,7 +100,10 @@ static void switch_mode(game_t *g, uint8_t scan_code)
     }
 
     notice_set(&g->notice, sign, host_time_ms());
-    keys_update_done(&g->keys); /* no tap waits for an update any longer */
+
+    if (was_smooth && !motion_is_smooth(g)) {
+        keys_update_done(&g->keys); /* no tap waits for an update any longer */
+    }
 }
 
 /* The keys that switch the improvements. They never reach the game. */
@@ -194,11 +198,12 @@ static void wait_for_update(game_t *g, uint32_t from_ms, uint32_t until_ms, bool
 {
     uint32_t presented_at_ms = host_time_ms();
 
+    motion_wait_begins(g, until_ms);
     take_events(g);
     run_sound(g);
 
     if (motion_is_smooth(g)) {
-        motion_update_done(g, from_ms, until_ms);
+        motion_update_done(g, from_ms);
         idle_sliding(g); /* at least once, even when the next update is already due */
     } else {
         motion_show_page(g);

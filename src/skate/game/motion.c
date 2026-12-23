@@ -104,7 +104,12 @@ static void aim(game_t *g, uint32_t time)
     }
 }
 
-void motion_update_done(game_t *g, uint32_t from_ms, uint32_t until_ms)
+void motion_wait_begins(game_t *g, uint32_t until_ms)
+{
+    g->motion.until_ms = until_ms;
+}
+
+void motion_update_done(game_t *g, uint32_t from_ms)
 {
     motion_t *m = &g->motion;
     uint32_t time = host_time_ms();
@@ -117,7 +122,6 @@ void motion_update_done(game_t *g, uint32_t from_ms, uint32_t until_ms)
         time = from_ms; /* slides join where the wait should have begun, so a late picture does not shift them */
     }
 
-    m->until_ms = until_ms;
     aim(g, time);
 }
 
