@@ -2,10 +2,13 @@
 #include <string.h>
 
 #include "skate/game/actor.h"
+#include "skate/game/contacts.h"
 #include "skate/game/game.h"
+#include "skate/game/items.h"
 #include "skate/game/keys.h"
 #include "skate/game/player.h"
 #include "skate/game/terrain.h"
+#include "skate/game/weapon.h"
 #include "tests/common/check.h"
 
 static game_t g;
@@ -269,6 +272,99 @@ static void test_z_jumps_and_x_grabs(void)
     CHECK(memcmp(&pad5, &x, sizeof pad5) == 0);
 }
 
+/* Every new thing gets a serial of its own, and keeps it when it changes its place in the array. */
+static void test_serials(void)
+{
+    start();
+    g.map.width = 20;
+    CHECK(actor_spawn(&g, &thing));
+    uint32_t first = g.actors[31].serial;
+    CHECK(first >= FIRST_SERIAL);
+    actor_append(&g, &thing, 1, 0, 0);
+    CHECK(g.actors[32].serial == first + 1);
+    actor_spawn_low(&g, &thing, 1, 1);
+    CHECK(g.actors[16].serial == first + 2);
+    weapon_spawn_at_player(&g, KIND_PLAYER_SHOT, 0, 1, 0, 0, 16, 0, 1, 1, 1);
+    CHECK(g.actors[1].serial == first + 3);
+    actor_free(&g, 32);
+    CHECK(actor_spawn(&g, &thing) && g.last_slot == 32 && g.actors[32].serial == first + 4);
+
+    start();
+    g.player.state = PS_RIDE_RIGHT;
+    g.player.vx = 8;
+    g.detail = 2;
+    g.map.width = 20;
+    player_update(&g);
+    CHECK(g.puff_count == 2 && g.puffs[0].serial >= FIRST_SERIAL && g.puffs[1].serial == g.puffs[0].serial + 1);
+}
+
+static void test_a_protector_keeps_its_serial(void)
+{
+    static const actor_model_t protector = {1, 100, 60, 0, 0, KIND_STATIC, 0, 2, 0, CT_PROTECTOR};
+
+    start();
+    sprites[1].box_w = 32;
+    sprites[1].box_h = 32;
+    g.sprites.slots[1] = &sprites[1];
+    g.player.pose = 1;
+    g.player.x = 100;
+    g.player.y = 80;
+    CHECK(actor_spawn(&g, &protector));
+    uint32_t serial = g.actors[31].serial;
+    contacts_check(&g);
+    CHECK(g.actors[16].kind == KIND_PROTECTOR && g.actors[16].serial == serial && g.actors[31].kind == KIND_FREE);
+}
+
+/* Level 2's key goes to slot 31, through slot 150: what is left there is nobody's. */
+static void test_the_key_swaps_serials(void)
+{
+    start();
+    g.level = 2;
+    g.player.x = 760;
+    g.player.y = 200;
+    CHECK(actor_spawn(&g, &thing));
+    uint32_t door = g.actors[31].serial;
+    g.hud_slots[1] = ITEM_KEY_L2;
+    items_use(&g, 1);
+    CHECK(g.actors[31].kind == KIND_THROWN && g.actors[32].serial == door && g.actors[31].serial > door);
+    CHECK(g.actors[150].serial > g.actors[31].serial);
+}
+
+/* Where the player's place jumps without a motion: see picture.h. */
+static void test_origins(void)
+{
+    for (int dir = 1; dir >= -1; dir -= 2) { /* high above the ground */
+        start();
+        g.player.state = dir > 0 ? PS_AIR_RIGHT : PS_AIR_LEFT;
+        g.player.facing = (int8_t)(8 * dir);
+        g.player.x = 32;
+        g.player.y = g.player.y2 = 20;
+        keys_press(&g.keys, dir > 0 ? SC_LEFT : SC_RIGHT);
+        player_update(&g);
+        CHECK(g.player.state == (dir > 0 ? PS_AIR_LEFT : PS_AIR_RIGHT) && g.player.x == 32 + 8 * dir);
+        CHECK(g.origin_x == 14 * dir && g.origin_y == 0);
+    }
+
+    player_t dropped = one_update(PS_HANG, 0x27, 0);
+    CHECK(dropped.state == PS_AIR_RIGHT && dropped.y == 41 + 58);
+    CHECK(g.origin_x == 0 && g.origin_y == 58);
+
+    (void)one_update(PS_RIDE_RIGHT, 0x10, 0);
+    CHECK(g.origin_x == 0 && g.origin_y == 0);
+    start();
+    g.tile_attributes[4].half[0] = g.tile_attributes[4].half[1] = TER_HANG | 15;
+    put_tile(2, 0, 4); /* to hang from, at the top of the map */
+    g.player.state = PS_AIR_RIGHT;
+    g.player.facing = 8;
+    g.player.vy = -2;
+    g.player.x = 32;
+    g.player.y = g.player.y2 = 57;
+    keys_press(&g.keys, SC_X);
+    player_update(&g);
+    CHECK(g.player.state == PS_HANG && g.player.x == 40 && g.player.y == 57 - 58);
+    CHECK(g.origin_x == 0 && g.origin_y == -58);
+}
+
 int main(void)
 {
     test_keys();
@@ -281,5 +377,9 @@ int main(void)
     test_outside_the_map();
     test_edited_art_changes_no_rule();
     test_z_jumps_and_x_grabs();
+    test_serials();
+    test_a_protector_keeps_its_serial();
+    test_the_key_swaps_serials();
+    test_origins();
     return check_result();
 }

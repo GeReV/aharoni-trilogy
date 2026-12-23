@@ -74,6 +74,7 @@ void weapon_spawn_at_player(game_t *g,
     a->layer = p->facing >= 0 ? 3 : 2;
     a->contact = 0;
     a->vulnerability = 0;
+    a->serial = game_new_serial(g);
 }
 
 static void spawn_sparks(game_t *g, int sprite, int muzzle_dy)

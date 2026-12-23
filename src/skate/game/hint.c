@@ -1,5 +1,7 @@
 #include "skate/game/hint.h"
 
+#include <string.h>
+
 #include "common/random.h"
 #include "skate/game/keys.h"
 #include "skate/game/scene.h"
@@ -43,15 +45,27 @@ static const char *const hint_lines[HINT_LINES + 1] = {
     "\x99\x80\x81 \x8D\x87\x8C\x84\x8C",       /* logical 'להלחם באש', to fight fire */
 };
 
-static void draw_pieces(game_t *g, const piece_t pieces[PIECES + 1])
+static void add_pieces(const game_t *g, picture_t *p, const piece_t pieces[PIECES + 1])
 {
     for (int i = 1; i <= PIECES; i++) {
-        const sprite_t *s = game_sprite(g, pieces[i].frame + FIRST_PIECE_SPRITE);
-
-        if (s != NULL) {
-            render_sprite(&g->renderer, s, pieces[i].x, pieces[i].y, game_camera(g));
-        }
+        scene_add_sprite(g, p, (uint32_t)(ID_HINT_PIECE + i), pieces[i].x, pieces[i].y,
+                         pieces[i].frame + FIRST_PIECE_SPRITE);
     }
+}
+
+static void add_paper(picture_t *p, int x1, int y1, int x2, int y2)
+{
+    picture_item_t paper;
+
+    memset(&paper, 0, sizeof paper);
+    paper.id = ID_HINT_PAPER;
+    paper.kind = ITEM_FILL;
+    paper.color = PAPER_COLOR;
+    paper.x = (int16_t)x1;
+    paper.y = (int16_t)y1;
+    paper.x2 = (int16_t)x2;
+    paper.y2 = (int16_t)y2;
+    picture_add(p, &paper);
 }
 
 /* The frame closed, its pieces on their way to where they go. */
@@ -88,10 +102,11 @@ static void place_pieces(piece_t pieces[PIECES + 1], int at_x, int at_y)
 /* The pieces where they are, the paper between pieces 9 and 10. */
 static void show_frame(game_t *g, const piece_t pieces[PIECES + 1])
 {
-    scene_render(g);
-    draw_pieces(g, pieces);
-    render_fill_scrolled(&g->renderer, pieces[9].x, pieces[9].y, pieces[10].x, pieces[10].y, PAPER_COLOR,
-                         game_camera(g));
+    picture_t *p = scene_record(g);
+
+    add_pieces(g, p, pieces);
+    add_paper(p, pieces[9].x, pieces[9].y, pieces[10].x, pieces[10].y);
+    scene_finish(g);
     wait_show_page(g);
 }
 
@@ -121,24 +136,26 @@ static void read_text(game_t *g, piece_t pieces[PIECES + 1], int at_x, int at_y,
     bool done = false;
 
     do {
-        scene_render(g);
-        draw_pieces(g, pieces);
+        picture_t *picture = scene_record(g);
+
+        add_pieces(g, picture, pieces);
         /* the paper where the pieces go, not where they shake */
-        render_fill_scrolled(&g->renderer, pieces[9].tx, pieces[9].ty, pieces[10].tx, pieces[10].ty, PAPER_COLOR,
-                             game_camera(g));
+        add_paper(picture, pieces[9].tx, pieces[9].ty, pieces[10].tx, pieces[10].ty);
         int i = 0;
         do {
             if (first + i < end) {
-                text_draw_c(g, at_x - g->scr_x * 8 - 84, at_y - g->scr_y - 62 + 10 * i, hint_lines[first + i]);
+                text_record_c(g, picture, at_x - g->scr_x * 8 - 84, at_y - g->scr_y - 62 + 10 * i,
+                              hint_lines[first + i]);
             }
 
             i++;
         } while (!(i > 3 || first + i >= end));
 
         if (first + LINES_SHOWN < end) {
-            text_draw_c(g, at_x - g->scr_x * 8 - 84, at_y - g->scr_y - 22, "...");
+            text_record_c(g, picture, at_x - g->scr_x * 8 - 84, at_y - g->scr_y - 22, "...");
         }
 
+        scene_finish(g);
         wait_show_page(g);
 
         if (keys_pending(&g->keys)) {
@@ -180,6 +197,7 @@ static void close_frame(game_t *g, piece_t pieces[PIECES + 1], int at_x, int at_
 void hint_show(game_t *g, int x, int y, int hint)
 {
     piece_t pieces[PIECES + 1] = {{0}}; /* from 1, as in the original */
+    const camera_t before = game_camera(g);
 
     if (y - 80 < g->scr_y) {
         g->scr_y = (int16_t)(y - 80);
@@ -187,6 +205,10 @@ void hint_show(game_t *g, int x, int y, int hint)
 
     if (x - 76 - 8 < g->scr_x * 8) {
         g->scr_x = (int16_t)((x - 76 - 8) / 8);
+    }
+
+    if (game_camera(g).x != before.x || game_camera(g).y != before.y) {
+        picture_reset(&g->pictures); /* the view jumps */
     }
 
     place_pieces(pieces, x, y);

@@ -133,6 +133,7 @@ static void key_l2(game_t *g, int slot)
         g->actors[150] = g->actors[31];
         g->actors[31] = g->actors[g->last_slot];
         g->actors[g->last_slot] = g->actors[150];
+        g->actors[150].serial = game_new_serial(g); /* what stays there is a copy */
     }
 
     hud_remove_item(g, slot);

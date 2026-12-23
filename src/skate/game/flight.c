@@ -39,6 +39,7 @@ void flight_pick_up(game_t *g)
             carried = true;
             g->player.pose = POSE_HELD;
             g->player.y = (int16_t)(g->player.y - 62);
+            g->origin_y -= 62; /* held by the hands now: no motion */
             g->player.y2 = (int16_t)(g->player.y2 - 62);
         }
     } while (a->x <= g->map.width * 16);
@@ -92,6 +93,7 @@ void flight_to_level5(game_t *g)
     g->player.x = 116;
     g->player.y = 100;
     g->player.y2 = 100;
+    picture_reset(&g->pictures);
     do {
         actor_t *a = &g->actors[31];
         scene_render_and_show(g);
@@ -108,6 +110,7 @@ void flight_to_level5(game_t *g)
             g->player.vy = 2;
             g->player.pose = 0;
             g->player.y = (int16_t)(g->player.y + 62);
+            g->origin_y += 62;
             g->player.y2 = (int16_t)(g->player.y2 + 62);
         }
     } while (g->player.y <= FALLEN_Y);

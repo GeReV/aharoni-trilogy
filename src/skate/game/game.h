@@ -13,6 +13,7 @@
 #include "skate/game/types.h"
 #include "skate/render/assets.h"
 #include "skate/render/colors.h"
+#include "skate/render/picture.h"
 #include "skate/render/render.h"
 #include "skate/render/sprite_table.h"
 
@@ -26,6 +27,15 @@ enum {
     MENU_TEXT_SIZE = 14, /* a Pascal String[13] */
     SCENE_OBJECTS = 21
 };
+
+/* Who is who from one picture to the next. Everything else gets a serial from FIRST_SERIAL on. */
+typedef enum picture_id {
+    ID_PLAYER = 1,
+    ID_ARM = 2,
+    ID_HINT_PAPER = 3,
+    ID_HINT_PIECE = 3, /* and the piece's number, 1 to 21 */
+    FIRST_SERIAL = 25
+} picture_id_t;
 
 /* Where an update starts: at eng_WaitNextFrame, or at a picture of a scene that has no pace. */
 typedef enum game_place {
@@ -69,10 +79,12 @@ typedef struct scene_object {
     int16_t div_x; /* a firework's fuse: updates until a rocket bursts, -1 for a spark */
     int16_t sprite;
     uint8_t state; /* 0 free; 1 a layer behind; 2, 3 in front */
+    uint32_t serial;
 } scene_object_t;
 
 typedef struct puff {
     int16_t x, y, frame;
+    uint32_t serial;
 } puff_t;
 
 typedef struct player {
@@ -112,6 +124,9 @@ struct game {
     colors_t colors;
     keys_t keys;
     uint32_t random_seed;
+    picture_recorder_t pictures;
+    uint32_t next_serial;
+    int16_t origin_x, origin_y; /* the player's, as picture_item_t has it: turning in the air and hanging move it */
     unsigned outside_lookups; /* terrain_surface_at was asked about a place outside the map's memory */
 
     /* the main program's */
@@ -165,6 +180,9 @@ void game_quit(game_t *g);
 
 /* eng_Sprites[sprite]; NULL where nothing is loaded. */
 const sprite_t *game_sprite(const game_t *g, int sprite);
+
+/* For a thing that has just appeared: no other has had it. */
+uint32_t game_new_serial(game_t *g);
 
 /* Page := 1 - Page, then SetDrawPage(Page * 75). */
 void game_flip_page(game_t *g);

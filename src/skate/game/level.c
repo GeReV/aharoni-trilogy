@@ -190,6 +190,7 @@ void level_play(game_t *g)
     g->scr_y = 0;
     g->puff_count = 0;
     g->event = SND_NONE;
+    picture_reset(&g->pictures);
     follow_player(g);
     scene_render_and_show(g);
     wait_fade_in(g, FADE_FIRST, FADE_LAST);

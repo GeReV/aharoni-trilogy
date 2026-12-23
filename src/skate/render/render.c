@@ -195,6 +195,17 @@ void render_sprite_facing(renderer_t *r, const sprite_t *sprite, int x, int y, i
     draw_mirrored(r, &sprite->view, &place);
 }
 
+void render_sprite_mirrored(renderer_t *r, const sprite_t *sprite, int x, int y, camera_t camera)
+{
+    placement_t place;
+
+    assert(sprite != NULL);
+
+    if (place_sprite(&sprite->view, x - camera.x + sprite->dx + MIRROR_SHIFT, y - camera.y + sprite->dy, &place)) {
+        draw_mirrored(r, &sprite->view, &place);
+    }
+}
+
 void render_sprite_behind(renderer_t *r,
                           const sprite_t *sprite,
                           int x,
@@ -280,6 +291,19 @@ void render_fill_scrolled(renderer_t *r, int x1, int y1, int x2, int y2, uint8_t
 
     if (x1 <= x2 && y1 <= y2) {
         render_fill(r, x1, y1, x2, y2, color);
+    }
+}
+
+void render_characters(renderer_t *r, const font_t *font, int x, int y, const uint8_t *characters, size_t length)
+{
+    for (size_t i = 0; i < length; i++) {
+        int glyph = characters[i] - FIRST_CHARACTER;
+
+        if (glyph >= 0 && glyph < GLYPH_COUNT && x + font->width <= SCREEN_W) {
+            render_put(r, &font->glyphs[glyph], x, y);
+        }
+
+        x += font->width;
     }
 }
 

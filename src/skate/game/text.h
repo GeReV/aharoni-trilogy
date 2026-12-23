@@ -15,6 +15,10 @@ void text_draw(game_t *g, int x, int y, const uint8_t *string);
 /* The same, for a string written in C. */
 void text_draw_c(game_t *g, int x, int y, const char *text);
 
+/* The same into a picture that is being recorded, for scenes that move. */
+void text_record(const game_t *g, picture_t *p, int x, int y, const uint8_t *string);
+void text_record_c(const game_t *g, picture_t *p, int x, int y, const char *text);
+
 /* Sets a Pascal string of size bytes, cutting text to fit as Pascal's assignment does. */
 void text_set(uint8_t *string, size_t size, const char *text);
 

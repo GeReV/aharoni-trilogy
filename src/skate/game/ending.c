@@ -4,6 +4,7 @@
 
 #include "common/random.h"
 #include "skate/game/menu.h"
+#include "skate/game/scene.h"
 #include "skate/game/scores.h"
 #include "skate/game/text.h"
 #include "skate/game/wait.h"
@@ -32,6 +33,7 @@ static void reset_objects(game_t *g)
     g->rocket_count = 0;
     g->scr_x = 0;
     g->scr_y = 0;
+    picture_reset(&g->pictures);
 }
 
 static int free_object(const game_t *g)
@@ -60,6 +62,7 @@ static void launch_rocket(game_t *g)
     o->div_x = (int16_t)(random_below(&g->random_seed, 4) + 8);
     o->state = 2;
     o->sprite = (int16_t)(random_below(&g->random_seed, 3) * 3 + 64 + 1);
+    o->serial = game_new_serial(g);
 }
 
 /* The rocket in object i bursts into 7 sparks. */
@@ -82,6 +85,7 @@ static void burst(game_t *g, int i)
             o->sprite = (int16_t)base;
             o->state = 2;
             o->div_y = 0;
+            o->serial = game_new_serial(g);
         }
     }
 }
@@ -99,8 +103,9 @@ static void age_spark(scene_object_t *o)
     }
 }
 
-/* scn_FireworksFrame, SKATE 19c7:093c: at most detail + 1 rockets in flight */
-static void fireworks_frame(game_t *g)
+/* At most detail + 1 rockets in flight. What is added to the picture before scene_finish comes on top.
+ * scn_FireworksFrame, SKATE 19c7:093c */
+static picture_t *record_fireworks(game_t *g)
 {
     if (g->detail + 1 > g->rocket_count && random_below(&g->random_seed, 4) == 0) {
         launch_rocket(g);
@@ -121,14 +126,17 @@ static void fireworks_frame(game_t *g)
         }
     }
     game_flip_page(g);
-    render_fill(&g->renderer, 0, 0, 319, 191, 0);
+    picture_t *p = picture_begin(&g->pictures, NULL, NULL, game_camera(g));
+
     for (int i = 1; i <= SCENE_OBJECTS; i++) {
         const scene_object_t *o = &g->scene[i];
-        const sprite_t *s = game_sprite(g, o->sprite);
-        if (o->state != 0 && s != NULL) {
-            render_sprite(&g->renderer, s, o->x, o->y, game_camera(g));
+
+        if (o->state != 0) {
+            scene_add_sprite(g, p, o->serial, o->x, o->y, o->sprite);
         }
     }
+
+    return p;
 }
 
 void ending_the_end(game_t *g)
@@ -141,8 +149,9 @@ void ending_the_end(game_t *g)
     sound_load_bank(&g->sound, 0, END_SONG);
     sound_play_song(&g->sound, 0, 0, true);
     do {
-        fireworks_frame(g);
-        text_draw_c(g, 118, 130, "- \x93\x85\x91 -"); /* logical '- סוף -', The End */
+        picture_t *p = record_fireworks(g);
+        text_record_c(g, p, 118, 130, "- \x93\x85\x91 -"); /* logical '- סוף -', The End */
+        scene_finish(g);
         wait_show_pass(g);
         if (first) {
             wait_fade_in(g, FADE_FIRST, FADE_LAST);
@@ -191,13 +200,14 @@ void ending_enter_name(game_t *g, uint8_t name[11])
     g->font = 1;
     g->last_scan = 0;
     do {
-        fireworks_frame(g);
+        picture_t *p = record_fireworks(g);
         /* logical 'נכנסת להיכל התהילה!', you have entered the hall of fame! */
-        text_draw_c(g, 40, 120, "! \x84\x8C\x89\x84\x9A\x84 \x8C\x8B\x89\x84\x8C \x9A\x91\x90\x8B\x90");
-        text_draw(g, 70, 140, buffer);
+        text_record_c(g, p, 40, 120, "! \x84\x8C\x89\x84\x9A\x84 \x8C\x8B\x89\x84\x8C \x9A\x91\x90\x8B\x90");
+        text_record(g, p, 70, 140, buffer);
         if (g->page == 1) {
-            text_draw_c(g, 12 * pos + 58, 140, "O");
+            text_record_c(g, p, 12 * pos + 58, 140, "O");
         }
+        scene_finish(g);
         wait_show_pass(g);
         if (first) {
             wait_fade_in(g, FADE_FIRST, FADE_LAST);

@@ -70,6 +70,7 @@ void actor_init(game_t *g, int slot, const actor_model_t *model)
     a->vx = model->vx;
     a->vy = model->vy;
     a->state = model->state;
+    a->serial = game_new_serial(g);
     if (g->actor_top < slot) {
         g->actor_top = (uint8_t)slot;
     }

@@ -65,6 +65,15 @@ const sprite_t *game_sprite(const game_t *g, int sprite)
     return g->sprites.slots[sprite];
 }
 
+uint32_t game_new_serial(game_t *g)
+{
+    if (g->next_serial < FIRST_SERIAL) {
+        g->next_serial = FIRST_SERIAL;
+    }
+
+    return g->next_serial++;
+}
+
 void game_flip_page(game_t *g)
 {
     g->page = (uint8_t)(1 - g->page);

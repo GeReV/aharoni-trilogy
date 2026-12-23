@@ -45,6 +45,7 @@ static void spawn_dust_puff(game_t *g, int x, int y)
     p->x = (int16_t)(random_below(&g->random_seed, 9) + x - 4);
     p->y = (int16_t)(random_below(&g->random_seed, 9) + y - 4);
     p->frame = 0x40;
+    p->serial = game_new_serial(g);
     g->puff_count++;
 }
 
@@ -204,6 +205,7 @@ static void grab_hang_surface_above(game_t *g)
         p->state = PS_HANG;
         p->pose = (int16_t)((p->facing < 0) * 2 + 0x27);
         p->y = (int16_t)(p->y - 58);
+        g->origin_y -= 58; /* from the feet to the hands: no motion */
         p->y2 = p->y;
         p->x = (int16_t)(p->facing + p->x);
     }
@@ -267,6 +269,7 @@ static void air(game_t *g, int dir)
         p->vx = (int16_t)(-8 * dir);
         p->facing = (int8_t)(-8 * dir);
         p->x = (int16_t)(p->x + 8 * dir);
+        g->origin_x = (int16_t)(g->origin_x + 14 * dir); /* the pictures facing left lie 14 further left of x */
         p->pose = dir > 0 ? 0x21 : 0x10;
         p->y2 = (int16_t)(p->y - 16);
     }
@@ -468,6 +471,7 @@ static void hang(game_t *g)
         }
         p->vy = 0;
         p->y = (int16_t)(p->y + 58);
+        g->origin_y += 58;
         p->y2 = p->y;
         p->x = (int16_t)(p->x - p->facing);
     }

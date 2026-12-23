@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "common/random.h"
+#include "skate/game/scene.h"
 #include "skate/game/text.h"
 #include "skate/game/wait.h"
 
@@ -12,38 +13,37 @@ enum {
     CREDITS_END_Y = 560
 };
 
-/* scn_Obj: X, Y, VX, VY, DivY, DivX, Spr, State. 0 is not used. */
+/* scn_Obj: X, Y, VX, VY, DivY, DivX, Spr, State, and the serial, set below. 0 is not used. */
 static const scene_object_t initial_objects[SCENE_OBJECTS + 1] = {
-    {0, 0, 0, 0, 0, 0, 0, 0},       {150, 350, 0, 0, 2, 2, 126, 1}, {30, 400, 0, 0, 2, 2, 126, 1},
-    {120, 250, 0, 0, 4, 2, 127, 1}, {80, 300, 0, 0, 4, 2, 127, 1},  {180, 230, 0, 0, 6, 2, 128, 1},
-    {240, 250, 0, 0, 6, 2, 128, 1}, {40, 240, 0, 0, 8, 2, 129, 1},  {162, 260, 0, 0, 8, 2, 129, 1},
-    {80, 230, 0, 0, 8, 2, 129, 1},  {40, 192, 0, 0, 16, 2, 130, 1}, {80, 50, 0, 0, 0, 0, 131, 2},
+    {0, 0, 0, 0, 0, 0, 0, 0, 0},       {150, 350, 0, 0, 2, 2, 126, 1, 0}, {30, 400, 0, 0, 2, 2, 126, 1, 0},
+    {120, 250, 0, 0, 4, 2, 127, 1, 0}, {80, 300, 0, 0, 4, 2, 127, 1, 0},  {180, 230, 0, 0, 6, 2, 128, 1, 0},
+    {240, 250, 0, 0, 6, 2, 128, 1, 0}, {40, 240, 0, 0, 8, 2, 129, 1, 0},  {162, 260, 0, 0, 8, 2, 129, 1, 0},
+    {80, 230, 0, 0, 8, 2, 129, 1, 0},  {40, 192, 0, 0, 16, 2, 130, 1, 0}, {80, 50, 0, 0, 0, 0, 131, 2, 0},
 };
 
 void intro_init_objects(game_t *g)
 {
     memcpy(g->scene, initial_objects, sizeof g->scene);
+
+    for (int i = 1; i <= SCENE_OBJECTS; i++) {
+        g->scene[i].serial = game_new_serial(g);
+    }
 }
 
-static void draw_object(game_t *g, const scene_object_t *o)
+static void add_object(const game_t *g, picture_t *p, const scene_object_t *o)
 {
-    const sprite_t *s = game_sprite(g, o->sprite);
-    if (s == NULL) {
-        return;
-    }
     if (o->state == 1) {
-        render_sprite_behind(&g->renderer, s, o->x, o->y, o->div_x, o->div_y, game_camera(g));
+        scene_add_behind(g, p, o->serial, o->x, o->y, o->sprite, o->div_x, o->div_y);
     } else {
-        render_sprite(&g->renderer, s, o->x, o->y, game_camera(g));
+        scene_add_sprite(g, p, o->serial, o->x, o->y, o->sprite);
     }
 }
 
-/* scn_DrawFrame, SKATE 19c7:003b */
-static void draw_frame(game_t *g)
+/* What is added to the picture before scene_finish comes on top. scn_DrawFrame, SKATE 19c7:003b */
+static picture_t *record_frame(game_t *g)
 {
-    g->page = (uint8_t)(1 - g->page);
-    render_set_draw_page(&g->renderer, g->page);
-    render_tile_map(&g->renderer, g->tile_set, &g->map, game_camera(g));
+    game_flip_page(g);
+    picture_t *p = picture_begin(&g->pictures, g->tile_set, &g->map, game_camera(g));
 
     if (keys_pending(&g->keys)) {
         g->last_scan = wait_key(g);
@@ -52,10 +52,19 @@ static void draw_frame(game_t *g)
     for (uint8_t state = 1; state <= 3; state++) {
         for (int i = 1; i <= SCENE_OBJECTS; i++) {
             if (g->scene[i].state == state) {
-                draw_object(g, &g->scene[i]);
+                add_object(g, p, &g->scene[i]);
             }
         }
     }
+
+    return p;
+}
+
+static void show_frame(game_t *g)
+{
+    (void)record_frame(g);
+    scene_finish(g);
+    wait_show_page(g);
 }
 
 /* scn_IntroStill, SKATE 19c7:077f */
@@ -64,8 +73,7 @@ static void still(game_t *g)
     g->scr_x = 0;
     g->scr_y = 0;
     colors_set(&g->colors, 1, 0, 0, 0);
-    draw_frame(g);
-    wait_show_page(g);
+    show_frame(g);
     wait_frames_or_key(g, STILL_FRAMES);
 }
 
@@ -81,8 +89,7 @@ static void credits(game_t *g)
 
     do {
         g->scr_y += 16;
-        draw_frame(g);
-        wait_show_page(g);
+        show_frame(g);
         if (g->scr_y <= 120) {
             colors_set(&g->colors, 1, 0, 0, (uint8_t)(63 * g->scr_y / 120));
         }
@@ -92,21 +99,22 @@ static void credits(game_t *g)
         return;
     }
     do {
-        draw_frame(g);
+        picture_t *p = record_frame(g);
         uint16_t clock = g->sound.song_ticks;
         g->font = 0;
         if (clock >= 200 && clock < 1200) {
-            text_draw_c(g, 140, 80, ":\x85\x81\x9A\x8B"); /* logical 'כתבו:', Written by: */
+            text_record_c(g, p, 140, 80, ":\x85\x81\x9A\x8B"); /* logical 'כתבו:', Written by: */
         }
         g->font = 1;
         if (clock >= 200 && clock < 700) {
-            text_draw_c(g, 94, 90,
-                        "\x89\x90\x85\x98\x84\x80 \x89\x83\x85\x80"); /* logical 'אודי אהרוני', Udi Aharoni */
+            text_record_c(g, p, 94, 90,
+                          "\x89\x90\x85\x98\x84\x80 \x89\x83\x85\x80"); /* logical 'אודי אהרוני', Udi Aharoni */
         }
         if (clock > 800 && clock < 1200) {
-            text_draw_c(g, 94, 90,
-                        "\x89\x90\x85\x98\x84\x80 \x8C\x81\x85\x89"); /* logical 'יובל אהרוני', Yuval Aharoni */
+            text_record_c(g, p, 94, 90,
+                          "\x89\x90\x85\x98\x84\x80 \x8C\x81\x85\x89"); /* logical 'יובל אהרוני', Yuval Aharoni */
         }
+        scene_finish(g);
         wait_show_page(g);
     } while (g->sound.song_ticks <= 1400 && !keys_pending(&g->keys));
 }
@@ -129,6 +137,7 @@ static void tile_to_object(game_t *g, int slot, int column, int row)
     }
     o->vy = (int16_t)((o->y - 640) / 4);
     o->state = 3;
+    o->serial = game_new_serial(g);
 }
 
 /* scn_LoosenTiles, SKATE 19c7:03a9: two more pieces of the building fall, from the middle out. */
@@ -161,14 +170,17 @@ static void loosen_tiles(game_t *g)
     }
 }
 
-static void place(scene_object_t *o, int x, int y, int sprite)
+static void place(game_t *g, int i, int x, int y, int sprite)
 {
+    scene_object_t *o = &g->scene[i];
+
     o->x = (int16_t)x;
     o->y = (int16_t)y;
     o->state = 2;
     o->sprite = (int16_t)sprite;
     o->vx = 0;
     o->vy = 0;
+    o->serial = game_new_serial(g);
 }
 
 /* The burst: the pieces fly, the explosion grows and the skater appears. */
@@ -183,6 +195,7 @@ static void burst(game_t *g)
     o[13].div_x = 2;
     o[13].div_y = 2;
     o[13].sprite = 125;
+    o[13].serial = game_new_serial(g);
     tile_to_object(g, 14, 9, 38);
     tile_to_object(g, 3, 10, 39);
     tile_to_object(g, 8, 8, 39);
@@ -193,12 +206,11 @@ static void burst(game_t *g)
     tile_to_object(g, 6, 9, 42);
     tile_to_object(g, 11, 11, 42);
     tile_to_object(g, 7, 10, 43);
-    place(&o[1], 160, 608, 136);
+    place(g, 1, 160, 608, 136);
     colors_set(&g->colors, 1, 0, 0, 32);
 
     for (int n = 15; n > 0;) {
-        draw_frame(g);
-        wait_show_page(g);
+        show_frame(g);
         for (int i = 3; i <= 14; i++) {
             o[i].x = (int16_t)(o[i].x + o[i].vx);
             o[i].y = (int16_t)(o[i].y + o[i].vy);
@@ -213,7 +225,7 @@ static void burst(game_t *g)
         }
         n--;
         if (n == 12) {
-            place(&o[2], 200, 566, 137);
+            place(g, 2, 200, 566, 137);
         }
     }
 }
@@ -232,8 +244,7 @@ static void debris(game_t *g)
     }
     int n = 48;
     do {
-        draw_frame(g);
-        wait_show_page(g);
+        show_frame(g);
         colors_set(&g->colors, 1, 0, 0, (uint8_t)(n * 2 / 3));
         if (n > 0) {
             n--;
@@ -276,6 +287,7 @@ void intro_play(game_t *g)
 
     g->font = 1;
     g->intro_key_hit = 0;
+    picture_reset(&g->pictures);
     sprite_table_load(&g->sprites, g->assets, SPRITES_INTRO);
     game_load_map(g, MAP_INTRO);
     if (!speaker) {

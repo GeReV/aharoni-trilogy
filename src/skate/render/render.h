@@ -2,6 +2,7 @@
 #ifndef SKATE_RENDER_RENDER_H
 #define SKATE_RENDER_RENDER_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "skate/render/assets.h"
@@ -48,6 +49,10 @@ void render_sprite(renderer_t *r, const sprite_t *sprite, int x, int y, camera_t
 /* Mirrored if direction is negative. eng_DrawSpriteDir, SKATE 1c62:02e0 */
 void render_sprite_facing(renderer_t *r, const sprite_t *sprite, int x, int y, int direction, camera_t camera);
 
+/* Mirrored, always as far right as the original draws whole sprites, so that nothing hops at the playfield's edges. For
+ * pictures between two of the original's. */
+void render_sprite_mirrored(renderer_t *r, const sprite_t *sprite, int x, int y, camera_t camera);
+
 /* Only where the backdrop is seen. The camera moves it by 2 / divisor. eng_DrawSpriteBehind, SKATE 1c62:044b */
 void render_sprite_behind(renderer_t *r,
                           const sprite_t *sprite,
@@ -70,7 +75,11 @@ void render_fill(renderer_t *r, int x1, int y1, int x2, int y2, uint8_t color);
 /* Places are in the map; cut at the playfield's edges. eng_FillRectScrolled, SKATE 1c62:1240 */
 void render_fill_scrolled(renderer_t *r, int x1, int y1, int x2, int y2, uint8_t color, camera_t camera);
 
-/* Leaves out what does not fit on the right, and what the fonts lack. fnt_DrawText, SKATE 1db6:01c0 */
+/* Characters of code page 862. Leaves out what does not fit on the right, and what the fonts lack.
+ * fnt_DrawText, SKATE 1db6:01c0 */
+void render_characters(renderer_t *r, const font_t *font, int x, int y, const uint8_t *characters, size_t length);
+
+/* The same for a C string, up to the right edge. */
 void render_text(renderer_t *r, const font_t *font, int x, int y, const char *text);
 
 #endif

@@ -157,6 +157,7 @@ typedef struct actor {
     uint8_t value;         /* points; the hit a protector blocks */
     uint8_t object;        /* lvl_ObjFlag's index; 0: none */
     uint8_t unused;
+    uint32_t serial; /* not the original's: which thing this is, for smooth motion; see game_new_serial */
 } actor_t;
 
 #endif
