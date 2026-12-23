@@ -28,6 +28,45 @@ static void (*sound_callback)(const host_tone_t *tones, int count, bool repeat);
 static bool soft_sound;
 static uint32_t present_time_ms;
 static unsigned refresh_rate;
+static host_sound_driver_t driver;
+static bool has_driver;
+static bool in_tick;
+static int lock_depth;
+static unsigned tick_rate, tick_owed; /* thousandths of a tick */
+static void (*chip_callback)(host_chip_t chip, uint8_t reg, uint16_t value);
+
+static void ask_rate(void)
+{
+    unsigned rate = driver.rate(driver.context);
+
+    if (rate != tick_rate) {
+        tick_rate = rate;
+        tick_owed = 0;
+    }
+}
+
+/* All time passes here, and the sound driver runs in it. */
+static void pass_time(uint32_t ms)
+{
+    if (!has_driver || in_tick) {
+        now_ms += ms;
+        return;
+    }
+
+    for (uint32_t i = 0; i < ms; i++) {
+        now_ms++;
+        ask_rate();
+        tick_owed += tick_rate;
+
+        while (tick_rate > 0 && tick_owed >= 1000) {
+            tick_owed -= 1000;
+            in_tick = true;
+            driver.tick(driver.context);
+            in_tick = false;
+            ask_rate();
+        }
+    }
+}
 
 void headless_push(host_event_type_t type, uint8_t scan_code, uint32_t delay_ms)
 {
@@ -40,7 +79,7 @@ void headless_push(host_event_type_t type, uint8_t scan_code, uint32_t delay_ms)
 
 void headless_advance(uint32_t ms)
 {
-    now_ms += ms;
+    pass_time(ms);
 }
 
 void headless_set_time_limit(uint32_t ms)
@@ -114,10 +153,10 @@ void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
     (void)rgb;
     memcpy(last_pixels, pixels, (size_t)PICTURE_W * (size_t)picture_h);
     present_count++;
-    now_ms += present_time_ms;
+    pass_time(present_time_ms);
     if (refresh_rate > 0) {
         uint64_t refresh = (uint64_t)now_ms * refresh_rate / 1000 + 1;
-        now_ms = (uint32_t)((refresh * 1000 + refresh_rate - 1) / refresh_rate);
+        pass_time((uint32_t)((refresh * 1000 + refresh_rate - 1) / refresh_rate) - now_ms);
     }
     if (present_callback != NULL) {
         present_callback();
@@ -144,7 +183,7 @@ uint32_t host_time_ms(void)
 
 void host_sleep_ms(unsigned ms)
 {
-    now_ms += ms;
+    pass_time(ms);
     if (now_ms > time_limit_ms) {
         fprintf(stderr, "headless host: time limit reached\n");
         exit(4);
@@ -166,6 +205,53 @@ void host_stop_sound(void)
 void host_soften_sound(bool soft)
 {
     soft_sound = soft;
+}
+
+void host_start_sound_driver(const host_sound_driver_t *new_driver)
+{
+    driver = *new_driver;
+    has_driver = true;
+    tick_rate = tick_owed = 0;
+}
+
+void host_stop_sound_driver(void)
+{
+    has_driver = false;
+}
+
+void host_lock_sound(void)
+{
+    lock_depth++;
+}
+
+void host_unlock_sound(void)
+{
+    assert(lock_depth > 0);
+    lock_depth--;
+}
+
+void host_write_chip(host_chip_t chip, uint8_t reg, uint16_t value)
+{
+    assert(in_tick || lock_depth > 0);
+
+    if (chip_callback != NULL) {
+        chip_callback(chip, reg, value);
+    }
+}
+
+void headless_on_chip_write(void (*callback)(host_chip_t chip, uint8_t reg, uint16_t value))
+{
+    chip_callback = callback;
+}
+
+int headless_sound_lock_depth(void)
+{
+    return lock_depth;
+}
+
+bool headless_has_sound_driver(void)
+{
+    return has_driver;
 }
 
 bool headless_sound_is_soft(void)

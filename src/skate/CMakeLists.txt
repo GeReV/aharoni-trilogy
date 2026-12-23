@@ -27,7 +27,7 @@ endif()
 
 games_add_program(skate_view skate_game src/skate/viewer/main.c src/skate/viewer/viewer.c src/skate/app/find_assets.c
   src/skate/app/extract_command.c)
-games_add_program(skate skate_game src/skate/app/main.c src/skate/app/find_assets.c src/skate/app/extract_command.c)
+games_add_music_program(skate skate_game src/skate/app/main.c src/skate/app/find_assets.c src/skate/app/extract_command.c)
 
 games_add_test(skate_test_game_core skate_game tests/skate/c/test_game_core.c src/host/headless/host_headless.c)
 games_add_test(skate_test_hud skate_game tests/skate/c/test_hud.c src/host/headless/host_headless.c)

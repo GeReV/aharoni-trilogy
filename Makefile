@@ -22,7 +22,9 @@ DOS := build/dos
 dos_objects = $(patsubst %.c,$(DOS)/obj/%.obj,$(1))
 # What every game's DOS program is linked with.
 DOS_COMMON := $(call dos_objects,$(wildcard src/common/*.c third_party/cjson/*.c third_party/stb/*.c))
-DOS_HOST := $(call dos_objects,$(wildcard src/host/dos/*.c))
+DOS_HOST := $(call dos_objects,$(filter-out src/host/dos/driver_dos.c,$(wildcard src/host/dos/*.c)))
+# Only for games with their own sound driver.
+DOS_DRIVER := $(call dos_objects,src/host/dos/driver_dos.c)
 DOS_FILES := $(call dos_objects,src/host/files.c)
 DOS_TOOLS := $(DOS)/testhost.exe $(DOS)/typer.exe
 DOS_HEADERS := $(wildcard src/*/*.h src/*/*/*.h third_party/*/*.h)
@@ -61,7 +63,7 @@ test-asan: $(GAMES:%=%-test-asan)
 
 dos: $(GAMES:%=%-dos)
 
-dos-check: $(DOS_COMMON) $(DOS_HOST) $(DOS_FILES) $(GAMES:%=%-dos-check)
+dos-check: $(DOS_COMMON) $(DOS_HOST) $(DOS_DRIVER) $(DOS_FILES) $(GAMES:%=%-dos-check)
 
 dos-test: $(GAMES:%=%-dos-test)
 

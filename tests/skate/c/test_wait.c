@@ -57,6 +57,43 @@ static void test_no_burst_after_a_long_stop(void)
     CHECK(second - first >= 54 && host_time_ms() - second >= 54);
 }
 
+static int driver_ticks;
+
+static unsigned driver_rate(void *context)
+{
+    (void)context;
+    return 96;
+}
+
+static void driver_tick(void *context)
+{
+    (void)context;
+    driver_ticks++;
+}
+
+/* The host's part: the driver runs whenever time passes. */
+static void test_driver_runs_with_the_time(void)
+{
+    static const host_sound_driver_t driver = {driver_rate, driver_tick, NULL};
+    static const uint8_t pixels[SCREEN_W * SCREEN_H];
+    static const uint8_t rgb[256][3];
+
+    host_start_sound_driver(&driver);
+    headless_set_present_time(50);
+
+    for (int i = 0; i < 10; i++) {
+        host_sleep_ms(20);
+        headless_advance(30);
+        host_present(pixels, rgb);
+    }
+
+    headless_set_present_time(0);
+    CHECK(driver_ticks >= 95 && driver_ticks <= 97 && headless_has_sound_driver());
+    host_stop_sound_driver();
+    headless_advance(1000);
+    CHECK(driver_ticks <= 97 && !headless_has_sound_driver());
+}
+
 static void test_pass_and_fade(void)
 {
     start();
@@ -215,6 +252,7 @@ int main(int argc, char **argv)
     }
     test_frame_pace();
     test_no_burst_after_a_long_stop();
+    test_driver_runs_with_the_time();
     test_pass_and_fade();
     test_key_repeat();
     test_z_and_x_come_up();

@@ -104,9 +104,17 @@ function(games_add_program name library)
   target_link_libraries(${name} PRIVATE SDL3::SDL3)
 endfunction()
 
+# The same with its own sound driver (host.h).
+function(games_add_music_program name library)
+  games_add_program(${name} ${library} ${ARGN} src/host/chips.c src/host/sdl/driver_sdl.c)
+  target_link_libraries(${name} PRIVATE games_emu8950)
+endfunction()
+
 games_add_test(test_speaker games_common tests/common/test_speaker.c src/host/speaker.c)
 games_add_test(test_chips games_common tests/common/test_chips.c src/host/chips.c)
 target_link_libraries(test_chips PRIVATE games_emu8950)
+games_add_test(test_driver_sdl games_common tests/common/test_driver_sdl.c src/host/chips.c src/host/sdl/driver_sdl.c)
+target_link_libraries(test_driver_sdl PRIVATE games_emu8950 SDL3::SDL3)
 games_add_test(test_key_decoder games_common tests/common/test_key_decoder.c src/host/dos/key_decoder.c)
 games_add_test(test_picture_size games_common tests/common/test_picture_size.c src/host/headless/host_headless.c)
 games_add_test(test_palette games_common tests/common/test_palette.c)

@@ -34,6 +34,15 @@ void headless_on_sound(void (*callback)(const host_tone_t *tones, int count, boo
 /* What the game last told host_soften_sound. */
 bool headless_sound_is_soft(void);
 
+/* Called for each write of the sound driver to a chip; NULL for nothing. The driver's ticks come while time passes. */
+void headless_on_chip_write(void (*callback)(host_chip_t chip, uint8_t reg, uint16_t value));
+
+/* How many locks of the sound are not undone. */
+int headless_sound_lock_depth(void);
+
+/* Is a sound driver started and not stopped? */
+bool headless_has_sound_driver(void);
+
 int headless_shutdown_count(void);
 
 #endif

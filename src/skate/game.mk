@@ -44,12 +44,12 @@ skate-dos-test: build $(SKATE_DOS_DIR)/skview.exe $(SKATE_DOS_DIR)/skate.exe $(D
 skate-dos-dist:
 	@:
 
-$(SKATE_DOS_DIR)/skview.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_APP) $(SKATE_DOS_VIEWER) $(DOS_FILES) $(DOS_HOST)
+$(SKATE_DOS_DIR)/skview.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_APP) $(SKATE_DOS_VIEWER) $(DOS_FILES) $(DOS_HOST) $(DOS_DRIVER)
 	@mkdir -p $(@D)
 	@echo "wlink $@"
 	@$(DOS_LINK)
 
-$(SKATE_DOS_DIR)/skate.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_APP) $(SKATE_DOS_MAIN) $(DOS_FILES) $(DOS_HOST)
+$(SKATE_DOS_DIR)/skate.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_APP) $(SKATE_DOS_MAIN) $(DOS_FILES) $(DOS_HOST) $(DOS_DRIVER)
 	@mkdir -p $(@D)
 	@echo "wlink $@"
 	@$(DOS_LINK)
