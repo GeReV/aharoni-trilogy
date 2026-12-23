@@ -10,7 +10,6 @@
 enum {
     POLL_MS = 5,
     PRESENT_EVERY_MS = 20,
-    MAX_SOUND_MS = 1000,
     MAX_LATE_MS = 100, /* a fade or a scene that is further behind does not catch up */
     UPDATE_MS = 110    /* two ticks */
 };
@@ -35,31 +34,6 @@ static uint32_t tick_start_ms(void)
 {
     uint32_t now = host_time_ms();
     return now - (uint32_t)((uint64_t)now * CLOCK_HZ % CLOCKS_PER_TICK_MS / CLOCK_HZ);
-}
-
-/* The sound driver's ticks for the time since it last ran. */
-static void run_sound(game_t *g)
-{
-    uint32_t now = host_time_ms();
-    uint32_t ms = now - g->sound_at_ms;
-    g->sound_at_ms = now;
-    if (ms > MAX_SOUND_MS) {
-        ms = MAX_SOUND_MS;
-    }
-    unsigned rate = sound_ticks_per_second(&g->sound);
-    if (rate == 0) {
-        g->sound_owed = 0;
-        return;
-    }
-    g->sound_owed += ms * rate;
-    while (g->sound_owed >= 1000) {
-        g->sound_owed -= 1000;
-        sound_tick(&g->sound);
-        if (sound_ticks_per_second(&g->sound) != rate) {
-            g->sound_owed = 0; /* the rest of the time was at the new rate; near enough */
-            return;
-        }
-    }
 }
 
 /* Returns true if it pressed a key. */
@@ -186,14 +160,12 @@ static void idle(game_t *g, uint32_t *presented_at_ms)
     }
     host_sleep_ms(POLL_MS);
     take_events(g);
-    run_sound(g);
 }
 
 /* The same while things move between two updates. */
 static void idle_sliding(game_t *g)
 {
     motion_round(g);
-    run_sound(g);
 
     bool changed = take_events(g);
 
@@ -209,7 +181,6 @@ static void wait_for_update(game_t *g, uint32_t from_ms, uint32_t until_ms, bool
 
     motion_wait_begins(g, until_ms);
     take_events(g);
-    run_sound(g);
 
     if (motion_is_drawing(g)) {
         motion_update_done(g, from_ms);
@@ -313,12 +284,10 @@ static void sleep_until(game_t *g, uint32_t until_ms)
     int32_t left;
 
     take_events(g);
-    run_sound(g);
 
     while ((left = (int32_t)(until_ms - host_time_ms())) > 0) {
         host_sleep_ms(left < POLL_MS ? (unsigned)left : POLL_MS);
         take_events(g);
-        run_sound(g);
     }
 }
 

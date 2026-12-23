@@ -84,7 +84,6 @@ static void start(void)
 {
     start_level();
     g.smooth = true;
-    g.sound_at_ms = host_time_ms();
     set_rate(30, 0);
     headless_set_time_limit(host_time_ms() + 600000);
     headless_on_present(note_picture);

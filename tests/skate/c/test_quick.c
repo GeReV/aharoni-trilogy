@@ -302,7 +302,6 @@ static void start_facing(place_t place, int dir)
     g.smooth = true;
     g.quick.playing = true;
     g.detail = 0;
-    g.sound_at_ms = host_time_ms();
     after_update = NULL;
 
     if (dir < 0) {

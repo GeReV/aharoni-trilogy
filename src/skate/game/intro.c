@@ -100,7 +100,7 @@ static void credits(game_t *g)
     }
     do {
         picture_t *p = record_frame(g);
-        uint16_t clock = g->sound.song_ticks;
+        uint16_t clock = sound_song_ticks(&g->sound);
         g->font = 0;
         if (clock >= 200 && clock < 1200) {
             text_record_c(g, p, 140, 80, ":\x85\x81\x9A\x8B"); /* logical 'כתבו:', Written by: */
@@ -116,7 +116,7 @@ static void credits(game_t *g)
         }
         scene_finish(g);
         wait_show_page(g);
-    } while (g->sound.song_ticks <= 1400 && !keys_pending(&g->keys));
+    } while (sound_song_ticks(&g->sound) <= 1400 && !keys_pending(&g->keys));
 }
 
 /* scn_TileToObject, SKATE 19c7:02d6: two cells of the map become a falling piece. */

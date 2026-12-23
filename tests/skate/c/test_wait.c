@@ -21,7 +21,6 @@ static void start(void)
     sound_init(&g.sound, &songs, SOUND_SPEAKER, NULL, NULL);
     g.sound.on = true;
     sound_start(&g.sound);
-    g.sound_at_ms = host_time_ms();
     headless_set_time_limit(host_time_ms() + 600000);
 }
 
@@ -37,7 +36,7 @@ static void test_frame_pace(void)
     CHECK(took > 9880 && took < 10120);
 }
 
-static void test_no_burst_after_a_long_stop(void)
+static void test_the_host_runs_the_sound(void)
 {
     start();
     for (int i = 0; i < 4; i++) {
@@ -49,7 +48,7 @@ static void test_no_burst_after_a_long_stop(void)
     uint32_t ticks = g.sound.tick;
     headless_advance(60000);
     wait_frame(&g);
-    CHECK(g.sound.tick - ticks <= 140 + 30);
+    CHECK(g.sound.tick == ticks); /* no driver was started */
     uint32_t first = host_time_ms();
     wait_frame(&g);
     uint32_t second = host_time_ms();
@@ -208,15 +207,18 @@ static void test_hooks(void)
 /* Runs last of all at exit, after host_shutdown. */
 static void check_shutdown(void)
 {
-    if (headless_shutdown_count() != 1) {
+    if (headless_shutdown_count() != 1 || headless_has_sound_driver() || headless_sound_lock_depth() != 0) {
         _Exit(3);
     }
 }
 
 static int run_child(const char *what)
 {
+    static const host_sound_driver_t driver = {driver_rate, driver_tick, NULL};
+
     atexit(check_shutdown);
     start();
+    host_start_sound_driver(&driver);
     headless_push(HOST_EVENT_QUIT, 0, 40);
     if (strcmp(what, "quit-frame") == 0) {
         for (int i = 0; i < 3; i++) {
@@ -251,7 +253,7 @@ int main(int argc, char **argv)
         return run_child(argv[1]);
     }
     test_frame_pace();
-    test_no_burst_after_a_long_stop();
+    test_the_host_runs_the_sound();
     test_driver_runs_with_the_time();
     test_pass_and_fade();
     test_key_repeat();

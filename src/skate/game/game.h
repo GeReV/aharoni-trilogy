@@ -158,8 +158,6 @@ struct game {
     uint8_t repeat_key; /* 0: none */
     uint32_t repeat_at_ms;
     uint8_t last_tick; /* eng_LastTick: the low byte of the clock's count at the last update */
-    uint32_t sound_at_ms; /* the sound has run until then */
-    uint32_t sound_owed; /* thousandths of a tick */
     sound_t sound;
     const tile_set_t *tile_set; /* of the map */
     uint8_t font; /* fnt_Cur */

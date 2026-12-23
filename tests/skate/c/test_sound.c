@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "host/headless/host_headless.h"
 #include "skate/game/songs.h"
 #include "skate/game/sound.h"
 #include "tests/common/check.h"
@@ -252,6 +253,45 @@ static void test_loading(const char *folder)
     songs_free(&loaded);
 }
 
+static int deepest;
+
+static void log_depth(void *context, uint32_t tick, chip_write_t write)
+{
+    (void)context;
+    (void)tick;
+    (void)write;
+    deepest = headless_sound_lock_depth() > deepest ? headless_sound_lock_depth() : deepest;
+    CHECK(headless_sound_lock_depth() > 0);
+}
+
+/* What the game calls keeps the host's sound thread out while it changes the driver, and lets it in again. */
+static void test_locks(void)
+{
+    static const uint8_t events[] = {0, 0, 0x30, 0, 0};
+    uint32_t seed = 1;
+
+    make_bank(events, 1);
+
+    for (int mode = SOUND_ADLIB; mode <= SOUND_SPEAKER; mode += SOUND_SPEAKER) {
+        deepest = 0;
+        sound_init(&s, &songs, (sound_mode_t)mode, log_depth, NULL);
+        sound_start(&s);
+        sound_set_on(&s, true);
+        sound_load_bank(&s, 0, BANK_AT);
+        sound_play_song(&s, 0, 0, true);
+        sound_play_effect(&s, &seed, SND_FIRE);
+        sound_play_effect(&s, &seed, SND_FLYER);
+        sound_fade_out(&s);
+        sound_silence(&s);
+        sound_start_speaker_music(&s, 0);
+        sound_stop_speaker_music(&s);
+        sound_shutdown(&s);
+        CHECK(deepest == 1 && headless_sound_lock_depth() == 0);
+    }
+
+    CHECK(sound_song_ticks(&s) == s.song_ticks && headless_sound_lock_depth() == 0);
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2) {
@@ -265,6 +305,7 @@ int main(int argc, char **argv)
     test_effects();
     test_speaker_sweep();
     test_speaker_music();
+    test_locks();
     test_loading(argv[1]);
     return check_result();
 }

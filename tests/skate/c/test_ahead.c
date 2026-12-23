@@ -43,6 +43,7 @@ static const picture_t *look(void)
     /* NOLINTNEXTLINE(bugprone-suspicious-memory-comparison,cert-exp42-c,cert-flp37-c): memcpy made both, padding too */
     CHECK(memcmp(&before, &g, sizeof g) == 0);
     CHECK(host_time_ms() == time && headless_present_count() == pictures && chip_writes == 0);
+    CHECK(headless_sound_lock_depth() == 0);
     CHECK(fopen(g.scores_path, "rb") == NULL);
     return p;
 }

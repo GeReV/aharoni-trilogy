@@ -3,6 +3,7 @@
 #include <setjmp.h>
 #include <string.h>
 
+#include "host/host.h"
 #include "skate/game/level.h"
 
 static jmp_buf way_out;
@@ -22,7 +23,9 @@ const picture_t *ahead_picture(const game_t *g)
         return NULL;
     }
 
+    host_lock_sound(); /* or the driver would change it meanwhile */
     copy = *g;
+    host_unlock_sound();
     copy.ahead = true;
     copy.in_level = false;
     copy.sound.write = NULL; /* its sound still runs, for the random numbers it takes */

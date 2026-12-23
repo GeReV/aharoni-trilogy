@@ -112,8 +112,14 @@ void sound_start_speaker_music(sound_t *s, uint16_t start);
 /* snd_SpeakerStopMusic, SKATE 1ded:0e47 */
 void sound_stop_speaker_music(sound_t *s);
 
+/* The song's clock, which the intro's credits follow. */
+uint16_t sound_song_ticks(const sound_t *s);
+
 /* How many ticks a second the driver wants now; 0 when it wants none. */
 unsigned sound_ticks_per_second(const sound_t *s);
+
+/* sound_tick and sound_ticks_per_second are the host's, which may call them on a thread of its own at any moment. The
+ * other functions keep it out while they work. */
 
 /* What TIMER.ASM's INT 8 handler does with one tick. */
 void sound_tick(sound_t *s);

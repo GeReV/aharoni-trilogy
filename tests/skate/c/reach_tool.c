@@ -215,7 +215,6 @@ static void rest(int x, int y, int dir, bool original)
 static end_t try_action(const action_t *action, bool original, uint32_t delay)
 {
     g = rested[original];
-    g.sound_at_ms = host_time_ms();
     (void)update(); /* the clocks start again */
     (void)update();
 

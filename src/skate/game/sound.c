@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "common/random.h"
+#include "host/host.h"
 
 enum {
     TIMER_SONG_HZ = 96,
@@ -242,7 +243,7 @@ static void speaker_tone(sound_t *s, uint16_t divisor)
 }
 
 /* snd_AdlibSilence, SKATE 1ded:0bf1 */
-void sound_silence(sound_t *s)
+static void silence(sound_t *s)
 {
     if (s->mode == SOUND_SPEAKER) {
         return;
@@ -289,7 +290,7 @@ static uint16_t song_tick(sound_t *s)
 {
     if (s->master_volume <= 50) {
         s->fading = false;
-        sound_silence(s);
+        silence(s);
     }
     if (s->fading) {
         set_master_volume(s, s->master_volume - 2);
@@ -355,7 +356,7 @@ void sound_tick(sound_t *s)
 }
 
 /* snd_Start, SKATE 1ded:0d20 */
-void sound_start(sound_t *s)
+static void start(sound_t *s)
 {
     if (s->mode != SOUND_SPEAKER) {
         adlib_reset(s);
@@ -372,10 +373,10 @@ void sound_start(sound_t *s)
 }
 
 /* snd_Shutdown, SKATE 1ded:0e5f */
-void sound_shutdown(sound_t *s)
+static void shut_down(sound_t *s)
 {
     if (s->mode != SOUND_SPEAKER) {
-        sound_silence(s);
+        silence(s);
         adlib_reset(s);
         return;
     }
@@ -384,7 +385,7 @@ void sound_shutdown(sound_t *s)
 }
 
 /* snd_LoadSongBank, SKATE 1ded:09ca */
-void sound_load_bank(sound_t *s, int slot, long offset)
+static void load_bank(sound_t *s, int slot, long offset)
 {
     if (s->mode == SOUND_SPEAKER) {
         return;
@@ -400,12 +401,12 @@ void sound_load_bank(sound_t *s, int slot, long offset)
 }
 
 /* snd_PlaySong, SKATE 1ded:0c48 */
-void sound_play_song(sound_t *s, int bank, int song, bool loop)
+static void play_song(sound_t *s, int bank, int song, bool loop)
 {
     if (s->mode == SOUND_SPEAKER) {
         return;
     }
-    sound_silence(s);
+    silence(s);
     s->song_start = song < s->banks[bank].count ? s->banks[bank].items[song] : SONG_BANK_SIZE;
     s->song_position = s->song_start;
     s->tick_count = 1;
@@ -419,13 +420,13 @@ void sound_play_song(sound_t *s, int bank, int song, bool loop)
 }
 
 /* snd_FadeOutSong, SKATE 1ded:0ceb */
-void sound_fade_out(sound_t *s)
+static void fade_out(sound_t *s)
 {
     s->fading = true;
 }
 
 /* snd_SetSoundOn, SKATE 1ded:0cf5 */
-void sound_set_on(sound_t *s, bool on)
+static void set_on(sound_t *s, bool on)
 {
     s->on = on;
     if (s->mode != SOUND_SPEAKER) {
@@ -440,7 +441,7 @@ typedef struct sweep {
 } sweep_t;
 
 /* snd_PlayEffect, SKATE 1ded:04c2 */
-void sound_play_effect(sound_t *s, uint32_t *random_seed, sound_effect_t effect)
+static void play_effect(sound_t *s, uint32_t *random_seed, sound_effect_t effect)
 {
     /* The AdLib's note and volume of each effect; note -1: none. */
     static const int notes[17][2] = {{0x3C, 0x80}, {0x14, 0x80}, {0x32, 0x80}, {0x46, 0x80}, {5, 0x64},    {0, 0x80},
@@ -470,7 +471,7 @@ void sound_play_effect(sound_t *s, uint32_t *random_seed, sound_effect_t effect)
 }
 
 /* snd_SpeakerMusicStart, SKATE 1ded:0e17 */
-void sound_start_speaker_music(sound_t *s, uint16_t start)
+static void start_speaker_music(sound_t *s, uint16_t start)
 {
     s->speaker_loop = start;
     s->speaker_index = start;
@@ -482,7 +483,7 @@ void sound_start_speaker_music(sound_t *s, uint16_t start)
 }
 
 /* snd_SpeakerStopMusic, SKATE 1ded:0e47 */
-void sound_stop_speaker_music(sound_t *s)
+static void stop_speaker_music(sound_t *s)
 {
     s->tick_enabled = 0;
     speaker_off(s);
@@ -493,4 +494,84 @@ void sound_stop_speaker_music(sound_t *s)
 unsigned sound_ticks_per_second(const sound_t *s)
 {
     return s->tick_enabled != 0 ? s->rate : 0;
+}
+
+uint16_t sound_song_ticks(const sound_t *s)
+{
+    host_lock_sound();
+    uint16_t ticks = s->song_ticks;
+    host_unlock_sound();
+    return ticks;
+}
+
+/* ---- what the game calls, with the host's sound thread kept out ---- */
+
+void sound_start(sound_t *s)
+{
+    host_lock_sound();
+    start(s);
+    host_unlock_sound();
+}
+
+void sound_shutdown(sound_t *s)
+{
+    host_lock_sound();
+    shut_down(s);
+    host_unlock_sound();
+}
+
+void sound_load_bank(sound_t *s, int slot, long offset)
+{
+    host_lock_sound();
+    load_bank(s, slot, offset);
+    host_unlock_sound();
+}
+
+void sound_play_song(sound_t *s, int bank, int song, bool loop)
+{
+    host_lock_sound();
+    play_song(s, bank, song, loop);
+    host_unlock_sound();
+}
+
+void sound_silence(sound_t *s)
+{
+    host_lock_sound();
+    silence(s);
+    host_unlock_sound();
+}
+
+void sound_fade_out(sound_t *s)
+{
+    host_lock_sound();
+    fade_out(s);
+    host_unlock_sound();
+}
+
+void sound_set_on(sound_t *s, bool on)
+{
+    host_lock_sound();
+    set_on(s, on);
+    host_unlock_sound();
+}
+
+void sound_play_effect(sound_t *s, uint32_t *random_seed, sound_effect_t effect)
+{
+    host_lock_sound();
+    play_effect(s, random_seed, effect);
+    host_unlock_sound();
+}
+
+void sound_start_speaker_music(sound_t *s, uint16_t start)
+{
+    host_lock_sound();
+    start_speaker_music(s, start);
+    host_unlock_sound();
+}
+
+void sound_stop_speaker_music(sound_t *s)
+{
+    host_lock_sound();
+    stop_speaker_music(s);
+    host_unlock_sound();
 }

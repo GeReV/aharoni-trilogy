@@ -32,7 +32,8 @@ games_add_music_program(skate skate_game src/skate/app/main.c src/skate/app/find
 games_add_test(skate_test_game_core skate_game tests/skate/c/test_game_core.c src/host/headless/host_headless.c)
 games_add_test(skate_test_hud skate_game tests/skate/c/test_hud.c src/host/headless/host_headless.c)
 
-games_add_executable(skate_test_sound skate_game tests/skate/c/test_sound.c)
+games_add_executable(skate_test_sound skate_game tests/skate/c/test_sound.c
+  src/host/headless/host_headless.c)
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/sound_files)
 add_test(NAME skate_test_sound COMMAND skate_test_sound ${CMAKE_CURRENT_BINARY_DIR}/sound_files)
 
