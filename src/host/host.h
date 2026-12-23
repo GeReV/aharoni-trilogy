@@ -71,6 +71,33 @@ void host_stop_sound(void);
  * host that cannot do it does nothing. */
 void host_soften_sound(bool soft);
 
+/* A program's own sound driver, beside the tones above. The host calls tick rate() times a second, from its sound
+ * thread or a timer interrupt, and asks for the rate again after each; 0: no ticks. */
+typedef struct host_sound_driver {
+    unsigned (*rate)(void *context);
+    void (*tick)(void *context);
+    void *context;
+} host_sound_driver_t;
+
+typedef enum host_chip {
+    HOST_CHIP_OPL2, /* the AdLib card: reg, value */
+    HOST_CHIP_SPEAKER_DIVISOR, /* value; starts the wave anew */
+    HOST_CHIP_SPEAKER_GATE /* value: port 61h; the speaker sounds when bits 0 and 1 are both set */
+} host_chip_t;
+
+/* The host copies the driver. Without a sound device the ticks still come. */
+void host_start_sound_driver(const host_sound_driver_t *driver);
+
+/* No tick runs once it returns. Harmless when none was started. Call it before host_shutdown. */
+void host_stop_sound_driver(void);
+
+/* No tick runs until the unlock. Locks may be nested. */
+void host_lock_sound(void);
+void host_unlock_sound(void);
+
+/* From a tick, or with the sound locked. */
+void host_write_chip(host_chip_t chip, uint8_t reg, uint16_t value);
+
 /* The program's own folder, ending in a separator, or "" if unknown. Works before host_init. */
 const char *host_program_directory(void);
 

@@ -45,6 +45,14 @@ else()
   target_link_libraries(games_third_party PUBLIC m)
 endif()
 
+# Apart from the others: only a game with music for the AdLib links it.
+add_library(games_emu8950 STATIC third_party/emu8950/emu8950.c third_party/emu8950/emuadpcm.c)
+if(MSVC)
+  target_compile_definitions(games_emu8950 PRIVATE _CRT_SECURE_NO_WARNINGS)
+else()
+  target_link_libraries(games_emu8950 PUBLIC m)
+endif()
+
 file(GLOB common_sources CONFIGURE_DEPENDS src/common/*.c)
 add_library(games_common STATIC ${common_sources})
 # src for the code itself, the root for third_party/ and tests/
@@ -94,6 +102,8 @@ function(games_add_program name library)
 endfunction()
 
 games_add_test(test_speaker games_common tests/common/test_speaker.c src/host/speaker.c)
+games_add_test(test_chips games_common tests/common/test_chips.c src/host/chips.c)
+target_link_libraries(test_chips PRIVATE games_emu8950)
 games_add_test(test_key_decoder games_common tests/common/test_key_decoder.c src/host/dos/key_decoder.c)
 games_add_test(test_picture_size games_common tests/common/test_picture_size.c src/host/headless/host_headless.c)
 games_add_test(test_palette games_common tests/common/test_palette.c)

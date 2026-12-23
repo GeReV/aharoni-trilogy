@@ -21,7 +21,7 @@ DOS := build/dos
 # $(call dos_objects,C FILES): their object files.
 dos_objects = $(patsubst %.c,$(DOS)/obj/%.obj,$(1))
 # What every game's DOS program is linked with.
-DOS_COMMON := $(call dos_objects,$(wildcard src/common/*.c third_party/*/*.c))
+DOS_COMMON := $(call dos_objects,$(wildcard src/common/*.c third_party/cjson/*.c third_party/stb/*.c))
 DOS_HOST := $(call dos_objects,$(wildcard src/host/dos/*.c))
 DOS_FILES := $(call dos_objects,src/host/files.c)
 DOS_TOOLS := $(DOS)/testhost.exe $(DOS)/typer.exe
