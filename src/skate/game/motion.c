@@ -47,10 +47,30 @@ static void present(const game_t *g, const uint8_t *pixels)
     host_present(pixels, rgb);
 }
 
+/* What was drawn between two updates, with the panel of the shown page. */
+static const uint8_t *canvas_pixels(const game_t *g)
+{
+    const size_t panel = (size_t)SCREEN_W * PLAYFIELD_H;
+
+    memcpy(canvas.pages[0] + panel, render_shown_pixels(&g->renderer) + panel, sizeof canvas.pages[0] - panel);
+    return canvas.pages[0];
+}
+
 void motion_show_page(game_t *g)
 {
     g->motion.active = false;
+    g->motion.holds_level = false;
     present(g, render_shown_pixels(&g->renderer));
+}
+
+void motion_hold(game_t *g)
+{
+    if (g->motion.holds_level) {
+        g->motion.active = false;
+        present(g, canvas_pixels(g));
+    } else {
+        motion_show_page(g);
+    }
 }
 
 static int progress_at(const motion_t *m, uint32_t time)
@@ -140,7 +160,7 @@ void motion_update_done(game_t *g, uint32_t from_ms)
     uint32_t time = host_time_ms();
 
     if (picture_count(&g->pictures) == 1) {
-        m->active = false; /* after a cut: nothing on the screen belongs to this picture */
+        m->active = m->holds_level = false; /* after a cut: nothing on the screen belongs to this picture */
     }
 
     if (m->active && (int32_t)(from_ms - m->start_ms) >= 0) {
@@ -175,16 +195,15 @@ static const uint8_t *picture_now(game_t *g)
     }
 
     if (!m->active) {
+        m->holds_level = false;
         return page;
     }
 
-    const size_t panel = (size_t)SCREEN_W * PLAYFIELD_H;
-
     quick_place_in_slide(g, &m->slide, host_time_ms());
     slide_draw(&m->slide, &canvas, progress_at(m, host_time_ms()));
-    memcpy(canvas.pages[0] + panel, page + panel, sizeof canvas.pages[0] - panel);
     m->composed = true;
-    return canvas.pages[0];
+    m->holds_level = g->in_level;
+    return canvas_pixels(g);
 }
 
 void motion_round(game_t *g)

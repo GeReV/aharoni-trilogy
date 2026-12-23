@@ -181,7 +181,7 @@ static bool take_events(game_t *g)
 static void idle(game_t *g, uint32_t *presented_at_ms)
 {
     if (host_time_ms() - *presented_at_ms >= PRESENT_EVERY_MS) {
-        motion_show_page(g);
+        motion_hold(g);
         *presented_at_ms = host_time_ms();
     }
     host_sleep_ms(POLL_MS);
@@ -300,7 +300,7 @@ uint8_t wait_key(game_t *g)
         return g->hooks.before_key_wait(g, g->hooks.context);
     }
     uint32_t presented_at_ms = host_time_ms();
-    motion_show_page(g);
+    motion_hold(g);
     while (!keys_pending(&g->keys)) {
         idle(g, &presented_at_ms);
     }
@@ -343,7 +343,7 @@ void wait_palette_level(game_t *g, uint8_t level, uint8_t first, uint8_t last)
     g->fade_step++;
     sleep_until(g, (uint32_t)(((uint64_t)g->fade_step * 1000 + FADE_STEPS_PER_SECOND - 1) / FADE_STEPS_PER_SECOND));
     colors_set_level(&g->colors, level, first, last);
-    motion_show_page(g);
+    motion_hold(g);
 }
 
 void wait_fade_in(game_t *g, uint8_t first, uint8_t last)
@@ -358,4 +358,6 @@ void wait_fade_out(game_t *g, uint8_t first, uint8_t last)
     for (int k = 63; k >= 0; k--) {
         wait_palette_level(g, (uint8_t)(k * 4), first, last);
     }
+
+    g->motion.holds_level = false; /* what comes next is another scene */
 }

@@ -33,4 +33,8 @@ void motion_round(game_t *g);
 /* Shows the shown page. The next slide starts from there. */
 void motion_show_page(game_t *g);
 
+/* Shows what is on the screen again, perhaps in other colours, while a level stands still or ends: its last picture may
+ * be newer than the shown page. Elsewhere that is the shown page. */
+void motion_hold(game_t *g);
+
 #endif

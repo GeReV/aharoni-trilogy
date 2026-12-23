@@ -114,6 +114,7 @@ typedef struct motion {
     uint32_t until_ms;         /* when the next update is expected */
     bool active;
     bool composed; /* a picture of this slide was drawn */
+    bool holds_level; /* the screen shows a picture of a level that was drawn between two updates */
 } motion_t;
 
 /* The skater and the view at a step. */

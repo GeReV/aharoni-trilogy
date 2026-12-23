@@ -78,14 +78,34 @@ static void note_line(uint32_t now, int x)
     seen.uneven |= abs(x - expected) > 2;
 }
 
+/* Does the screen show the same as in the last picture? Below the sign of the mode keys. */
+static bool screen_stays(void)
+{
+    enum {
+        BELOW_SIGN = 40
+    };
+
+    static uint8_t last[SCREEN_W * (PLAYFIELD_H - BELOW_SIGN)];
+    const uint8_t *now = headless_last_pixels() + (size_t)SCREEN_W * BELOW_SIGN;
+    bool same = memcmp(last, now, sizeof last) == 0;
+
+    memcpy(last, now, sizeof last);
+    return same;
+}
+
 static void note_picture(void)
 {
+    bool stays = screen_stays();
     const motion_t *m = &g.motion;
     const slide_t *s = &m->slide;
     int progress = slide_progress(m);
     uint32_t now = host_time_ms();
     int x = 0;
     int y = 0;
+
+    if (!m->active && stays && seen.count > 0) {
+        return;
+    }
 
     if (!m->active) { /* the shown page: what the last update recorded */
         static slide_t page;
@@ -125,6 +145,11 @@ static void note_picture(void)
     seen.y = y;
     seen.view_x = view_x;
     seen.view_y = view_y;
+}
+
+static bool was_never_back(void)
+{
+    return seen.back == 0 && seen.view_back == 0;
 }
 
 /* Forgets all but the last picture. */
@@ -318,6 +343,25 @@ static void test_rides_evenly(void)
         CHECK(!seen.uneven && seen.widest == 2 && seen.widest_view <= 2 && seen.back == 0 && seen.view_back == 0);
         CHECK(abs(g.player.x - (dir > 0 ? START_X : START_X + 40)) >= 224);
         CHECK(abs(abs(seen.x - seen.view_x) - (dir > 0 ? 22 * 8 : 16 * 8)) <= 8);
+    }
+}
+
+/* As fast as the updates, however slow the display is. */
+static void test_slow_displays(void)
+{
+    static const unsigned rates[] = {60, 40, 30, 25, 24, 20};
+
+    for (int i = 0; i < (int)(sizeof rates / sizeof rates[0]); i++) {
+        start_facing(LEVEL_GROUND, -1);
+        g.player.x = 2200;
+        g.scr_x = (int16_t)(g.player.x / 8 - 19);
+        headless_set_refresh_rate(rates[i]);
+        down(SC_LEFT, 0);
+        play(5);
+        int x = g.player.x;
+        play(100);
+        CHECK(abs((x - g.player.x) / 8 - 100) <= 2);
+        headless_set_refresh_rate(0);
     }
 }
 
@@ -845,6 +889,7 @@ static void test_switching_in_the_air(void)
                 CHECK(seen.widest <= 4 && seen.widest_view <= 4 && seen.highest <= 5);
             } else { /* the shown page is up to two columns old, and the original's update adds one */
                 CHECK(seen.widest <= 24 && seen.widest_view <= 16 && seen.highest <= 24);
+                CHECK(was_never_back());
             }
 
             CHECK(g.player.y == FLOOR_Y && !g.keys.down[SC_Z] && !g.keys.down[SC_RIGHT]);
@@ -895,6 +940,7 @@ static void test_interrupted(void)
 
             play(2);
             CHECK(seen.widest <= 8 && seen.widest_view <= 10 && seen.highest <= 16);
+            CHECK(i % 3 != 0 || was_never_back());
 
             if (i % 3 == 1) {
                 CHECK(g.player.state == PS_KILLED && seen.view_back == 0);
@@ -903,10 +949,29 @@ static void test_interrupted(void)
     }
 }
 
+/* The level fades out with the picture that was on the screen. */
+static void test_level_ends(void)
+{
+    for (int smooth = 0; smooth < 2; smooth++) {
+        for (uint32_t delay = 0; delay < 110; delay += 5) {
+            start_facing(LEVEL_GROUND, 1);
+            g.smooth = smooth != 0;
+            down(SC_RIGHT, delay);
+            play(9);
+            look_again();
+            wait_fade_out(&g, 1, 236);
+            CHECK(seen.widest == 0 && seen.widest_view == 0 && seen.highest == 0);
+            wait_fade_in(&g, 1, 236); /* of the menu, say */
+            CHECK(memcmp(headless_last_pixels(), render_shown_pixels(&g.renderer), (size_t)SCREEN_W * SCREEN_H) == 0);
+        }
+    }
+}
+
 int main(void)
 {
     host_set_picture_size(SCREEN_W, SCREEN_H);
     test_rides_evenly();
+    test_slow_displays();
     test_answers_at_once();
     test_never_pulled_back();
     test_a_tap_is_one_column();
@@ -925,5 +990,6 @@ int main(void)
     test_turns_in_the_air();
     test_switching_in_the_air();
     test_interrupted();
+    test_level_ends();
     return check_result();
 }

@@ -24,6 +24,7 @@ typedef struct seen {
     uint32_t time;
     int update;
     bool classic; /* it is the shown page itself */
+    bool still;   /* the same as the picture before it */
     bool moved;   /* it is not as it was when the key went down */
 } seen_t;
 
@@ -50,6 +51,7 @@ static void note_picture(void)
     const uint8_t *last = headless_last_pixels();
     const uint8_t *page = render_shown_pixels(&g.renderer);
     const slide_t *slide = &g.motion.slide;
+    static uint8_t before[SCREEN_W * SCREEN_H];
 
     bad_panel |= memcmp(last + PLAYFIELD_PIXELS, page + PLAYFIELD_PIXELS, SCREEN_W * SCREEN_H - PLAYFIELD_PIXELS) != 0;
     streak |= g.motion.active && (abs(slide->to.camera.x - slide->from_camera.x) > widest_view_step ||
@@ -65,8 +67,11 @@ static void note_picture(void)
         p->time = host_time_ms();
         p->update = update;
         p->classic = memcmp(last + BELOW_SIGN, page + BELOW_SIGN, SCREEN_W * SCREEN_H - BELOW_SIGN) == 0;
+        p->still = memcmp(last + BELOW_SIGN, before + BELOW_SIGN, SCREEN_W * SCREEN_H - BELOW_SIGN) == 0;
         p->moved = memcmp(last + BELOW_SIGN, rest + BELOW_SIGN, PLAYFIELD_PIXELS - BELOW_SIGN) != 0;
     }
+
+    memcpy(before, last, sizeof before);
 }
 
 static void set_rate(unsigned fps, unsigned refresh)
@@ -387,8 +392,9 @@ static void switch_in(moment_t moment, uint8_t key, const char *sign, bool origi
     CHECK(strcmp(g.notice.text, sign) == 0 && g.original == original && g.smooth == smooth);
     check_keys();
 
-    for (int i = 0; i < seen_count; i++) {
-        CHECK(pictures[i].time < pressed || pictures[i].classic || motion_is_smooth(&g));
+    for (int i = 0; i < seen_count; i++) { /* the last picture stays until the next update */
+        const seen_t *p = &pictures[i];
+        CHECK(p->time < pressed || p->classic || p->still || motion_is_smooth(&g));
     }
 
     while (seen_count > 0 && moment == IN_HINT && keys_pending(&g.keys)) {

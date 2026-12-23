@@ -425,8 +425,10 @@ bool quick_take_steps(game_t *g)
         return false;
     }
 
-    if ((int32_t)(host_time_ms() - q->clock_ms) > UPDATE_MS) {
-        q->clock_ms = host_time_ms(); /* after a pause */
+    uint32_t next = q->clock_ms + (uint32_t)q->step * UPDATE_MS / STEPS;
+
+    if ((int32_t)(host_time_ms() - next) > UPDATE_MS) { /* after a pause; a slow display catches up instead */
+        q->clock_ms = host_time_ms();
         q->step = 0;
     }
 
