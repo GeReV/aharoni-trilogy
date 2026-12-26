@@ -14,6 +14,7 @@ SKATE_DOS_GAME := $(call dos_objects,$(wildcard src/skate/render/*.c src/skate/g
 SKATE_DOS_APP := $(call dos_objects,src/skate/app/find_assets.c src/skate/app/extract_command.c)
 SKATE_DOS_VIEWER := $(call dos_objects,$(wildcard src/skate/viewer/*.c))
 SKATE_DOS_MAIN := $(call dos_objects,src/skate/app/main.c)
+SKATE_DOS_TRACE := $(call dos_objects,src/host/headless/host_headless.c tests/skate/c/trace_main.c)
 
 # The timer interrupt runs these: see the host's flags in the Makefile.
 $(DOS)/obj/src/skate/game/sound.obj $(DOS)/obj/src/skate/game/driver.obj: EXTRA_FLAGS := -s -zu
@@ -38,9 +39,11 @@ skate-view: build
 
 skate-dos: $(SKATE_DOS_DIR)/skview.exe $(SKATE_DOS_DIR)/skate.exe
 
+dos-test-programs: $(SKATE_DOS_DIR)/trace.exe
+
 skate-dos-check: $(SKATE_DOS_GAME) $(SKATE_DOS_APP) $(SKATE_DOS_VIEWER) $(SKATE_DOS_MAIN)
 
-skate-dos-test: build $(SKATE_DOS_DIR)/skview.exe $(SKATE_DOS_DIR)/skate.exe $(DOS_TOOLS)
+skate-dos-test: build $(SKATE_DOS_DIR)/skview.exe $(SKATE_DOS_DIR)/skate.exe $(SKATE_DOS_DIR)/trace.exe $(DOS_TOOLS)
 	SKATE_DOS="$(CURDIR)/$(SKATE_DOS_DIR)" $(PYTEST) tests/skate/tools/test_dos.py -q -s \
 		-p no:cacheprovider
 
@@ -54,6 +57,11 @@ $(SKATE_DOS_DIR)/skview.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_APP) $(
 	@$(DOS_LINK)
 
 $(SKATE_DOS_DIR)/skate.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_APP) $(SKATE_DOS_MAIN) $(DOS_FILES) $(DOS_HOST) $(DOS_DRIVER)
+	@mkdir -p $(@D)
+	@echo "wlink $@"
+	@$(DOS_LINK)
+
+$(SKATE_DOS_DIR)/trace.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_TRACE) $(DOS_FILES)
 	@mkdir -p $(@D)
 	@echo "wlink $@"
 	@$(DOS_LINK)

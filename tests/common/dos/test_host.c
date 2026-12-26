@@ -4,6 +4,7 @@
  *   test_host keys       prints the keys that arrive in 6 seconds
  *   test_host save       writes down the state of the PC in STATE.TXT; "check" compares with it
  *   test_host leave HOW  starts the host with a sound and ends by: return, abort, assert, error
+ *   test_host heard      prints at how many ticks the speaker sounded since typer.exe began
  *   test_host picture240 checks the pictures of 320x240; "picture240 slow" leaves out what a 386 is too slow for
  *
  *   test_host screen     prints what is on the text screen: there is no other way to see error messages
@@ -389,12 +390,13 @@ static int leave(const char *how)
 
 static void print_usage(FILE *out)
 {
-    fputs("usage: testhost [keys | save | check | leave HOW | screen | picture240 [slow]]\n"
+    fputs("usage: testhost [keys | save | check | leave HOW | screen | heard | picture240 [slow]]\n"
           "  (nothing)  check the host while it runs, and what it leaves behind\n"
           "  keys       print the keys that arrive in 6 seconds\n"
           "  save       write down the state of the PC; check compares with it\n"
           "  leave HOW  start the host with a sound and end by: return, abort, assert, error\n"
           "  screen     print what is on the text screen\n"
+          "  heard      print at how many ticks of the BIOS the speaker sounded since typer.exe began\n"
           "  picture240 check pictures of 320x240; slow: without what a 386 is too slow for\n",
           out);
 }
@@ -414,6 +416,10 @@ int main(int argc, char **argv)
     }
     if (argc == 2 && strcmp(argv[1], "keys") == 0) {
         return print_keys();
+    }
+    if (argc == 2 && strcmp(argv[1], "heard") == 0) {
+        printf("%u\n", *(volatile uint16_t *)0x4F0);
+        return 0;
     }
     if (argc == 2 && strcmp(argv[1], "screen") == 0) {
         return print_screen();

@@ -44,6 +44,7 @@ static void print_usage(FILE *out)
           "  --original       start without improvements\n"
           "  --fps N          pictures a second, 10 to 500 (30 if not given)\n"
           "  --speaker        start with the PC speaker's sound instead of the AdLib card's\n"
+          "                   (without such a card under DOS it does so anyway)\n"
           "  --assets DIR     the folder with the extracted art\n"
           "  --extract [DATA] extract the art from the folder DATA, or from the DATA1.RSC found, and end\n"
           "  --force          with --extract: replace an assets folder, edits and all\n"
@@ -143,7 +144,7 @@ int main(int argc, char **argv)
     options.seed = (uint32_t)time(NULL);
     options.scores_path = "hiscores";
     options.songs = &songs;
-    options.sound = arguments.sound;
+    options.sound = host_has_chip(HOST_CHIP_OPL2) ? arguments.sound : SOUND_SPEAKER;
     options.key_repeat = true;
     options.original = arguments.original;
     options.smooth = true;

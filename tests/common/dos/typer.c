@@ -2,6 +2,8 @@
  *
  * Reads KEYS.TXT and stays in memory. There, a number is a wait in ticks of 1/18.2 s, and xHH a byte in hex that the
  * keyboard controller then delivers as if a key had sent it. Unlike DOSBox-X's AUTOTYPE it can hold several keys.
+ * It also counts the ticks at which the PC speaker sounds, for "testhost heard": DOSBox-X without sound records only
+ * silence. The count is where the BIOS leaves room for programs, at 0040:00F0.
  * A 16-bit program: wcc -ms -s, system dos. */
 #include <conio.h>
 #include <dos.h>
@@ -17,9 +19,13 @@ enum {
 static unsigned steps[MAX_STEPS];
 static unsigned count, at, left;
 static void(__interrupt __far *next_handler)(void);
+static volatile unsigned __far *const heard = (volatile unsigned __far *)MK_FP(0x40, 0xF0);
 
 static void __interrupt __far on_tick(void)
 {
+    if ((inp(0x61) & 3) == 3) {
+        (*heard)++;
+    }
     if (left > 0) {
         left--;
     } else if (at < count && (inp(0x64) & 3) == 0) { /* one byte a tick, when the last one was taken */
@@ -50,6 +56,7 @@ int main(void)
         left = steps[0];
         at = 1;
     }
+    *heard = 0;
     next_handler = _dos_getvect(TICK_VECTOR);
     _dos_setvect(TICK_VECTOR, on_tick);
     _dos_keep(0, FP_SEG((void __far *)steps) - _psp + 0x1000); /* the code, and all that data and stack may take */
