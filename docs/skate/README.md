@@ -9,8 +9,8 @@ skater without delay; F9 switches it off.
 effects. It runs on Linux, Windows and macOS; under DOS it says that it cannot show its picture yet.
 
 The original wrote to the AdLib card's chip or to the PC speaker. Here the same writes go to an emulated chip or
-speaker, and F7 switches between the two: the AdLib song goes on where it was. The speaker has music in the intro only, and
-in the intro the switch waits for its end. Without a sound device the game says so once and plays on in silence.
+speaker, and F7 switches between the two: the music goes on where it was. The speaker has music in the intro only, and a
+tune of its own. Without a sound device the game says so once and plays on in silence.
 
 No game files are included: the art comes from your own copy of the game.
 [BUILDING.md](../../BUILDING.md) says how to build and test.

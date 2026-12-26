@@ -401,10 +401,10 @@ static void load_bank(sound_t *s, int slot, long offset)
 static void play_song(sound_t *s, int bank, int song, bool loop)
 {
     if (s->mode == SOUND_SPEAKER) {
-        s->waiting.state = SONG_NEW;
-        s->waiting.bank = bank;
-        s->waiting.song = song;
-        s->waiting.loop = loop;
+        s->waiting_song.state = SONG_NEW;
+        s->waiting_song.bank = bank;
+        s->waiting_song.song = song;
+        s->waiting_song.loop = loop;
         return;
     }
     silence(s);
@@ -424,7 +424,7 @@ static void play_song(sound_t *s, int bank, int song, bool loop)
 static void fade_out(sound_t *s)
 {
     s->fading = true;
-    s->waiting.state = SONG_NONE;
+    s->waiting_song.state = SONG_NONE;
 }
 
 /* snd_SetSoundOn, SKATE 1ded:0cf5 */
@@ -472,25 +472,46 @@ static void play_effect(sound_t *s, uint32_t *random_seed, sound_effect_t effect
     }
 }
 
+static void run_speaker_music(sound_t *s, uint16_t tick_count)
+{
+    s->rate = TIMER_SPEAKER_MUSIC_HZ;
+    s->speaker_sweep = false;
+    s->tick_count = tick_count;
+    s->tick_enabled = 1;
+}
+
 /* snd_SpeakerMusicStart, SKATE 1ded:0e17 */
 static void start_speaker_music(sound_t *s, uint16_t start)
 {
     s->speaker_loop = start;
     s->speaker_index = start;
-    s->rate = TIMER_SPEAKER_MUSIC_HZ;
-    s->speaker_sweep = false;
-    s->tick_count = 1;
+
+    if (s->mode != SOUND_SPEAKER) {
+        s->waiting_tune.waits = true;
+        s->waiting_tune.tick_count = 1;
+        return;
+    }
+
     s->song_ticks = 0;
-    s->tick_enabled = 1;
+    run_speaker_music(s, 1);
 }
 
-/* snd_SpeakerStopMusic, SKATE 1ded:0e47 */
-static void stop_speaker_music(sound_t *s)
+static void stop_speaker(sound_t *s)
 {
     s->tick_enabled = 0;
     speaker_off(s);
     s->speaker_sweep = true;
     s->rate = 0;
+}
+
+/* snd_SpeakerStopMusic, SKATE 1ded:0e47 */
+static void stop_speaker_music(sound_t *s)
+{
+    s->waiting_tune.waits = false;
+
+    if (s->mode == SOUND_SPEAKER) {
+        stop_speaker(s);
+    }
 }
 
 /* Nothing on the AdLib sounds any longer. The instruments stay as they are, unlike with snd_AdlibSilence. */
@@ -509,27 +530,34 @@ static void mute_adlib(sound_t *s)
 
 static void switch_to_speaker(sound_t *s)
 {
-    s->waiting.state = s->tick_enabled != 0 && !s->fading ? SONG_PAUSED : SONG_NONE;
-    s->waiting.tick_count = s->tick_count;
-    s->waiting.song_ticks = s->song_ticks;
+    s->waiting_song.state = s->tick_enabled != 0 && !s->fading ? SONG_PAUSED : SONG_NONE;
+    s->waiting_song.tick_count = s->tick_count;
     mute_adlib(s);
     s->tick_enabled = 0;
     s->rate = 0;
     s->speaker_sweep = true;
     s->mode = SOUND_SPEAKER;
+
+    if (s->waiting_tune.waits) {
+        s->waiting_tune.waits = false;
+        run_speaker_music(s, s->waiting_tune.tick_count);
+    }
 }
 
 static void switch_to_adlib(sound_t *s)
 {
-    waiting_song_t song = s->waiting;
+    waiting_song_t song = s->waiting_song;
 
-    stop_speaker_music(s); /* or an effect */
+    uint16_t clock = s->song_ticks;
+
+    s->waiting_tune.waits = s->tick_enabled != 0 && !s->speaker_sweep; /* not an effect */
+    s->waiting_tune.tick_count = s->tick_count;
+    stop_speaker(s);
     s->mode = SOUND_ADLIB;
-    s->waiting.state = SONG_NONE;
+    s->waiting_song.state = SONG_NONE;
 
     if (song.state == SONG_PAUSED) {
         s->tick_count = song.tick_count;
-        s->song_ticks = song.song_ticks;
         set_master_volume(s, FULL_VOLUME);
         s->rate = TIMER_SONG_HZ;
         s->tick_enabled = 1;
@@ -540,6 +568,7 @@ static void switch_to_adlib(sound_t *s)
 
     if (song.state == SONG_NEW) {
         play_song(s, song.bank, song.song, song.loop);
+        s->song_ticks = clock;
     }
 }
 

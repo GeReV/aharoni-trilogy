@@ -51,7 +51,7 @@ typedef struct song_bank {
     uint16_t sizes[MAX_BANK_SONGS];
 } song_bank_t;
 
-/* The AdLib's song while the speaker is heard: see sound_switch_card. */
+/* The AdLib's song while the speaker is heard, and the speaker's tune while the AdLib is: see sound_switch_card. */
 typedef enum waiting_song_state {
     SONG_NONE = 0,
     SONG_PAUSED, /* goes on where it was */
@@ -60,10 +60,15 @@ typedef enum waiting_song_state {
 
 typedef struct waiting_song {
     waiting_song_state_t state;
-    uint16_t tick_count, song_ticks; /* of a paused one */
+    uint16_t tick_count; /* of a paused one */
     int bank, song; /* of a new one */
     bool loop;
 } waiting_song_t;
+
+typedef struct waiting_tune {
+    bool waits;
+    uint16_t tick_count;
+} waiting_tune_t;
 
 typedef struct sound {
     const songs_t *songs;
@@ -91,7 +96,9 @@ typedef struct sound {
     uint8_t port61;
     unsigned rate; /* ticks a second; 0: the clock's own 18.2 */
 
-    waiting_song_t waiting; /* not the unit's */
+    /* not the unit's */
+    waiting_song_t waiting_song;
+    waiting_tune_t waiting_tune;
 } sound_t;
 
 /* Ready, silent, before snd_Start. The writes go to write, with its context; NULL for none. */
@@ -128,8 +135,9 @@ void sound_start_speaker_music(sound_t *s, uint16_t start);
 /* snd_SpeakerStopMusic, SKATE 1ded:0e47 */
 void sound_stop_speaker_music(sound_t *s);
 
-/* From the AdLib to the speaker or back, which the original cannot do. The AdLib's song keeps its place meanwhile; if the
- * game asks for another one on the speaker, that one starts with the AdLib. The speaker's tune ends. */
+/* From the AdLib to the speaker or back, which the original cannot do. The AdLib's song and the
+ * speaker's tune keep their places meanwhile. What the game starts for the card that is not heard begins with the switch.
+ * The song's clock runs on. */
 void sound_switch_card(sound_t *s);
 
 /* The song's clock, which the intro's credits follow. */

@@ -7,7 +7,7 @@ in this list or a mistake in the C.
 
 | original | here | where |
 |---|---|---|
-| Asks for the sound card in text mode at every start. | AdLib, or the speaker with `--speaker`. F7 switches while playing, in either mode; in the intro after its end, because the credits follow the song. The AdLib song waits meanwhile. On the AdLib one effect takes a random number, as in the original, so a switch can change what comes by chance. | `src/skate/app/main.c`, `sound_switch_card`, `switch_card` in `src/skate/game/wait.c` |
+| Asks for the sound card in text mode at every start. | AdLib, or the speaker with `--speaker`. F7 switches at any time, in either mode. The music of the card that is not heard waits meanwhile; the song's clock, which the intro's credits follow, runs on. On the AdLib one effect takes a random number, as in the original, so a switch can change what comes by chance. | `src/skate/app/main.c`, `sound_switch_card`, `switch_card` in `src/skate/game/wait.c` |
 | The fireworks behind "The End" and the name entry run as fast as the PC can. | One picture every `PASS_MS` (55 ms), 18 a second. | `wait_show_pass`, `src/skate/game/wait.h` |
 | Scan code 0 and codes over 100 write outside the key table, and code 0 answers the sound question with nothing (defects 1 and 2). | They are ignored, and there is no such question. | `keys_press`, `keys_release` |
 | Looking up the ground outside the map reads other memory (defect 3). | Inside the map's 10,000 bytes it reads what is there, the cells an earlier map left included, as the original does. Past them the ground is empty, and `outside_lookups` counts the lookup. No trace has needed one yet. | `terrain_surface_at` |

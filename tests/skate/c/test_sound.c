@@ -304,7 +304,7 @@ static void test_switch_keeps_the_songs_place(void)
 
     since = write_count;
     sound_switch_card(&s); /* in the middle of the effect */
-    CHECK(s.mode == SOUND_ADLIB && sound_ticks_per_second(&s) == 96 && s.song_ticks == song_ticks);
+    CHECK(s.mode == SOUND_ADLIB && sound_ticks_per_second(&s) == 96 && s.song_ticks >= song_ticks);
     CHECK(writes_to(since, CHIP_SPEAKER_GATE, 0, &value) == 1 && (value & 1) == 0);
     CHECK(writes_to(since, CHIP_OPL2, 0x44, &value) == 1 && value == 128); /* as loud as before */
     since = write_count;
@@ -322,7 +322,7 @@ static void test_switch_to_the_song_of_the_level(void)
     CHECK(sound_ticks_per_second(&s) == 0);
     int since = write_count;
     sound_switch_card(&s);
-    CHECK(sound_ticks_per_second(&s) == 96 && s.song_ticks == 0);
+    CHECK(sound_ticks_per_second(&s) == 96 && s.song_position == s.song_start);
     CHECK(writes_to(since, CHIP_OPL2, 1, &value) == 2 && value == 0x20); /* the chip was never set up */
     ticks(6);
     CHECK(writes_to(since, CHIP_OPL2, 0xB1, &value) > 0 && (value & 0x20) != 0);
@@ -331,7 +331,7 @@ static void test_switch_to_the_song_of_the_level(void)
     sound_switch_card(&s);
     sound_play_song(&s, 0, 0, true);
     sound_switch_card(&s);
-    CHECK(sound_ticks_per_second(&s) == 96 && s.song_ticks == 0);
+    CHECK(sound_ticks_per_second(&s) == 96 && s.song_position == s.song_start);
 }
 
 static void test_switch_without_a_song(void)
@@ -361,12 +361,6 @@ static void test_switch_without_a_song(void)
     sound_play_effect(&s, &seed, SND_FIRE);
     CHECK(writes_to(since, CHIP_OPL2, 0xB8, &value) == 2 && (value & 0x20) != 0);
 
-    /* the speaker's tune stops */
-    start(SOUND_SPEAKER);
-    sound_start_speaker_music(&s, 0);
-    sound_switch_card(&s);
-    CHECK(sound_ticks_per_second(&s) == 0);
-
     /* switched off, both are silent */
     start_long_song(SOUND_ADLIB);
     sound_switch_card(&s);
@@ -375,6 +369,53 @@ static void test_switch_without_a_song(void)
     since = write_count;
     ticks(100);
     CHECK(sound_ticks_per_second(&s) == 0 && (writes_to(since, CHIP_OPL2, 0xB1, &value) == 0 || (value & 0x20) == 0));
+}
+
+/* The intro starts a song for each card, and its credits follow the clock of whichever plays. */
+static void begin_intro(sound_mode_t mode)
+{
+    static const uint8_t tune[] = {0, 0, 100, 0, 24, 0, 200, 0, 24, 0, 44, 1, 24, 0, 0, 0, 0, 0, 0, 0};
+
+    memset(speaker, 0, sizeof speaker);
+    memcpy(speaker, tune, sizeof tune);
+    start_long_song(mode);
+    sound_play_song(&s, 0, 0, true);
+    sound_start_speaker_music(&s, 0);
+    CHECK(sound_ticks_per_second(&s) == (mode == SOUND_ADLIB ? 96 : 140) && s.song_ticks == 0);
+    ticks(16);
+}
+
+/* From the AdLib to the speaker, whose next tone has this divisor, and back. */
+static void there_and_back(int divisor)
+{
+    uint16_t clock = s.song_ticks;
+    int since = write_count;
+    int value = -1;
+
+    sound_switch_card(&s);
+    CHECK(sound_ticks_per_second(&s) == 140 && s.song_ticks == clock);
+    ticks(9);
+    CHECK(writes_to(since, CHIP_SPEAKER_DIVISOR, 0, &value) == 1 && value == divisor);
+    CHECK(s.song_ticks == clock + 14);
+
+    sound_switch_card(&s);
+    CHECK(sound_ticks_per_second(&s) == 96 && s.song_ticks == clock + 14);
+    sound_stop_speaker_music(&s); /* the intro ends: the AdLib plays on, as in the original */
+    CHECK(sound_ticks_per_second(&s) == 96);
+    sound_switch_card(&s);
+    CHECK(sound_ticks_per_second(&s) == 0); /* and the tune is over */
+}
+
+static void test_switch_in_the_intro(void)
+{
+    begin_intro(SOUND_ADLIB);
+    there_and_back(100); /* the tune begins */
+
+    begin_intro(SOUND_SPEAKER);
+    sound_switch_card(&s);
+    CHECK(s.song_ticks == 14 && s.song_position == s.song_start); /* the song begins, the clock runs on */
+    ticks(16);
+    there_and_back(200); /* the tune goes on where it was */
 }
 
 static int deepest;
@@ -434,6 +475,7 @@ int main(int argc, char **argv)
     test_switch_keeps_the_songs_place();
     test_switch_to_the_song_of_the_level();
     test_switch_without_a_song();
+    test_switch_in_the_intro();
     test_locks();
     test_loading(argv[1]);
     return check_result();

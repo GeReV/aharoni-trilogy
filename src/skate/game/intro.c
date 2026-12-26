@@ -283,24 +283,16 @@ static void set_ramp_palette(game_t *g)
 
 void intro_play(game_t *g)
 {
-    bool speaker = g->sound.mode == SOUND_SPEAKER;
-
-    g->in_intro = true;
     g->font = 1;
     g->intro_key_hit = 0;
     picture_reset(&g->pictures);
     sprite_table_load(&g->sprites, g->assets, SPRITES_INTRO);
     game_load_map(g, MAP_INTRO);
-    if (!speaker) {
-        sound_load_bank(&g->sound, 0, SONG_BANK_INTRO);
-    }
+    sound_load_bank(&g->sound, 0, SONG_BANK_INTRO);
     still(g);
     keys_flush(&g->keys);
-    if (!speaker) {
-        sound_play_song(&g->sound, 0, 0, true);
-    } else {
-        sound_start_speaker_music(&g->sound, 0);
-    }
+    sound_play_song(&g->sound, 0, 0, true); /* one of the two is heard; the other waits for F7 */
+    sound_start_speaker_music(&g->sound, 0);
     credits(g);
     if (!keys_pending(&g->keys)) {
         set_ramp_palette(g);
@@ -310,14 +302,5 @@ void intro_play(game_t *g)
     render_fill(&g->renderer, 0, 0, 319, 191, 0);
     wait_palette_level(g, 0, 1, 236);
     g->font = 0;
-    if (speaker) {
-        sound_stop_speaker_music(&g->sound);
-    }
-
-    g->in_intro = false;
-
-    if (g->switch_after_intro) {
-        g->switch_after_intro = false;
-        sound_switch_card(&g->sound);
-    }
+    sound_stop_speaker_music(&g->sound);
 }

@@ -58,14 +58,9 @@ static bool repeat_held_key(game_t *g)
 /* Between the AdLib and the speaker. Returns the sign that says so. */
 static const char *switch_card(game_t *g)
 {
-    if (g->in_intro) {
-        g->switch_after_intro = !g->switch_after_intro;
-    } else {
-        sound_switch_card(&g->sound);
-        motion_keys_changed(g); /* an effect may take a random number on one card only: look ahead again */
-    }
-
-    return (g->sound.mode == SOUND_SPEAKER) != g->switch_after_intro ? "SPEAKER" : "ADLIB";
+    sound_switch_card(&g->sound);
+    motion_keys_changed(g); /* an effect may take a random number on one card only: look ahead again */
+    return g->sound.mode == SOUND_SPEAKER ? "SPEAKER" : "ADLIB";
 }
 
 static void switch_mode(game_t *g, uint8_t scan_code)

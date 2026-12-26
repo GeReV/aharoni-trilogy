@@ -159,8 +159,6 @@ struct game {
     uint32_t repeat_at_ms;
     uint8_t last_tick; /* eng_LastTick: the low byte of the clock's count at the last update */
     sound_t sound;
-    bool in_intro;           /* its credits follow the song: the sound card stays until its end */
-    bool switch_after_intro; /* F7 was pressed in it */
     const tile_set_t *tile_set; /* of the map */
     uint8_t font; /* fnt_Cur */
     uint8_t menu_text[MENU_LINES + 1][MENU_TEXT_SIZE]; /* lines 1 to 6, Pascal strings: the menu changes them */

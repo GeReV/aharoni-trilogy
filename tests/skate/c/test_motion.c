@@ -444,20 +444,6 @@ static void test_switching(void)
     CHECK(sign_says("30 FPS") && g.motion.pacer.fps == 30);
 }
 
-/* The credits follow the song that plays: the sign answers at once, the switch comes after the intro. */
-static void test_the_intro_keeps_its_card(void)
-{
-    start();
-    g.in_intro = true;
-    play(1);
-    down(SC_F7, 30);
-    play(1);
-    CHECK(sign_says("SPEAKER") && g.sound.mode == SOUND_ADLIB && g.switch_after_intro);
-    down(SC_F7, 30);
-    play(1);
-    CHECK(sign_says("ADLIB") && g.sound.mode == SOUND_ADLIB && !g.switch_after_intro);
-}
-
 static void test_panel(void)
 {
     start();
@@ -523,7 +509,6 @@ int main(void)
     test_no_item_slides_too_far();
     test_pause();
     test_switching();
-    test_the_intro_keeps_its_card();
     test_panel();
     test_no_streak();
     return check_result();
