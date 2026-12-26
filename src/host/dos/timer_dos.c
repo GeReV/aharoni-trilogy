@@ -43,6 +43,9 @@ static uint32_t ms_part;     /* 1000 times the clocks of the running millisecond
 static uint32_t bios_clocks; /* since the BIOS last had its interrupt */
 static volatile uint32_t ms_count;
 
+static void (*volatile end_hook)(uint32_t clocks);
+static void (*stop_hook)(void);
+
 static void write_speaker(tone_output_t output)
 {
     if (!output.changed) {
@@ -101,8 +104,13 @@ static void __interrupt __far on_timer(void)
     if (bios_clocks >= BIOS_INTERVAL) {
         bios_clocks -= BIOS_INTERVAL;
         bios_handler(); /* it also ends the interrupt */
+        _disable();
     } else {
         outp(INTERRUPT_CONTROL, END_OF_INTERRUPT);
+    }
+
+    if (end_hook != NULL) {
+        end_hook(clocks);
     }
 }
 
@@ -131,6 +139,9 @@ void timer_dos_stop(void)
         return;
     }
     started = false;
+    if (stop_hook != NULL) {
+        stop_hook();
+    }
     timer_dos_silence();
     _dos_setvect(TIMER_VECTOR, bios_handler);
     _disable();
@@ -138,6 +149,12 @@ void timer_dos_stop(void)
     outp(CLOCK_DATA, 0);
     outp(CLOCK_DATA, 0);
     _enable();
+}
+
+void timer_dos_set_hook(void (*hook)(uint32_t clocks), void (*on_stop)(void))
+{
+    end_hook = hook;
+    stop_hook = on_stop;
 }
 
 uint32_t timer_dos_ms(void)

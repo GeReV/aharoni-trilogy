@@ -230,6 +230,12 @@ void host_unlock_sound(void)
     lock_depth--;
 }
 
+bool host_has_chip(host_chip_t chip)
+{
+    (void)chip;
+    return true;
+}
+
 void host_write_chip(host_chip_t chip, uint8_t reg, uint16_t value)
 {
     assert(in_tick || lock_depth > 0);

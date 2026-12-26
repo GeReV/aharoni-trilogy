@@ -110,6 +110,12 @@ void host_unlock_sound(void)
     }
 }
 
+bool host_has_chip(host_chip_t chip)
+{
+    (void)chip;
+    return true;
+}
+
 void host_write_chip(host_chip_t chip, uint8_t reg, uint16_t value)
 {
     if (chips != NULL) {

@@ -6,6 +6,7 @@
 
 #include "host/host.h"
 #include "skate/game/ahead.h"
+#include "skate/game/driver.h"
 #include "skate/game/ending.h"
 #include "skate/game/intro.h"
 #include "skate/game/level.h"
@@ -52,27 +53,6 @@ bool game_check_assets(const assets_t *assets, char *error, size_t error_size)
     return true;
 }
 
-/* ---- the sound driver on the host ---- */
-
-static void write_to_host(void *context, uint32_t tick, chip_write_t write)
-{
-    static const host_chip_t chips[] = {HOST_CHIP_OPL2, HOST_CHIP_SPEAKER_DIVISOR, HOST_CHIP_SPEAKER_GATE};
-
-    (void)context;
-    (void)tick;
-    host_write_chip(chips[write.chip], write.reg, write.value);
-}
-
-static unsigned driver_rate(void *context)
-{
-    return sound_ticks_per_second(context);
-}
-
-static void driver_tick(void *context)
-{
-    sound_tick(context);
-}
-
 /* The tests give a chip_write of their own, and the traces run the ticks themselves. */
 static void init_sound(game_t *g, const game_options_t *options)
 {
@@ -81,11 +61,7 @@ static void init_sound(game_t *g, const game_options_t *options)
         return;
     }
 
-    host_sound_driver_t driver = {driver_rate, driver_tick, NULL};
-
-    driver.context = &g->sound;
-    sound_init(&g->sound, options->songs, options->sound, write_to_host, NULL);
-    host_start_sound_driver(&driver);
+    driver_start(&g->sound, options->songs, options->sound);
 }
 
 /* No tick runs after this: the songs may be freed. */

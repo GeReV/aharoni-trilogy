@@ -24,7 +24,7 @@ static uint8_t *const video = (uint8_t *)0xA0000;
 static uint8_t held[PAGES][MODE_X_H][MODE_X_W]; /* what is on the pages: video memory is slow */
 static int shown_page;
 
-/* vga_SetModeX, SKATE 1ab3:0000 */
+/* As vga_SetModeX, 1ab3:0000 in the original whose picture this is */
 void mode_x_set(void)
 {
     static const uint16_t timing[] = {0x0D06, 0x3E07, 0x4109, 0xEA10, 0xAC11, 0xDF12, 0x0014, 0xE715, 0x0616, 0xE317};
@@ -84,7 +84,7 @@ bool mode_x_shows(const uint8_t *pixels)
     return memcmp(held[shown_page], pixels, sizeof held[0]) == 0;
 }
 
-/* vga_SetDisplayStart, SKATE 1ab3:004f */
+/* As vga_SetDisplayStart, 1ab3:004f */
 void mode_x_turn(void)
 {
     shown_page = 1 - shown_page;

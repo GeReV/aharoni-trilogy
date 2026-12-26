@@ -65,3 +65,18 @@ def test_shows_pictures_of_240_lines(tmp_path, cycles, slow, count):
     output = dosbox.run(DOSBOX, tools(tmp_path, "testhost.exe"), "TESTHOST.EXE save", f"TESTHOST.EXE picture240 {slow}",
                         "TESTHOST.EXE check", cycles=cycles, seconds=60)
     all_ok(output, count)
+
+
+@pytest.mark.parametrize("cycles, oplmode", [(8000, "opl3"), (25000, "none"), (60000, "opl2")])
+def test_sound_drivers_run(tmp_path, cycles, oplmode):
+    card = "nocard" if oplmode == "none" else "card"
+    output = dosbox.run(DOSBOX, tools(tmp_path, "testdrv.exe"), f"TESTDRV.EXE {card}", cycles=cycles, seconds=60,
+                        settings=(f"oplmode={oplmode}",))
+    all_ok(output, 25)
+
+
+@pytest.mark.parametrize("how", ["return", "abort", "error"])
+def test_leaves_no_sound_driver_behind(tmp_path, how):
+    output = dosbox.run(DOSBOX, tools(tmp_path, "testdrv.exe", "testhost.exe"), "TESTHOST.EXE save",
+                        f"TESTDRV.EXE leave {how}", "TESTHOST.EXE check", cycles=25000, seconds=60)
+    all_ok(output, 4)

@@ -26,8 +26,8 @@ DOS_HOST := $(call dos_objects,$(filter-out src/host/dos/driver_dos.c,$(wildcard
 # Only for games with their own sound driver.
 DOS_DRIVER := $(call dos_objects,src/host/dos/driver_dos.c)
 DOS_FILES := $(call dos_objects,src/host/files.c)
-DOS_TOOLS := $(DOS)/testhost.exe $(DOS)/typer.exe
-DOS_HEADERS := $(wildcard src/*/*.h src/*/*/*.h third_party/*/*.h)
+DOS_TOOLS := $(DOS)/testhost.exe $(DOS)/testdrv.exe $(DOS)/typer.exe
+DOS_HEADERS := $(wildcard src/*/*.h src/*/*/*.h third_party/*/*.h tests/common/dos/*.h)
 WATCOM_ENV = WATCOM="$(WATCOM)" INCLUDE="$(WATCOM)/h" PATH="$$PATH:$(WATCOM)/binl64:$(WATCOM)/binw"
 # The extender, DOS/32A, becomes part of the program.
 DOS_LINK = $(WATCOM_ENV) wlink option quiet system dos32a option stack=64k name $@ file { $(filter %.obj,$^) }
@@ -109,6 +109,11 @@ $(DOS)/obj/src/host/dos/host_dos.obj $(DOS)/obj/src/host/dos/mode_x.obj: EXTRA_F
 $(DOS)/obj/tests/common/dos/test_host.obj: EXTRA_FLAGS := -ze
 
 $(DOS)/testhost.exe: $(DOS)/obj/tests/common/dos/test_host.obj $(DOS_HOST)
+	@echo "wlink $@"
+	@$(DOS_LINK)
+
+$(DOS)/obj/tests/common/dos/test_driver.obj: EXTRA_FLAGS := -ze -s
+$(DOS)/testdrv.exe: $(DOS)/obj/tests/common/dos/test_driver.obj $(DOS_HOST) $(DOS_DRIVER)
 	@echo "wlink $@"
 	@$(DOS_LINK)
 

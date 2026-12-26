@@ -1,4 +1,4 @@
-/* mode_x.h: 320x240 on a VGA, on two pages that take turns, as The Skateboard Kid shows its picture. */
+/* mode_x.h: 320x240 on a VGA, on two pages that take turns. */
 #ifndef HOST_DOS_MODE_X_H
 #define HOST_DOS_MODE_X_H
 

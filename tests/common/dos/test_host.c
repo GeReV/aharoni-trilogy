@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "host/host.h"
+#include "tests/common/dos/checks.h"
 
 const host_program_t host_program = {"testhost", "Host test"};
 
@@ -35,22 +36,6 @@ static volatile uint16_t *const typed_end = (volatile uint16_t *)0x41C;
 static const host_tone_t long_note = {3000, 0, 1, 20 * HOST_SOUND_CLOCKS};
 static uint8_t picture[W * TALL_H];
 static uint8_t colors[256][3];
-static char results[4000]; /* shown at the end: the screen is in graphics mode until then */
-
-static void check(bool ok, const char *what)
-{
-    size_t length = strlen(results);
-
-    snprintf(results + length, sizeof results - length, "%s %s\n", ok ? "ok" : "FAILED", what);
-}
-
-static void check_number(long value, long from, long to, const char *what)
-{
-    char text[120];
-
-    snprintf(text, sizeof text, "%s: %ld (%ld to %ld)", what, value, from, to);
-    check(value >= from && value <= to, text);
-}
 
 static uint32_t bios_ticks(void)
 {
@@ -60,22 +45,6 @@ static uint32_t bios_ticks(void)
 static int video_mode(void)
 {
     return *(volatile uint8_t *)0x449;
-}
-
-/* The largest count of a timer channel that is seen: its interval, nearly. */
-static unsigned interval_of(int channel)
-{
-    unsigned largest = 0;
-
-    for (int i = 0; i < 20000; i++) {
-        _disable();
-        outp(0x43, channel << 6);
-        unsigned count = inp(0x40 + channel);
-        count |= (unsigned)inp(0x40 + channel) << 8;
-        _enable();
-        largest = count > largest ? count : largest;
-    }
-    return largest;
 }
 
 static uint32_t ms_of_bios_ticks(unsigned ticks)
@@ -264,11 +233,6 @@ static int test_picture240(bool slow)
     return 0;
 }
 
-static bool speaker_is_on(void)
-{
-    return (inp(0x61) & 3) == 3;
-}
-
 static void test_speaker(void)
 {
     const host_tone_t tones[] = {
@@ -290,18 +254,6 @@ static void test_speaker(void)
     host_play_sound(&long_note, 1, true);
     host_stop_sound();
     check(!speaker_is_on(), "silent after a stop");
-}
-
-/* Makes the keyboard controller act as if a key had sent this. */
-static void send_byte(uint8_t byte)
-{
-    while (inp(0x64) & 2) {
-    }
-    outp(0x64, 0xD2);
-    while (inp(0x64) & 2) {
-    }
-    outp(0x60, byte);
-    host_sleep_ms(20);
 }
 
 static void test_keyboard(void)

@@ -15,6 +15,9 @@ SKATE_DOS_APP := $(call dos_objects,src/skate/app/find_assets.c src/skate/app/ex
 SKATE_DOS_VIEWER := $(call dos_objects,$(wildcard src/skate/viewer/*.c))
 SKATE_DOS_MAIN := $(call dos_objects,src/skate/app/main.c)
 
+# The timer interrupt runs these: see the host's flags in the Makefile.
+$(DOS)/obj/src/skate/game/sound.obj $(DOS)/obj/src/skate/game/driver.obj: EXTRA_FLAGS := -s -zu
+
 .PHONY: skate-test skate-test-asan skate-assets skate-view skate-dos skate-dos-check skate-dos-test skate-dos-dist
 
 skate-test: build

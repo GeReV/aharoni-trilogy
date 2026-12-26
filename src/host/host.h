@@ -95,6 +95,9 @@ void host_stop_sound_driver(void);
 void host_lock_sound(void);
 void host_unlock_sound(void);
 
+/* Is there such a chip? A host that emulates them has them all. Call it after host_init. */
+bool host_has_chip(host_chip_t chip);
+
 /* From a tick, or with the sound locked. */
 void host_write_chip(host_chip_t chip, uint8_t reg, uint16_t value);
 
