@@ -47,6 +47,7 @@ original's music, so they stay out of git too.
 The tests need [uv](https://docs.astral.sh/uv/), or Python 3.11 or later with pytest.
 
 ```sh
+tools/check       # build and test side by side, the fastest way; "tools/check all" adds the three below and make lint
 make test         # everything; tests that need a game's files skip without them
 make test-asan    # the C tests and the key scripts under sanitizers
 make dos-check    # compile everything for DOS with Open Watcom

@@ -47,6 +47,9 @@ Idiomatic C with C naming conventions. The Pascal decides behaviour, not how the
 
 ## Build and test
 
+**`tools/check` builds and runs the tests side by side**; `tools/check all` adds the sanitizers, DOS and lint: run it
+before a merge. `--help` tells the rest, and its logs are in `build/check`.
+
 `make build`, `make test`, `make test-asan`, `make dos`, `make dos-test`, `make dos-check` do all games; `make
 superkof-test` and the like do one, and `make superkof-assets` extracts Super Kof's art. In the zsh tool shell use
 `command make`. Put `WATCOM` and `SUPERKOF_RSC` in `local.mk` (ignored by git). Tests that need `MONKEY.RSC` skip

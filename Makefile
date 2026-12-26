@@ -41,7 +41,7 @@ empty :=
 space := $(empty) $(empty)
 
 .PHONY: build shared-test build-asan test test-asan dos dos-check dos-test dos-dist dos-watcom
-.PHONY: format format-check lint clean
+.PHONY: format format-check lint clean settings dos-test-programs
 
 build:
 	cmake -S . -B build
@@ -67,9 +67,17 @@ dos-check: $(DOS_COMMON) $(DOS_HOST) $(DOS_DRIVER) $(DOS_FILES) $(GAMES:%=%-dos-
 
 dos-test: $(GAMES:%=%-dos-test)
 
+# What the DOS tests need beside the games.
+dos-test-programs: $(DOS_TOOLS)
+
 dos-dist: $(GAMES:%=%-dos-dist)
 
 include $(GAMES:%=src/%/game.mk)
+
+# For tools/check, which runs everything side by side.
+settings:
+	@echo "WATCOM=$(WATCOM)"
+	@$(foreach name,$(GAME_SETTINGS),echo "$(name)=$($(name))";)
 
 format:
 	$(CLANG_FORMAT) -i $(C_SOURCES)

@@ -5,6 +5,7 @@ SUPERKOF_RSC ?= orig/MONKEY.RSC
 export SUPERKOF_RSC
 SUPERKOF_DECOMP ?= ../superkof-decomp
 export SUPERKOF_DECOMP
+GAME_SETTINGS += SUPERKOF_RSC SUPERKOF_DECOMP
 
 SUPERKOF_DOS_DIR := $(DOS)/superkof
 SUPERKOF_DOS_GAME := $(call dos_objects,$(wildcard src/superkof/render/*.c src/superkof/game/*.c))
@@ -26,6 +27,8 @@ superkof-assets: build
 	build/superkof --extract "$(SUPERKOF_RSC)" --assets assets
 
 superkof-dos: $(SUPERKOF_DOS_DIR)/superkof.exe
+
+dos-test-programs: $(SUPERKOF_DOS_DIR)/trace.exe
 
 superkof-dos-check: $(SUPERKOF_DOS_GAME) $(SUPERKOF_DOS_APP)
 

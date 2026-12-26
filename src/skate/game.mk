@@ -6,6 +6,7 @@ export SKATE_DECOMP
 # The folder with DATA1.RSC to DATA3.RSC, SONG.MBK and SPEAKER.MUS.
 SKATE_DATA ?= $(SKATE_DECOMP)/orig
 export SKATE_DATA
+GAME_SETTINGS += SKATE_DECOMP SKATE_DATA
 
 SKATE_ASSETS := build/assets/skate
 SKATE_DOS_DIR := $(DOS)/skate

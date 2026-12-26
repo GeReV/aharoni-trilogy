@@ -1,0 +1,321 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""check: build the games and run their tests side by side: a minute and a half, or seven with "all", on 12 cores.
+
+Why it exists: "make test" runs one suite after another, and the traces write tens of MB per test: on a slow disk they
+stall for minutes. This keeps those files in memory, gives the slow files jobs of their own, and starts as many jobs as
+there are cores for. A job that runs out of time counts as failed, so an unfinished suite is never taken for a good one.
+
+Exit codes: 0 everything passed, 1 something failed, 2 usage or a missing setting.
+"""
+import argparse
+import os
+import re
+import resource
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LOGS = ROOT / "build/check"
+# Each game's slow test files, which get a job of their own, with the cores they can use; and those that the sanitizers
+# need not run ("make GAME-test-asan" says what they do run). In the order of the Makefile.
+GAMES = {
+    "superkof": {"slow": {}, "sanitized": ["test_traces.py"]},
+    "skate": {"slow": {"test_reach.py": 7, "test_sound.py": 3}, "sanitized": None},
+}
+GROUPS = ["native", "asan", "dos", "lint"]
+ROOM = 5 << 30  # in memory for the tests' files, else they go to the disk: "all" was measured at 4.3 GB
+MAX_FILE_BYTES = 400 << 20  # a test gone wild must not fill the memory
+HEARTBEAT_SECONDS = 30
+TAIL_LINES = 30
+
+
+@dataclass
+class Job:
+    name: str
+    command: list
+    cores: int = 1
+    seconds: int = 300  # stopped after that
+    env: dict = field(default_factory=dict)
+    scratch: Path | None = None  # its files, deleted when it ends: all jobs together would fill the memory
+
+
+@dataclass
+class Running:
+    job: Job
+    cores: int
+    process: subprocess.Popen
+    begin: float
+
+
+def limit_files():
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE_BYTES, resource.getrlimit(resource.RLIMIT_FSIZE)[1]))
+
+
+def start(job, cores, logs):
+    with open(logs / f"{job.name}.log", "w") as log:
+        process = subprocess.Popen(job.command, cwd=ROOT, env={**os.environ, **job.env}, stdin=subprocess.DEVNULL,
+                                   stdout=log, stderr=subprocess.STDOUT, start_new_session=True, preexec_fn=limit_files)
+    return Running(job, cores, process, time.monotonic())
+
+
+def stop(running):
+    """With its children: each job has a process group of its own."""
+    for number in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(running.process.pid, number)
+        except ProcessLookupError:
+            break
+        try:
+            running.process.wait(5)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+def summary(text):
+    """The line that says how a suite went."""
+    lines = [line.strip("= ") for line in text.splitlines() if re.search(r"\d+ passed|\d+% tests passed", line)]
+    return lines[-1] if lines else ""
+
+
+def delete_files(job):
+    if job.scratch is not None:
+        shutil.rmtree(job.scratch, ignore_errors=True)
+
+
+def report(job, outcome, seconds, logs):
+    text = (logs / f"{job.name}.log").read_text(errors="replace")
+    print(f"{outcome:9} {job.name:22} {seconds:4.0f} s  {summary(text)}", flush=True)
+
+    if outcome != "ok":
+        print("\n".join(f"    {line[:200]}" for line in text.splitlines()[-TAIL_LINES:]))
+        print(f"    (all of it: {logs / job.name}.log)", flush=True)
+
+
+def finish(running, logs):
+    """True or False once it has ended, None while it runs."""
+    seconds = time.monotonic() - running.begin
+    code = running.process.poll()
+
+    if code is None and seconds < running.job.seconds:
+        return None
+
+    if code is None:
+        stop(running)
+        report(running.job, "TIMED OUT", seconds, logs)
+        return False
+
+    report(running.job, "ok" if code == 0 else "FAILED", seconds, logs)
+    return code == 0
+
+
+def run_jobs(jobs, cores, logs):
+    """All of them, in this order as far as the cores allow. Returns whether every one was good."""
+    logs.mkdir(parents=True, exist_ok=True)
+    waiting = list(jobs)
+    running = []
+    good = True
+    last_word = time.monotonic()
+
+    try:
+        while waiting or running:
+            for job in list(waiting):
+                wanted = min(job.cores, cores)
+
+                if wanted > cores - sum(r.cores for r in running):
+                    continue
+
+                waiting.remove(job)
+
+                try:
+                    running.append(start(job, wanted, logs))
+                except OSError as error:
+                    print(f"{'FAILED':9} {job.name:22} {error}", flush=True)
+                    good = False
+
+            for one in list(running):
+                result = finish(one, logs)
+
+                if result is not None:
+                    running.remove(one)
+                    delete_files(one.job)
+                    good = good and result
+                    last_word = time.monotonic()
+
+            if running and time.monotonic() - last_word > HEARTBEAT_SECONDS:
+                print(f"          still running: {', '.join(r.job.name for r in running)}", flush=True)
+                last_word = time.monotonic()
+
+            time.sleep(0.1)
+    finally:
+        for one in running:  # after Ctrl+C
+            stop(one)
+
+    return good
+
+
+def settings():
+    """The Makefile's and local.mk's."""
+    result = subprocess.run(["make", "-s", "settings"], cwd=ROOT, capture_output=True, text=True, timeout=30)
+
+    if result.returncode != 0:
+        sys.exit(f"check: make settings: {result.stderr.strip()}")
+
+    return dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+
+
+def pytest_job(name, paths, cores, env, scratch, ignore=(), seconds=300):
+    return Job(name, ["uv", "run", "--with", "pytest", "--with", "pytest-xdist", "pytest", "-q", "-n", str(cores),
+                      "-p", "no:cacheprovider", f"--basetemp={scratch}/{name}", "-o", "tmp_path_retention_policy=none",
+                      *[f"--ignore={path}" for path in ignore], *paths], cores, seconds, env, Path(scratch) / name)
+
+
+def test_jobs(games, sanitized, cores, settings, scratch):
+    suffix = "-asan" if sanitized else ""
+    build = "build/asan" if sanitized else "build"
+    env = {**settings, "GAMES_BUILD": str(ROOT / build)}
+    seconds = 600 if sanitized else 300
+    jobs = []
+
+    for game in games:
+        folder = f"tests/{game}/tools"
+        only = GAMES[game]["sanitized"] if sanitized else None
+
+        if only is not None:
+            jobs.append(pytest_job(f"{game}{suffix}", [f"{folder}/{name}" for name in only], min(4, cores), env,
+                                   scratch, seconds=seconds))
+            continue
+
+        slow = GAMES[game]["slow"]
+        jobs += [pytest_job(f"{game}-{name[5:-3]}{suffix}", [f"{folder}/{name}"], min(wanted, cores), env, scratch,
+                            seconds=seconds) for name, wanted in slow.items()]
+        jobs.append(pytest_job(f"{game}{suffix}", [folder], min(4, cores), env, scratch,
+                               [f"{folder}/{name}" for name in [*slow, "test_dos.py"]], seconds))
+
+    jobs.append(Job(f"ctest{suffix}", ["ctest", "--test-dir", build, "--output-on-failure", "-j", str(min(3, cores))],
+                    min(3, cores), seconds))
+
+    if not sanitized:
+        jobs.append(pytest_job("common", ["tests/common"], 1, env, scratch))
+
+    return jobs
+
+
+def dos_jobs(games, cores, settings, scratch):
+    return [pytest_job(f"{game}-dos", [f"tests/{game}/tools/test_dos.py"], min(4, cores),
+                       {**settings, f"{game.upper()}_DOS": str(ROOT / "build/dos" / game)}, scratch) for game in games]
+
+
+def cmake_job(name, build, *flags):
+    """The two native builds share the cores: each configures first."""
+    return Job(name, ["sh", "-c", 'dir=$1; jobs=$2; shift 2; cmake -S . -B "$dir" "$@" && cmake --build "$dir" -j "$jobs"',
+                      "sh", build, "5", *flags], 5, 900)
+
+
+def build_jobs(groups):
+    jobs = []
+
+    if groups & {"native", "dos", "lint"}:  # the DOS tests compare with the native programs
+        jobs.append(cmake_job("build", "build"))
+
+    if "asan" in groups:
+        jobs.append(cmake_job("build-asan", "build/asan", "-DGAMES_SANITIZE=ON"))
+
+    if "dos" in groups:
+        jobs.append(Job("build-dos", ["make", "-j2", "dos-check", "dos", "dos-test-programs"], 2, 600))
+
+    return jobs
+
+
+def parse_arguments():
+    parser = argparse.ArgumentParser(
+        prog="tools/check", formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Build the games and run their tests side by side.",
+        epilog="groups:\n  native  the C tests and the Python tests (if no group is given)\n"
+               "  asan    the same under the address and undefined-behaviour sanitizers\n"
+               "  dos     compile for DOS and test that in DOSBox-X (needs WATCOM)\n"
+               "  lint    the layout, and clang-tidy, whose warnings are shown but do not fail\n"
+               "  all     all four\n\nLogs are in build/check. Tests that need a game's own files skip without them.")
+    parser.add_argument("groups", nargs="*", metavar="GROUP", help="native, asan, dos, lint or all")
+    parser.add_argument("--game", action="append", choices=list(GAMES), help="only this game's Python and DOS tests")
+    parser.add_argument("--cores", type=int, default=max(1, (os.cpu_count() or 2) - 1),
+                        help="how many to use (all but one if not given)")
+    parser.add_argument("--list", action="store_true", help="say what would run, and run nothing")
+    arguments = parser.parse_args()
+    unknown = [group for group in arguments.groups if group not in [*GROUPS, "all"]]
+
+    if unknown:
+        parser.error(f"no such group: {', '.join(unknown)}")
+
+    if arguments.cores < 1:
+        parser.error("--cores must be at least 1")
+
+    return arguments
+
+
+def print_warnings():
+    text = (LOGS / "tidy.log").read_text(errors="replace")
+
+    for line in sorted({line for line in text.splitlines() if " warning: " in line}):
+        print(f"    {line.replace(str(ROOT) + '/', '')}")
+
+
+def main():
+    arguments = parse_arguments()
+    groups = set(GROUPS if "all" in arguments.groups else arguments.groups or ["native"])
+    games = [game for game in GAMES if game in (arguments.game or GAMES)]
+    values = settings()
+    cores = arguments.cores
+
+    if "dos" in groups and not values.get("WATCOM"):
+        print("check: dos: set WATCOM to the Open Watcom folder (environment or local.mk)", file=sys.stderr)
+        return 2
+
+    begin = time.monotonic()
+    memory = Path("/dev/shm")
+    fast = memory if memory.is_dir() and os.access(memory, os.W_OK) and shutil.disk_usage(memory).free > ROOM else None
+
+    with tempfile.TemporaryDirectory(prefix="check.", dir=fast) as scratch:
+        jobs = []
+
+        if "asan" in groups:
+            jobs += test_jobs(games, True, cores, values, scratch)
+
+        if "dos" in groups:
+            jobs += dos_jobs(games, cores, values, scratch)
+
+        if "lint" in groups:
+            jobs.append(Job("layout", ["make", "format-check"]))
+            tidy = min(4, cores)
+            jobs.append(Job("tidy", ["run-clang-tidy", "-p", "build", "-quiet", "-j", str(tidy),
+                                     f"^{ROOT}/(src|tests|tools)/"], tidy, 600))
+
+        if "native" in groups:
+            jobs += test_jobs(games, False, cores, values, scratch)
+
+        if arguments.list:
+            for job in [*build_jobs(groups), *jobs]:
+                print(f"{job.name:22} {min(job.cores, cores)} cores  {' '.join(job.command)}")
+            return 0
+
+        good = run_jobs(build_jobs(groups), cores, LOGS) and run_jobs(jobs, cores, LOGS)
+
+    if good and "lint" in groups:
+        print_warnings()
+
+    print(f"{'Everything passed' if good else 'NOT GOOD'}: {', '.join(g for g in GROUPS if g in groups)}, "
+          f"{time.monotonic() - begin:.0f} s")
+    return 0 if good else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
