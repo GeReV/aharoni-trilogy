@@ -4,6 +4,7 @@
  *   test_host keys       prints the keys that arrive in 6 seconds
  *   test_host save       writes down the state of the PC in STATE.TXT; "check" compares with it
  *   test_host leave HOW  starts the host with a sound and ends by: return, abort, assert, error
+ *   test_host picture240 checks the pictures of 320x240; "picture240 slow" leaves out what a 386 is too slow for
  *
  *   test_host screen     prints what is on the text screen: there is no other way to see error messages
  *
@@ -22,7 +23,9 @@ const host_program_t host_program = {"testhost", "Host test"};
 
 enum {
     W = 320,
-    H = 200
+    H = 200,
+    TALL_H = 240,
+    PLANES = 4
 };
 
 /* The BIOS's keyboard buffer: offsets of its first key, and behind its last. */
@@ -30,7 +33,7 @@ static volatile uint16_t *const typed_first = (volatile uint16_t *)0x41A;
 static volatile uint16_t *const typed_end = (volatile uint16_t *)0x41C;
 
 static const host_tone_t long_note = {3000, 0, 1, 20 * HOST_SOUND_CLOCKS};
-static uint8_t picture[W * H];
+static uint8_t picture[W * TALL_H];
 static uint8_t colors[256][3];
 static char results[4000]; /* shown at the end: the screen is in graphics mode until then */
 
@@ -132,11 +135,19 @@ static bool screen_shows(const uint8_t *pixels)
     return memcmp((const void *)0xA0000, pixels, W * H) == 0;
 }
 
-static void test_picture(void)
+static bool colors_are_in_dac(void)
 {
-    uint8_t read_back[256][3];
     bool same = true;
 
+    outp(0x3C7, 0);
+    for (int i = 0; i < 768; i++) {
+        same = (uint8_t)inp(0x3C9) == colors[i / 3][i % 3] >> 2 && same;
+    }
+    return same;
+}
+
+static void test_picture(void)
+{
     check_number(video_mode(), 0x13, 0x13, "video mode");
     for (int i = 0; i < W * H; i++) {
         picture[i] = (uint8_t)(i * 7 + i / W);
@@ -148,12 +159,7 @@ static void test_picture(void)
     }
     host_present(picture, colors);
     check(screen_shows(picture), "the picture is in video memory");
-    outp(0x3C7, 0);
-    for (int i = 0; i < 768; i++) {
-        read_back[i / 3][i % 3] = (uint8_t)inp(0x3C9);
-        same = same && read_back[i / 3][i % 3] == colors[i / 3][i % 3] >> 2;
-    }
-    check(same, "the colours are in the DAC");
+    check(colors_are_in_dac(), "the colours are in the DAC");
     memset(picture + 77 * W, 5, W);
     picture[W * H - 1] ^= 1;
     host_present(picture, colors);
@@ -163,6 +169,99 @@ static void test_picture(void)
         host_present(picture, colors);
     }
     check_number((long)(host_time_ms() - ms), 480, 520, "35 pictures at 70 Hz in ms");
+}
+
+static unsigned page_shown(void)
+{
+    outp(0x3D4, 0x0C);
+    unsigned start = (unsigned)inp(0x3D5) << 8;
+    outp(0x3D4, 0x0D);
+    return start | (unsigned)inp(0x3D5);
+}
+
+/* Is this picture on the page the display shows, or will from its next refresh? */
+static bool tall_screen_shows(const uint8_t *pixels)
+{
+    const volatile uint8_t *page = (const volatile uint8_t *)0xA0000 + page_shown();
+    bool same = true;
+
+    for (int plane = 0; plane < PLANES; plane++) {
+        outp(0x3CE, 4);
+        outp(0x3CF, plane);
+        for (int i = 0; i < W * TALL_H / PLANES; i++) {
+            same = same && page[i] == pixels[i * PLANES + plane];
+        }
+    }
+    return same;
+}
+
+static void test_tall_picture(bool slow)
+{
+    static uint8_t other[W * TALL_H];
+    unsigned page;
+    uint32_t ms;
+
+    for (int i = 0; i < W * TALL_H; i++) {
+        picture[i] = (uint8_t)(i * 7 + i / W);
+        other[i] = (uint8_t)(i * 3 + 1);
+    }
+    host_present(picture, colors);
+    page = page_shown();
+    check(tall_screen_shows(picture), "the first picture");
+    host_present(other, colors);
+    check(tall_screen_shows(other), "the second picture");
+    check(page_shown() != page, "it is on the other page");
+    check_number((long)(page_shown() + page), 0x4B00, 0x4B00, "where the two pages begin");
+    memset(picture + 77 * W, 5, W);
+    picture[W * TALL_H - 1] ^= 1;
+    host_present(picture, colors);
+    check(tall_screen_shows(picture), "the third picture");
+
+    page = page_shown();
+    ms = host_time_ms();
+    for (int i = 0; i < 50; i++) {
+        host_present(picture, colors);
+    }
+    check(page_shown() == page, "the same picture stays on its page");
+    if (!slow) {
+        check_number((long)(host_time_ms() - ms), 0, 100, "showing it 50 times more in ms");
+    }
+
+    for (int i = 0; i < 256; i++) {
+        colors[i][0] = (uint8_t)i;
+        colors[i][1] = (uint8_t)(255 - i);
+        colors[i][2] = (uint8_t)(i * 3);
+    }
+    host_present(picture, colors);
+    check(colors_are_in_dac(), "new colours for the same picture");
+    colors[9][1] ^= 0x80;
+    host_present(other, colors);
+    check(colors_are_in_dac() && tall_screen_shows(other), "new colours with a new picture");
+
+    if (!slow) {
+        ms = host_time_ms();
+        for (int i = 0; i < 60; i++) {
+            other[i * W] ^= 1;
+            host_present(other, colors);
+        }
+        check_number((long)(host_time_ms() - ms), 980, 1030, "60 pictures in ms");
+    }
+}
+
+static int test_picture240(bool slow)
+{
+    char error[200] = "";
+
+    host_set_picture_size(W, TALL_H);
+    bool started = host_init("test", error, sizeof error);
+    check(started, started ? "starts" : error);
+    if (started) {
+        test_tall_picture(slow);
+    }
+    host_shutdown();
+    check_number(video_mode(), 3, 3, "video mode at the end");
+    printf("%s", results);
+    return 0;
 }
 
 static bool speaker_is_on(void)
@@ -338,12 +437,13 @@ static int leave(const char *how)
 
 static void print_usage(FILE *out)
 {
-    fputs("usage: testhost [keys | save | check | leave HOW | screen]\n"
+    fputs("usage: testhost [keys | save | check | leave HOW | screen | picture240 [slow]]\n"
           "  (nothing)  check the host while it runs, and what it leaves behind\n"
           "  keys       print the keys that arrive in 6 seconds\n"
           "  save       write down the state of the PC; check compares with it\n"
           "  leave HOW  start the host with a sound and end by: return, abort, assert, error\n"
-          "  screen     print what is on the text screen\n",
+          "  screen     print what is on the text screen\n"
+          "  picture240 check pictures of 320x240; slow: without what a 386 is too slow for\n",
           out);
 }
 
@@ -354,6 +454,9 @@ int main(int argc, char **argv)
         return 0;
     }
 
+    if ((argc == 2 || (argc == 3 && strcmp(argv[2], "slow") == 0)) && strcmp(argv[1], "picture240") == 0) {
+        return test_picture240(argc == 3);
+    }
     if (argc == 3 && strcmp(argv[1], "leave") == 0) {
         return leave(argv[2]);
     }

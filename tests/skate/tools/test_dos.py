@@ -47,21 +47,21 @@ def test_extracts_under_dos(data, assets, tmp_path):
     assert [name for name in expected if found[name] != expected[name]] == []
 
 
-def test_viewer_says_it_cannot_show_yet(assets, tmp_path):
-    shutil.copytree(assets, tmp_path / "ASSETS")
-    shutil.copyfile(BUILT / "skview.exe", tmp_path / "SKVIEW.EXE")
-    shutil.copyfile(BUILT.parent / "testhost.exe", tmp_path / "TESTHOST.EXE")
-    output = dosbox.run(DOSBOX, tmp_path, "SKVIEW.EXE --assets C:\\ASSETS", "IF NOT ERRORLEVEL 1 ECHO no error code",
-                        "TESTHOST.EXE screen", seconds=120)  # errors go to the screen, not into the file
-    assert "The Skateboard Kid cannot show its picture under DOS yet." in output
-    assert "no error code" not in output
+def tools(folder, *names):
+    """Puts the shared test programs there."""
+    for name in names:
+        shutil.copyfile(BUILT.parent / name, folder / name.upper())
+    return folder
 
 
-def test_game_says_it_cannot_show_yet(assets, tmp_path):
-    shutil.copytree(assets, tmp_path / "ASSETS")
-    shutil.copyfile(BUILT / "skate.exe", tmp_path / "SKATE.EXE")
-    shutil.copyfile(BUILT.parent / "testhost.exe", tmp_path / "TESTHOST.EXE")
-    output = dosbox.run(DOSBOX, tmp_path, "SKATE.EXE --assets C:\\ASSETS", "IF NOT ERRORLEVEL 1 ECHO no error code",
-                        "TESTHOST.EXE screen", seconds=120)
-    assert "The Skateboard Kid cannot show its picture under DOS yet." in output
-    assert "no error code" not in output
+def all_ok(output, count):
+    lines = output.splitlines()
+    assert [line for line in lines if not line.startswith("ok ")] == []
+    assert len(lines) == count
+
+
+@pytest.mark.parametrize("cycles, slow, count", [(8000, "slow", 14), (60000, "", 16)])
+def test_shows_pictures_of_240_lines(tmp_path, cycles, slow, count):
+    output = dosbox.run(DOSBOX, tools(tmp_path, "testhost.exe"), "TESTHOST.EXE save", f"TESTHOST.EXE picture240 {slow}",
+                        "TESTHOST.EXE check", cycles=cycles, seconds=60)
+    all_ok(output, count)

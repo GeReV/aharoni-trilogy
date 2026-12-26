@@ -105,7 +105,8 @@ $(DOS)/obj/%.obj: %.c $(DOS_HEADERS) Makefile | dos-watcom
 
 # The host may use what Open Watcom has for DOS. What runs in an interrupt finds some other stack: -s -zu.
 $(DOS)/obj/src/host/dos/%.obj: EXTRA_FLAGS := -ze -s -zu
-$(DOS)/obj/src/host/dos/host_dos.obj $(DOS)/obj/tests/common/dos/test_host.obj: EXTRA_FLAGS := -ze
+$(DOS)/obj/src/host/dos/host_dos.obj $(DOS)/obj/src/host/dos/mode_x.obj: EXTRA_FLAGS := -ze
+$(DOS)/obj/tests/common/dos/test_host.obj: EXTRA_FLAGS := -ze
 
 $(DOS)/testhost.exe: $(DOS)/obj/tests/common/dos/test_host.obj $(DOS_HOST)
 	@echo "wlink $@"

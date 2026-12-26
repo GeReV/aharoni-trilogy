@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "host/dos/keyboard_dos.h"
+#include "host/dos/mode_x.h"
 #include "host/dos/timer_dos.h"
 #include "host/host.h"
 
@@ -22,7 +23,8 @@ enum {
     DAC_DATA = 0x3C9,
     VGA_STATUS = 0x3DA,
     RETRACE = 8,
-    LONGEST_WAIT_MS = 20 /* for the display; it shows 70 pictures a second */
+    LONGEST_WAIT_MS = 20, /* for the display; it shows 70 pictures a second, or 60 of 240 lines */
+    REFRESH_MS = 17       /* of 240 lines, rounded up */
 };
 
 /* The real-mode vector of DOS's critical errors. _harderr cannot be undone, and DOS/32A warns if it is not. */
@@ -34,6 +36,7 @@ static int picture_h = IMAGE_H;
 static uint8_t mode_before;
 static uint8_t shown[IMAGE_H][IMAGE_W]; /* what is in video memory, which is slow */
 static uint8_t shown_rgb[256][3];
+static uint32_t turned_at_ms; /* when the display was last told to show the other page */
 
 static bool has_vga(void)
 {
@@ -96,7 +99,7 @@ static void on_abort(int signal_number)
 
 void host_set_picture_size(int width, int height)
 {
-    assert(width == IMAGE_W && (height == IMAGE_H || height == 240));
+    assert(width == IMAGE_W && (height == IMAGE_H || height == MODE_X_H));
     (void)width;
     picture_h = height;
 }
@@ -110,15 +113,14 @@ bool host_init(const char *title, char *error, size_t error_size)
         snprintf(error, error_size, "%s needs a VGA display.", host_program.title);
         return false;
     }
-    if (picture_h != IMAGE_H) { /* that needs Mode X */
-        snprintf(error, error_size, "%s cannot show its picture under DOS yet.", host_program.title);
-        return false;
-    }
     vector_before = *critical_error_vector;
     _harderr(fail_at_once);
     signal(SIGABRT, on_abort);
     mode_before = get_mode();
     set_mode(GRAPHICS_MODE);
+    if (picture_h == MODE_X_H) {
+        mode_x_set();
+    }
     in_graphics = true;
     memset(shown, 0, sizeof shown); /* as the BIOS leaves video memory */
     write_colors(black);
@@ -155,8 +157,32 @@ static void wait_for_retrace(void)
     }
 }
 
+/* Draws on the page that is not seen and then shows it. New colours come with the picture they belong to. */
+static void present_tall(const uint8_t *pixels, const uint8_t rgb[256][3])
+{
+    bool new_colors = memcmp(shown_rgb, rgb, sizeof shown_rgb) != 0;
+
+    if (!mode_x_shows(pixels)) {
+        if (timer_dos_ms() - turned_at_ms <= REFRESH_MS) {
+            wait_for_retrace(); /* until then the display may still show the page to draw on */
+        }
+        mode_x_draw(pixels);
+        mode_x_turn();
+        turned_at_ms = timer_dos_ms();
+    }
+    if (new_colors) {
+        wait_for_retrace();
+        write_colors(rgb);
+    }
+}
+
 void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
 {
+    if (picture_h == MODE_X_H) {
+        present_tall(pixels, rgb);
+        return;
+    }
+
     uint8_t *video = (uint8_t *)0xA0000;
 
     wait_for_retrace();
