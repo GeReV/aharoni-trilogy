@@ -244,9 +244,9 @@ static void tap_and_switch(uint8_t key, uint32_t delay)
 
 static void test_a_tap_survives_f6(void)
 {
-    static const uint8_t keys[] = {SC_F6, SC_F8, SC_F9};
+    static const uint8_t keys[] = {SC_F6, SC_F7, SC_F8, SC_F9};
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         tap_and_switch(keys[i], 30);
         tap_and_switch(keys[i], 50);
     }
@@ -343,10 +343,11 @@ static void check_keys(void)
 {
     while (keys_pending(&g.keys)) {
         uint8_t key = keys_take(&g.keys);
-        CHECK(key != SC_F6 && key != SC_F8 && key != SC_F9);
+        CHECK(key != SC_F6 && key != SC_F7 && key != SC_F8 && key != SC_F9);
     }
 
-    CHECK(g.keys.down[SC_RIGHT] && !g.keys.down[SC_F6] && !g.keys.down[SC_F8] && !g.keys.down[SC_F9]);
+    CHECK(g.keys.down[SC_RIGHT] && !g.keys.down[SC_F6] && !g.keys.down[SC_F7] && !g.keys.down[SC_F8] &&
+          !g.keys.down[SC_F9]);
 }
 
 typedef enum moment {
@@ -413,7 +414,15 @@ static void test_switching(void)
         switch_in((moment_t)moment, SC_F8, "ORIGINAL", true, true);
         headless_advance(5000);
         wait_frame(&g);
+        switch_in((moment_t)moment, SC_F7, "SPEAKER", true, true); /* the sound is not an improvement */
+        CHECK(g.sound.mode == SOUND_SPEAKER);
+        headless_advance(5000);
+        wait_frame(&g);
         switch_in((moment_t)moment, SC_F9, "IMPROVED", false, true);
+        headless_advance(5000);
+        wait_frame(&g);
+        switch_in((moment_t)moment, SC_F7, "ADLIB", false, true);
+        CHECK(g.sound.mode == SOUND_ADLIB);
         headless_advance(5000);
         wait_frame(&g);
         switch_in((moment_t)moment, SC_F8, "SMOOTH OFF", false, false);
@@ -433,6 +442,20 @@ static void test_switching(void)
     down(SC_F6, 30);
     play(1);
     CHECK(sign_says("30 FPS") && g.motion.pacer.fps == 30);
+}
+
+/* The credits follow the song that plays: the sign answers at once, the switch comes after the intro. */
+static void test_the_intro_keeps_its_card(void)
+{
+    start();
+    g.in_intro = true;
+    play(1);
+    down(SC_F7, 30);
+    play(1);
+    CHECK(sign_says("SPEAKER") && g.sound.mode == SOUND_ADLIB && g.switch_after_intro);
+    down(SC_F7, 30);
+    play(1);
+    CHECK(sign_says("ADLIB") && g.sound.mode == SOUND_ADLIB && !g.switch_after_intro);
 }
 
 static void test_panel(void)
@@ -500,6 +523,7 @@ int main(void)
     test_no_item_slides_too_far();
     test_pause();
     test_switching();
+    test_the_intro_keeps_its_card();
     test_panel();
     test_no_streak();
     return check_result();

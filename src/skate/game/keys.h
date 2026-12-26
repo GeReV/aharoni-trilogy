@@ -31,6 +31,7 @@ typedef enum scan_code {
     SC_F1 = 59,
     SC_F2 = 60,
     SC_F6 = 64,
+    SC_F7 = 65,
     SC_F8 = 66,
     SC_F9 = 67,
     SC_NUM = 69,

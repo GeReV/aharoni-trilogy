@@ -7,7 +7,7 @@ in this list or a mistake in the C.
 
 | original | here | where |
 |---|---|---|
-| Asks for the sound card in text mode at every start. | `--sound adlib` or `--sound speaker`; AdLib if not given. | `parse_sound` in `src/skate/app/main.c`, `game_run` |
+| Asks for the sound card in text mode at every start. | AdLib, or the speaker with `--speaker`. F7 switches while playing, in either mode; in the intro after its end, because the credits follow the song. The AdLib song waits meanwhile. On the AdLib one effect takes a random number, as in the original, so a switch can change what comes by chance. | `src/skate/app/main.c`, `sound_switch_card`, `switch_card` in `src/skate/game/wait.c` |
 | The fireworks behind "The End" and the name entry run as fast as the PC can. | One picture every `PASS_MS` (55 ms), 18 a second. | `wait_show_pass`, `src/skate/game/wait.h` |
 | Scan code 0 and codes over 100 write outside the key table, and code 0 answers the sound question with nothing (defects 1 and 2). | They are ignored, and there is no such question. | `keys_press`, `keys_release` |
 | Looking up the ground outside the map reads other memory (defect 3). | Inside the map's 10,000 bytes it reads what is there, the cells an earlier map left included, as the original does. Past them the ground is empty, and `outside_lookups` counts the lookup. No trace has needed one yet. | `terrain_surface_at` |
@@ -20,7 +20,7 @@ in this list or a mistake in the C.
 | Only Ins jumps and number-pad 5 grabs. | In a level Z also jumps and X also grabs, in both modes: many keyboards have neither. Everywhere else they are letters, for the name entry. | `jump_held`, `grab_held` in `src/skate/game/player.c` |
 | `SONG.MBK` is read from the disk at each bank's offset when a bank is loaded, and `SPEAKER.MUS` at whatever size it has. | Both are read whole at the start and must have the original's sizes (172,102 and 376 bytes): the offsets are the original's. Any other size stops the program, naming the file. | `songs_load` |
 | The maps' sizes and tiles come from the resource file. | A map must have the original's size and at least its number of tiles, or the game does not start: the rules put things at fixed places. | `game_check_assets` |
-| F6, F8 and F9 are keys like any other, so they end the intro or a pause. | They switch the modes and never reach the game, in either mode. A sign says so for a moment. | `take_mode_key`, `src/skate/game/wait.c` |
+| F6, F7, F8 and F9 are keys like any other, so they end the intro or a pause. | They switch the modes and the sound card, and never reach the game, in either mode. A sign says so for a moment. | `take_mode_key`, `src/skate/game/wait.c` |
 
 ## Only in the improved game
 

@@ -387,9 +387,6 @@ static void shut_down(sound_t *s)
 /* snd_LoadSongBank, SKATE 1ded:09ca */
 static void load_bank(sound_t *s, int slot, long offset)
 {
-    if (s->mode == SOUND_SPEAKER) {
-        return;
-    }
     song_bank_t *bank = &s->banks[slot];
     bank->count = bank_byte(s, offset);
     long at = offset + 1;
@@ -404,6 +401,10 @@ static void load_bank(sound_t *s, int slot, long offset)
 static void play_song(sound_t *s, int bank, int song, bool loop)
 {
     if (s->mode == SOUND_SPEAKER) {
+        s->waiting.state = SONG_NEW;
+        s->waiting.bank = bank;
+        s->waiting.song = song;
+        s->waiting.loop = loop;
         return;
     }
     silence(s);
@@ -423,6 +424,7 @@ static void play_song(sound_t *s, int bank, int song, bool loop)
 static void fade_out(sound_t *s)
 {
     s->fading = true;
+    s->waiting.state = SONG_NONE;
 }
 
 /* snd_SetSoundOn, SKATE 1ded:0cf5 */
@@ -489,6 +491,65 @@ static void stop_speaker_music(sound_t *s)
     speaker_off(s);
     s->speaker_sweep = true;
     s->rate = 0;
+}
+
+/* Nothing on the AdLib sounds any longer. The instruments stay as they are, unlike with snd_AdlibSilence. */
+static void mute_adlib(sound_t *s)
+{
+    set_master_volume(s, 0);
+
+    for (unsigned channel = 0; channel < EFFECT_CHANNEL; channel++) {
+        note_off(s, channel);
+    }
+
+    adlib_write(s, 0xB0 + EFFECT_CHANNEL, s->channels[EFFECT_CHANNEL].key & 0x1F);
+    adlib_write(s, 0x40 + operators[EFFECT_CHANNEL][0], 0x3F); /* the next effect sets both again */
+    adlib_write(s, 0x40 + operators[EFFECT_CHANNEL][1], 0x3F);
+}
+
+static void switch_to_speaker(sound_t *s)
+{
+    s->waiting.state = s->tick_enabled != 0 && !s->fading ? SONG_PAUSED : SONG_NONE;
+    s->waiting.tick_count = s->tick_count;
+    s->waiting.song_ticks = s->song_ticks;
+    mute_adlib(s);
+    s->tick_enabled = 0;
+    s->rate = 0;
+    s->speaker_sweep = true;
+    s->mode = SOUND_SPEAKER;
+}
+
+static void switch_to_adlib(sound_t *s)
+{
+    waiting_song_t song = s->waiting;
+
+    stop_speaker_music(s); /* or an effect */
+    s->mode = SOUND_ADLIB;
+    s->waiting.state = SONG_NONE;
+
+    if (song.state == SONG_PAUSED) {
+        s->tick_count = song.tick_count;
+        s->song_ticks = song.song_ticks;
+        set_master_volume(s, FULL_VOLUME);
+        s->rate = TIMER_SONG_HZ;
+        s->tick_enabled = 1;
+        return;
+    }
+
+    adlib_reset(s); /* the game may have started with the speaker */
+
+    if (song.state == SONG_NEW) {
+        play_song(s, song.bank, song.song, song.loop);
+    }
+}
+
+static void switch_card(sound_t *s)
+{
+    if (s->mode == SOUND_ADLIB) {
+        switch_to_speaker(s);
+    } else {
+        switch_to_adlib(s);
+    }
 }
 
 unsigned sound_ticks_per_second(const sound_t *s)
@@ -573,5 +634,12 @@ void sound_stop_speaker_music(sound_t *s)
 {
     host_lock_sound();
     stop_speaker_music(s);
+    host_unlock_sound();
+}
+
+void sound_switch_card(sound_t *s)
+{
+    host_lock_sound();
+    switch_card(s);
     host_unlock_sound();
 }

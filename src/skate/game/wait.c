@@ -55,6 +55,19 @@ static bool repeat_held_key(game_t *g)
     return true;
 }
 
+/* Between the AdLib and the speaker. Returns the sign that says so. */
+static const char *switch_card(game_t *g)
+{
+    if (g->in_intro) {
+        g->switch_after_intro = !g->switch_after_intro;
+    } else {
+        sound_switch_card(&g->sound);
+        motion_keys_changed(g); /* an effect may take a random number on one card only: look ahead again */
+    }
+
+    return (g->sound.mode == SOUND_SPEAKER) != g->switch_after_intro ? "SPEAKER" : "ADLIB";
+}
+
 static void switch_mode(game_t *g, uint8_t scan_code)
 {
     const char *sign;
@@ -63,6 +76,8 @@ static void switch_mode(game_t *g, uint8_t scan_code)
     if (scan_code == SC_F9) {
         g->original = !g->original;
         sign = g->original ? "ORIGINAL" : "IMPROVED";
+    } else if (scan_code == SC_F7) {
+        sign = switch_card(g);
     } else if (g->original) {
         sign = "ORIGINAL"; /* where there is nothing to switch */
     } else if (scan_code == SC_F6) {
@@ -86,10 +101,11 @@ static void switch_mode(game_t *g, uint8_t scan_code)
     }
 }
 
-/* The keys that switch the improvements. They never reach the game. */
+/* The keys that switch the improvements and the sound card. They never reach the game. */
 static bool take_mode_key(game_t *g, const host_event_t *event)
 {
-    bool is_switch = event->scan_code == SC_F6 || event->scan_code == SC_F8 || event->scan_code == SC_F9;
+    bool is_switch = event->scan_code == SC_F6 || event->scan_code == SC_F7 || event->scan_code == SC_F8 ||
+                     event->scan_code == SC_F9;
 
     if (event->type == HOST_EVENT_QUIT || !is_switch) {
         return false;

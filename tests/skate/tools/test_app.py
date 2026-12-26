@@ -9,7 +9,7 @@ import pytest
 import built
 from conftest import QUIET
 
-USAGE = "usage: skate [--original] [--fps N] [--sound adlib|speaker] [--assets DIR]"
+USAGE = "usage: skate [--original] [--fps N] [--speaker] [--assets DIR]"
 
 
 def run(*args, cwd=None):
@@ -82,7 +82,7 @@ def test_refuses_a_tile_set_cut_short(tmp_path, assets):
     assert "level 4" in result.stderr and "tiles" in result.stderr
 
 
-@pytest.mark.parametrize("sound", [[], ["--sound", "adlib"], ["--sound", "speaker"]])
+@pytest.mark.parametrize("sound", [[], ["--speaker"]])
 def test_runs_with_good_art(tmp_path, assets, sound):
     keeps_running(tmp_path, *sound, "--assets", assets)
 
@@ -97,7 +97,7 @@ def test_keeps_its_scores_in_the_current_folder(tmp_path, assets):
     assert [path.name for path in tmp_path.iterdir()] in ([], ["hiscores"])
 
 
-@pytest.mark.parametrize("args", [["--nonsense"], ["--sound", "piano"], ["--sound"], ["--assets"], ["--force"],
+@pytest.mark.parametrize("args", [["--nonsense"], ["--sound", "speaker"], ["--speaker", "adlib"], ["--assets"], ["--force"],
                                   ["level1"], ["--fps"], ["--fps", "9"], ["--fps", "501"], ["--fps", "60x"],
                                   ["--fps", ""], ["--fps", "-30"]])
 def test_wrong_arguments_show_the_usage(args, tmp_path):
@@ -110,7 +110,7 @@ def test_help():
     result = run("--help")
     assert (result.returncode, result.stderr) == (0, "")
     assert result.stdout.startswith(USAGE)
-    assert [word for word in ["--sound", "--assets", "--extract", "--force", "--original", "--fps N", "F6", "F8", "F9",
+    assert [word for word in ["--speaker", "--assets", "--extract", "--force", "--original", "--fps N", "F6", "F7", "F8", "F9",
                              "Ins", "Z", "X", "hiscores"]
             if word not in result.stdout] == []
 

@@ -368,7 +368,7 @@ static void press_something(void)
 {
     static const uint8_t keys[] = {SC_LEFT, SC_RIGHT, SC_LEFT,  SC_RIGHT, SC_UP, SC_DOWN,  SC_Z,
                                    SC_Z,    SC_X,     SC_SPACE, SC_ENTER, SC_F6, SC_COMMA, SC_PERIOD};
-    static const uint8_t rare[] = {SC_F8, SC_F9, SC_F1, SC_F2};
+    static const uint8_t rare[] = {SC_F7, SC_F8, SC_F9, SC_F1, SC_F2};
 
     if (random_number(12) != 0) {
         uint8_t key = keys[random_number(sizeof keys)];

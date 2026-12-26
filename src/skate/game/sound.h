@@ -51,6 +51,20 @@ typedef struct song_bank {
     uint16_t sizes[MAX_BANK_SONGS];
 } song_bank_t;
 
+/* The AdLib's song while the speaker is heard: see sound_switch_card. */
+typedef enum waiting_song_state {
+    SONG_NONE = 0,
+    SONG_PAUSED, /* goes on where it was */
+    SONG_NEW     /* the game asked for it since: starts at its beginning */
+} waiting_song_state_t;
+
+typedef struct waiting_song {
+    waiting_song_state_t state;
+    uint16_t tick_count, song_ticks; /* of a paused one */
+    int bank, song; /* of a new one */
+    bool loop;
+} waiting_song_t;
+
 typedef struct sound {
     const songs_t *songs;
     chip_writer_t write;
@@ -76,6 +90,8 @@ typedef struct sound {
     uint8_t transpose;
     uint8_t port61;
     unsigned rate; /* ticks a second; 0: the clock's own 18.2 */
+
+    waiting_song_t waiting; /* not the unit's */
 } sound_t;
 
 /* Ready, silent, before snd_Start. The writes go to write, with its context; NULL for none. */
@@ -87,8 +103,8 @@ void sound_start(sound_t *s);
 /* snd_Shutdown, SKATE 1ded:0e5f */
 void sound_shutdown(sound_t *s);
 
-/* The bank that starts at offset in song.mbk, into slot 0 or 1. Nothing for the speaker. snd_LoadSongBank,
- * SKATE 1ded:09ca */
+/* The bank that starts at offset in song.mbk, into slot 0 or 1. For the speaker too, unlike the
+ * original: sound_switch_card may need it. snd_LoadSongBank, SKATE 1ded:09ca */
 void sound_load_bank(sound_t *s, int slot, long offset);
 
 /* snd_PlaySong, SKATE 1ded:0c48 */
@@ -111,6 +127,10 @@ void sound_start_speaker_music(sound_t *s, uint16_t start);
 
 /* snd_SpeakerStopMusic, SKATE 1ded:0e47 */
 void sound_stop_speaker_music(sound_t *s);
+
+/* From the AdLib to the speaker or back, which the original cannot do. The AdLib's song keeps its place meanwhile; if the
+ * game asks for another one on the speaker, that one starts with the AdLib. The speaker's tune ends. */
+void sound_switch_card(sound_t *s);
 
 /* The song's clock, which the intro's credits follow. */
 uint16_t sound_song_ticks(const sound_t *s);

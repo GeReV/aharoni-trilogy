@@ -285,6 +285,7 @@ void intro_play(game_t *g)
 {
     bool speaker = g->sound.mode == SOUND_SPEAKER;
 
+    g->in_intro = true;
     g->font = 1;
     g->intro_key_hit = 0;
     picture_reset(&g->pictures);
@@ -311,5 +312,12 @@ void intro_play(game_t *g)
     g->font = 0;
     if (speaker) {
         sound_stop_speaker_music(&g->sound);
+    }
+
+    g->in_intro = false;
+
+    if (g->switch_after_intro) {
+        g->switch_after_intro = false;
+        sound_switch_card(&g->sound);
     }
 }

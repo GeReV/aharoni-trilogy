@@ -67,6 +67,19 @@ static void test_place(void)
     CHECK(e.top == 23 && e.bottom == 38 && abs((160 - e.left) - (e.right + 1 - 160)) <= 1);
 }
 
+static void test_every_sign_can_be_written(void)
+{
+    static const char *const signs[] = {"ORIGINAL",  "IMPROVED",   "60 FPS", "30 FPS",
+                                        "SMOOTH ON", "SMOOTH OFF", "ADLIB",  "SPEAKER"};
+
+    for (size_t i = 0; i < sizeof signs / sizeof signs[0]; i++) {
+        for (const char *letter = signs[i]; *letter != '\0'; letter++) {
+            char text[2] = {*letter, '\0'};
+            CHECK(*letter == ' ' || paint(text, 160).count > 0);
+        }
+    }
+}
+
 /* What does not fit is cut: nothing comes out at the other side. */
 static void test_cut_at_the_side(void)
 {
@@ -87,6 +100,7 @@ int main(void)
 {
     test_time();
     test_place();
+    test_every_sign_can_be_written();
     test_cut_at_the_side();
     test_long_text_is_cut();
     return check_result();

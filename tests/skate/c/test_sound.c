@@ -253,6 +253,130 @@ static void test_loading(const char *folder)
     songs_free(&loaded);
 }
 
+/* The writes since the given one that reach this register; the last one's value goes to value. */
+static int writes_to(int since, int chip, int reg, int *value)
+{
+    int found = 0;
+
+    for (int i = since; i < write_count && i < MAX_WRITES; i++) {
+        if (writes[i].write.chip == chip && writes[i].write.reg == reg) {
+            *value = writes[i].write.value;
+            found++;
+        }
+    }
+
+    return found;
+}
+
+/* A song of one note every ten ticks on channel 1, and the ticks to its second note done. */
+static void start_long_song(sound_mode_t mode)
+{
+    static const uint8_t events[] = {
+        0, 0, 0x21, 3, 0, 5, 0, 0x01, 24, 0x80, 10, 0, 0x01, 26, 0x80, 10, 0, 0x01, 28, 0x80, 10, 0, 0x30, 0, 0,
+    };
+
+    make_bank(events, 5);
+    start(mode);
+    sound_load_bank(&s, 0, BANK_AT);
+    sound_play_song(&s, 0, 0, true);
+    ticks(16);
+}
+
+static void test_switch_keeps_the_songs_place(void)
+{
+    uint32_t seed = 1;
+    int value = -1;
+
+    start_long_song(SOUND_ADLIB);
+    uint16_t song_ticks = s.song_ticks;
+    int since = write_count;
+    sound_switch_card(&s);
+    CHECK(s.mode == SOUND_SPEAKER && sound_ticks_per_second(&s) == 0);
+    CHECK(writes_to(since, CHIP_OPL2, 0xB1, &value) == 1 && (value & 0x20) == 0); /* the note ends */
+    CHECK(writes_to(since, CHIP_OPL2, 0x44, &value) > 0 && (value & 0x3F) == 0x3F); /* and does not ring on */
+    CHECK(writes_to(since, CHIP_OPL2, 0x55, &value) > 0 && (value & 0x3F) == 0x3F); /* nor does an effect */
+
+    since = write_count;
+    sound_play_effect(&s, &seed, SND_FIRE);
+    CHECK(sound_ticks_per_second(&s) == 150);
+    ticks(5);
+    CHECK(writes_to(since, CHIP_SPEAKER_DIVISOR, 0, &value) == 3 && writes_to(since, CHIP_OPL2, 0xB8, &value) == 0);
+
+    since = write_count;
+    sound_switch_card(&s); /* in the middle of the effect */
+    CHECK(s.mode == SOUND_ADLIB && sound_ticks_per_second(&s) == 96 && s.song_ticks == song_ticks);
+    CHECK(writes_to(since, CHIP_SPEAKER_GATE, 0, &value) == 1 && (value & 1) == 0);
+    CHECK(writes_to(since, CHIP_OPL2, 0x44, &value) == 1 && value == 128); /* as loud as before */
+    since = write_count;
+    ticks(9);
+    CHECK(write_count == since);
+    ticks(1);
+    CHECK(writes_to(since, CHIP_OPL2, 0xB1, &value) == 1 && (value & 0x20) != 0); /* the third note, in time */
+}
+
+static void test_switch_to_the_song_of_the_level(void)
+{
+    int value = -1;
+
+    start_long_song(SOUND_SPEAKER); /* the speaker does not play it */
+    CHECK(sound_ticks_per_second(&s) == 0);
+    int since = write_count;
+    sound_switch_card(&s);
+    CHECK(sound_ticks_per_second(&s) == 96 && s.song_ticks == 0);
+    CHECK(writes_to(since, CHIP_OPL2, 1, &value) == 2 && value == 0x20); /* the chip was never set up */
+    ticks(6);
+    CHECK(writes_to(since, CHIP_OPL2, 0xB1, &value) > 0 && (value & 0x20) != 0);
+
+    /* another level begins on the speaker */
+    sound_switch_card(&s);
+    sound_play_song(&s, 0, 0, true);
+    sound_switch_card(&s);
+    CHECK(sound_ticks_per_second(&s) == 96 && s.song_ticks == 0);
+}
+
+static void test_switch_without_a_song(void)
+{
+    uint32_t seed = 1;
+    int value = -1;
+
+    /* it fades out before, or while the speaker is on */
+    for (int before = 0; before < 2; before++) {
+        start_long_song(SOUND_ADLIB);
+
+        if (before == 1) {
+            sound_fade_out(&s);
+        }
+
+        sound_switch_card(&s);
+
+        if (before == 0) {
+            sound_fade_out(&s);
+        }
+
+        sound_switch_card(&s);
+        CHECK(sound_ticks_per_second(&s) == 0);
+    }
+
+    int since = write_count;
+    sound_play_effect(&s, &seed, SND_FIRE);
+    CHECK(writes_to(since, CHIP_OPL2, 0xB8, &value) == 2 && (value & 0x20) != 0);
+
+    /* the speaker's tune stops */
+    start(SOUND_SPEAKER);
+    sound_start_speaker_music(&s, 0);
+    sound_switch_card(&s);
+    CHECK(sound_ticks_per_second(&s) == 0);
+
+    /* switched off, both are silent */
+    start_long_song(SOUND_ADLIB);
+    sound_switch_card(&s);
+    sound_set_on(&s, false);
+    sound_switch_card(&s);
+    since = write_count;
+    ticks(100);
+    CHECK(sound_ticks_per_second(&s) == 0 && (writes_to(since, CHIP_OPL2, 0xB1, &value) == 0 || (value & 0x20) == 0));
+}
+
 static int deepest;
 
 static void log_depth(void *context, uint32_t tick, chip_write_t write)
@@ -285,6 +409,8 @@ static void test_locks(void)
         sound_silence(&s);
         sound_start_speaker_music(&s, 0);
         sound_stop_speaker_music(&s);
+        sound_switch_card(&s);
+        sound_switch_card(&s);
         sound_shutdown(&s);
         CHECK(deepest == 1 && headless_sound_lock_depth() == 0);
     }
@@ -305,6 +431,9 @@ int main(int argc, char **argv)
     test_effects();
     test_speaker_sweep();
     test_speaker_music();
+    test_switch_keeps_the_songs_place();
+    test_switch_to_the_song_of_the_level();
+    test_switch_without_a_song();
     test_locks();
     test_loading(argv[1]);
     return check_result();

@@ -39,37 +39,22 @@ typedef struct arguments {
 
 static void print_usage(FILE *out)
 {
-    fputs("usage: skate [--original] [--fps N] [--sound adlib|speaker] [--assets DIR]\n"
+    fputs("usage: skate [--original] [--fps N] [--speaker] [--assets DIR]\n"
           "       skate --extract [DATA] [--force] [--assets DIR]\n"
-          "  --original             start without improvements\n"
-          "  --fps N                pictures a second, 10 to 500 (30 if not given)\n"
-          "  --sound adlib|speaker  the sound card the original would ask for (adlib if not given)\n"
-          "  --assets DIR           the folder with the extracted art\n"
-          "  --extract [DATA]       extract the art from the folder DATA, or from the DATA1.RSC found, and end\n"
-          "  --force                with --extract: replace an assets folder, edits and all\n"
-          "  --help                 show this\n"
+          "  --original       start without improvements\n"
+          "  --fps N          pictures a second, 10 to 500 (30 if not given)\n"
+          "  --speaker        start with the PC speaker's sound instead of the AdLib card's\n"
+          "  --assets DIR     the folder with the extracted art\n"
+          "  --extract [DATA] extract the art from the folder DATA, or from the DATA1.RSC found, and end\n"
+          "  --force          with --extract: replace an assets folder, edits and all\n"
+          "  --help           show this\n"
           "Keys: the arrows or the number pad ride and climb, Ins or Z jumps, number-pad 5 or X grabs, Space fires,\n"
           "comma and full stop choose an item and Enter uses it, F1 pauses, F2 changes the detail,\n"
           "Ctrl+S turns the sound off and on, Ctrl+Esc gives up a life and Esc the game.\n"
           "F9 switches between the original and the improved game, F8 smooth motion, and F6 between 30 and 60\n"
-          "pictures a second.\n"
+          "pictures a second. F7 switches between the AdLib and the PC speaker.\n"
           "The high scores are kept in the file hiscores in the current folder.\n",
           out);
-}
-
-static bool parse_sound(const char *text, sound_mode_t *sound)
-{
-    if (strcmp(text, "adlib") == 0) {
-        *sound = SOUND_ADLIB;
-        return true;
-    }
-
-    if (strcmp(text, "speaker") == 0) {
-        *sound = SOUND_SPEAKER;
-        return true;
-    }
-
-    return false;
 }
 
 static bool parse_arguments(int argc, char **argv, arguments_t *arguments)
@@ -81,10 +66,8 @@ static bool parse_arguments(int argc, char **argv, arguments_t *arguments)
             if (!pacer_parse_fps(argv[++i], &arguments->fps)) {
                 return false;
             }
-        } else if (strcmp(argv[i], "--sound") == 0 && i + 1 < argc) {
-            if (!parse_sound(argv[++i], &arguments->sound)) {
-                return false;
-            }
+        } else if (strcmp(argv[i], "--speaker") == 0) {
+            arguments->sound = SOUND_SPEAKER;
         } else if (strcmp(argv[i], "--assets") == 0 && i + 1 < argc) {
             arguments->assets_directory = argv[++i];
         } else if (strcmp(argv[i], "--extract") == 0) {

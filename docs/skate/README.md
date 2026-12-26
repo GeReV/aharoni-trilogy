@@ -9,7 +9,8 @@ skater without delay; F9 switches it off.
 effects. It runs on Linux, Windows and macOS; under DOS it says that it cannot show its picture yet.
 
 The original wrote to the AdLib card's chip or to the PC speaker. Here the same writes go to an emulated chip or
-speaker. Without a sound device the game says so once and plays on in silence.
+speaker, and F7 switches between the two: the AdLib song goes on where it was. The speaker has music in the intro only, and
+in the intro the switch waits for its end. Without a sound device the game says so once and plays on in silence.
 
 No game files are included: the art comes from your own copy of the game.
 [BUILDING.md](../../BUILDING.md) says how to build and test.
@@ -24,7 +25,7 @@ can edit it ([the art](ART.md) says how). Only the original files are accepted.
 build/skate                        # Visual Studio: build\Release\skate.exe
 build/skate --original             # start without improvements
 build/skate --fps 144              # pictures a second of smooth motion, 10 to 500; 30 unless given
-build/skate --sound speaker        # the sound card the original asks for at every start: adlib (if not given) or speaker
+build/skate --speaker              # start with the PC speaker instead of the AdLib card
 build/skate --assets DIR           # by default assets/ here, beside the program, or up to two folders above it
 build/skate --extract [DATA]       # extract the art from the folder DATA again, then end; --force replaces an
                                    # assets folder, edits and all
@@ -48,6 +49,7 @@ In this project the art is in `build/assets/skate` (`make skate-assets`), so sta
 | Ctrl+S | sound on and off |
 | Ctrl+Esc | give up a life; in training, start again |
 | Esc | end the game; in training, back to the menu |
+| F7 | switch between the AdLib card and the PC speaker |
 | F9 | switch between the original and the improved game |
 | F6 | improved game: 30 or 60 pictures a second |
 | F8 | improved game: smooth motion on and off |
