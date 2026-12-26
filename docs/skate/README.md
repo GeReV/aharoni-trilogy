@@ -6,11 +6,12 @@ numbers, the same pace. An improved mode, which the game starts in, moves everyt
 skater without delay; F9 switches it off.
 
 **Not released yet.** The whole game can be played, from the intro to the end and the high scores, with its music and
-effects. It runs on Linux, Windows and macOS; under DOS it says that it cannot show its picture yet.
+effects, on Linux, Windows, macOS and 32-bit DOS.
 
 The original wrote to the AdLib card's chip or to the PC speaker. Here the same writes go to an emulated chip or
-speaker, and F7 switches between the two: the music goes on where it was. The speaker has music in the intro only, and a
-tune of its own. Without a sound device the game says so once and plays on in silence.
+speaker, except under DOS, where they go to the real ones. F7 switches between the two: the music goes on where it
+was. The speaker has music in the intro only, and a tune of its own. Without a sound device the game says so once and
+plays on in silence.
 
 No game files are included: the art comes from your own copy of the game.
 [BUILDING.md](../../BUILDING.md) says how to build and test.
@@ -69,6 +70,28 @@ Left and Right correct it, Enter or Esc keeps it.
 The high scores are kept in `hiscores` in the folder you start the game from, in the original's format: the same file
 works in both. A missing or damaged file counts as an empty table.
 
+## Play on DOS
+
+It needs a 386, VGA and 5 MB of memory. The original mode runs at full speed on a 33 MHz 386, the improved one on a
+66 MHz 486; on slower PCs press F9 or start with `--original`. It has been tried only in DOSBox-X, not on a real PC.
+
+Copy `build/skate-dos` (`make skate-dos-dist`) to a folder such as `C:\skate-dos`, put the game's five files into it,
+and type in DOSBox or DOSBox-X:
+
+```
+mount c C:\skate-dos
+c:
+skate
+```
+
+- The first start extracts the art: about 40 seconds on a 386. Later starts take 8 seconds there, 3 on a 486.
+- The sound comes from the AdLib card, or one like it, such as a Sound Blaster. Without a card the game starts with the
+  PC speaker, which `--speaker` and F7 also choose.
+- If it plays slowly or the sound stutters, raise the speed first: `cycles 60000` in DOSBox,
+  `config -set cycles=60000` in DOSBox-X.
+- DOS/32A error 0001 or 0007 means DOSBox-X is set up as an 8086 or 286. Set `cputype = auto` in `dosbox-x.conf` (also
+  the one beside `dosbox-x.exe`) and restart DOSBox-X.
+
 ## License
 
 The code is under the MIT license, in [LICENSE](../../LICENSE). It does not cover the original game, its art or its
@@ -76,4 +99,5 @@ music.
 
 The game contains [emu8950](../../third_party/emu8950/README.md), the emulated AdLib chip (MIT, Copyright (c) 2014
 Mitsutaka Okazaki, [its license](../../third_party/emu8950/LICENSE)), `third_party/stb` (stb_image, public domain or MIT) and
-`third_party/cjson` (cJSON, MIT).
+`third_party/cjson` (cJSON, MIT). The DOS program contains the extender DOS/32A, Copyright (C) 1996-2006 by Narech K.,
+which comes with Open Watcom, and not emu8950.

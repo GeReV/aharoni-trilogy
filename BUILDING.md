@@ -26,7 +26,7 @@ Use a separate build folder for each system: a `build/` made under WSL does not 
 With [Open Watcom 2](https://github.com/open-watcom/open-watcom-v2) on Linux and GNU make:
 
 ```sh
-make dos-dist WATCOM=/path/to/open-watcom     # each game alone in its folder: build/superkof-dos
+make dos-dist WATCOM=/path/to/open-watcom     # each game alone: build/superkof-dos, build/skate-dos
 ```
 
 ## The art
@@ -51,7 +51,7 @@ tools/check       # build and test side by side, the fastest way; "tools/check a
 make test         # everything; tests that need a game's files skip without them
 make test-asan    # the C tests and the key scripts under sanitizers
 make dos-check    # compile everything for DOS with Open Watcom
-make dos-test     # run the DOS programs in DOSBox-X; all key scripts with SUPERKOF_ALL_DOS=1
+make dos-test     # run the DOS programs in DOSBox-X; all key scripts with SUPERKOF_ALL_DOS=1 and SKATE_ALL_DOS=1
 ```
 
 `local.mk`, which git ignores, can set `SUPERKOF_RSC` (the path of `MONKEY.RSC`), `WATCOM` (the Open Watcom folder)

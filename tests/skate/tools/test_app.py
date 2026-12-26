@@ -110,6 +110,8 @@ def test_help():
     result = run("--help")
     assert (result.returncode, result.stderr) == (0, "")
     assert result.stdout.startswith(USAGE)
+    lines = result.stdout.splitlines()
+    assert len(lines) <= 22 and max(map(len, lines)) < 80  # a DOS screen
     assert [word for word in ["--speaker", "--assets", "--extract", "--force", "--original", "--fps N", "F6", "F7", "F8", "F9",
                              "Ins", "Z", "X", "hiscores"]
             if word not in result.stdout] == []

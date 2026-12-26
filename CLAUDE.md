@@ -7,7 +7,7 @@ game's reconstruction; treat those repositories as **read-only**.
 | game | folder | source of truth |
 |---|---|---|
 | Super Kof (1991) | `superkof` | `../superkof-decomp/src` |
-| The Skateboard Kid (1992) | `skate` | `../skate-decomp/src`; the whole game, original and improved, with sound; not under DOS yet |
+| The Skateboard Kid (1992) | `skate` | `../skate-decomp/src`; the whole game, original and improved, with sound |
 
 - Designs: `docs/superpowers/specs/` (the port: `2026-12-12-superkof-c-port-design.md`; this layout:
   `2026-12-21-multi-game-layout-design.md`). Plans: `docs/superpowers/plans/`. Both are kept out of git.
@@ -15,7 +15,8 @@ game's reconstruction; treat those repositories as **read-only**.
   `viewer`), and `tests/`, `tools/` and `docs/` are split the same way. `#include` lines start from `src`:
   `"superkof/game/game.h"`, `"host/host.h"`.
 - A game with its own sound driver is heard through `src/host/chips.c`, an emulated AdLib and speaker
-  (`games_add_music_program` in `CMakeLists.txt`).
+  (`games_add_music_program` in `CMakeLists.txt`), and under DOS through the real ones (`src/host/dos/driver_dos.c`). The
+  timer interrupt then runs the driver on a stack of its own: compile it with `-s -zu`, as `src/skate/game.mk` does.
 - Dependencies go one way: `GAME/game -> GAME/render -> common, host/host.h`, and `GAME/game -> host/host.h`. Shared
   code never includes a game's files, and no game includes another's (`tests/common/test_layout.py`). Code moves to
   `common` when a second game really uses it, not before.

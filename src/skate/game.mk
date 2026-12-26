@@ -47,9 +47,11 @@ skate-dos-test: build $(SKATE_DOS_DIR)/skview.exe $(SKATE_DOS_DIR)/skate.exe $(S
 	SKATE_DOS="$(CURDIR)/$(SKATE_DOS_DIR)" $(PYTEST) tests/skate/tools/test_dos.py -q -s \
 		-p no:cacheprovider
 
-# Nothing to pass on until the DOS host shows 320x240.
-skate-dos-dist:
-	@:
+# A folder for the program, to copy to a DOS PC or to play from DOSBox. The game extracts its art there from the files a
+# player puts beside it. That art, and the high scores, stay: pass on skate.exe alone.
+skate-dos-dist: $(SKATE_DOS_DIR)/skate.exe
+	mkdir -p build/skate-dos
+	cp $(SKATE_DOS_DIR)/skate.exe build/skate-dos/
 
 $(SKATE_DOS_DIR)/skview.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_APP) $(SKATE_DOS_VIEWER) $(DOS_FILES) $(DOS_HOST) $(DOS_DRIVER)
 	@mkdir -p $(@D)

@@ -181,3 +181,64 @@ def test_speaker_without_a_card(assets, tmp_path, oplmode, option, speaker):
     assert left_clean(output)
     ticks = int(output.splitlines()[1])
     assert ticks > 50 if speaker else ticks == 0
+
+
+RIGHT, Z, S, CTRL, F6, F7, F8, F9 = 77, 44, 31, 29, 64, 65, 66, 67
+
+
+def down(key):
+    return f"x{key:02X}"
+
+
+def up(key):
+    return f"x{key | 128:02X}"
+
+
+def session(loading):
+    """Into level 1, rides, jumps, switches everything twice and mutes the sound, gives the game up, and ends."""
+    switches = " ".join(f"{tap(key)} 9" for key in (F7, F6, F8, F9, F7, F6, F8, F9))
+    return (f"{loading} {tap(SPACE)} 100 {tap(ENTER)} 110 {down(RIGHT)} 25 {down(Z)} 5 {up(Z)} 20 {up(RIGHT)} 5 "
+            f"{switches} {down(CTRL)} {tap(S)} {up(CTRL)} 9 {down(RIGHT)} 20 {up(RIGHT)} {tap(ESC)} 90 {LEAVE}")
+
+
+@pytest.mark.parametrize("cycles, option, loading", [(60000, "", 120), (60000, "--original", 120), (8000, "", 250)])
+def test_plays_and_quits(assets, tmp_path, cycles, option, loading):
+    """At 8000 the improved game is slow, but it takes the keys and ends."""
+    output = play_typed(game(tmp_path, assets), f"SKATE.EXE {option}", "IF ERRORLEVEL 1 ECHO failed",
+                        typed=session(loading), cycles=cycles, seconds=100, settings=("oplmode=opl3",))
+    assert output.startswith("The Skateboard Kid is loading...")
+    assert left_clean(output) and "failed" not in output and "skate:" not in output
+
+
+def test_starts_from_another_folder(assets, tmp_path):
+    (game(tmp_path, assets) / "OTHER").mkdir()
+    output = play_typed(tmp_path, "CD OTHER", "..\\SKATE.EXE", "CD \\", typed=f"120 {tap(SPACE)} 100 {LEAVE}",
+                        cycles=60000, seconds=50)
+    assert left_clean(output) and "skate:" not in output
+
+
+@pytest.mark.parametrize("arguments, settings, message", [
+    ("--fps x", (), "usage: skate"),
+    ("--assets NOWHERE", (), "NOWHERE"),
+    ("", ("machine=ega",), "needs a VGA display"),
+    ("", ("memsize=4",), "not enough memory"),
+])
+def test_says_what_is_wrong(assets, tmp_path, arguments, settings, message):
+    output = play_typed(game(tmp_path, assets), f"SKATE.EXE {arguments}", "IF NOT ERRORLEVEL 1 ECHO no error code",
+                        typed="1", cycles=60000, seconds=40, settings=settings)
+    assert message in output and "no error code" not in output
+
+
+def test_extracts_when_the_art_is_missing(data, tmp_path):
+    for name in ref.FILES:
+        shutil.copyfile(data / name, tmp_path / name)
+    shutil.copyfile(BUILT / "skate.exe", tmp_path / "SKATE.EXE")
+    output = play_typed(tools(tmp_path, "testhost.exe", "typer.exe"), "SKATE.EXE", cycles=60000, seconds=60,
+                        typed=f"250 {tap(SPACE)} 100 {LEAVE}", settings=("memsize=5",))
+    assert left_clean(output) and "xtract" in output
+
+
+def test_says_that_the_art_is_missing(tmp_path):
+    shutil.copyfile(BUILT / "skate.exe", tmp_path / "SKATE.EXE")
+    output = play_typed(tools(tmp_path, "testhost.exe", "typer.exe"), "SKATE.EXE", typed="1", cycles=60000, seconds=40)
+    assert "DATA1.RSC" in output and "--assets" in output
