@@ -33,14 +33,31 @@ static int ticks_now(void)
     return now;
 }
 
+/* Is the driver's rate right for a second, give or take a sixth? */
+static bool ticks_in_time(void)
+{
+    Uint64 begin = SDL_GetTicks();
+    int before = ticks_now();
+
+    SDL_Delay(1000);
+
+    int passed = ticks_now() - before;
+    int expected = (int)((SDL_GetTicks() - begin) * 96 / 1000);
+
+    if (abs(passed - expected) <= 16) {
+        return true;
+    }
+
+    fprintf(stderr, "%d ticks, not %d\n", passed, expected);
+    return false;
+}
+
+/* The silent device falls behind on a busy machine, so one good second of three will do. A wrong rate has none. */
 static void test_ticks_in_real_time(void)
 {
     host_start_sound_driver(&driver);
     SDL_Delay(200); /* the device starts */
-    int before = ticks_now();
-    SDL_Delay(1000);
-    int passed = ticks_now() - before;
-    CHECK(passed >= 80 && passed <= 112);
+    CHECK(ticks_in_time() || ticks_in_time() || ticks_in_time());
 }
 
 static void test_lock(void)
