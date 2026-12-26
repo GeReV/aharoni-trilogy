@@ -88,9 +88,15 @@ def test_sound_drivers_run(tmp_path, cycles, oplmode):
 
 @pytest.mark.parametrize("how", ["return", "abort", "error"])
 def test_leaves_no_sound_driver_behind(tmp_path, how):
+    """Nor a note: an AdLib would play it for ever."""
     output = dosbox.run(DOSBOX, tools(tmp_path, "testdrv.exe", "testhost.exe"), "TESTHOST.EXE save",
-                        f"TESTDRV.EXE leave {how}", "TESTHOST.EXE check", cycles=25000, seconds=60)
+                        f"DX-CAPTURE /O /-D TESTDRV.EXE leave {how}", "TESTHOST.EXE check", cycles=25000, seconds=60,
+                        settings=("oplmode=opl3", f"captures={tmp_path / 'CAP'}"))
     all_ok(output, 4)
+    (made,) = (tmp_path / "CAP").iterdir()
+    for channel in (0xB0, 0xB8):
+        written = [value for _, register, value in dro.read(made) if register == channel]
+        assert 0x32 in written and written[-1] & 0x20 == 0, hex(channel)
 
 
 def trace(script, assets, folder):

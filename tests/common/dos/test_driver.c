@@ -185,8 +185,10 @@ static int test_all(bool card)
 
 static int leave(const char *how)
 {
+    static const uint8_t channels[] = {0, 8};
     char error[200];
 
+    host_set_picture_size(320, 240);
     if (!host_init("test", error, sizeof error)) {
         return 1;
     }
@@ -195,6 +197,10 @@ static int leave(const char *how)
     host_lock_sound();
     host_write_chip(HOST_CHIP_SPEAKER_DIVISOR, 0, 3000);
     host_write_chip(HOST_CHIP_SPEAKER_GATE, 0, 3);
+    for (int i = 0; i < 2; i++) { /* a note on the AdLib's first and last channel */
+        host_write_chip(HOST_CHIP_OPL2, (uint8_t)(0xA0 + channels[i]), 0x44);
+        host_write_chip(HOST_CHIP_OPL2, (uint8_t)(0xB0 + channels[i]), 0x32);
+    }
     host_unlock_sound();
     host_sleep_ms(50);
     if (strcmp(how, "abort") == 0) {
