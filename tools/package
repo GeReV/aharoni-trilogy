@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""package: put the built programs into the files that players download, one for each game and system.
+
+Why it exists: these steps used to be shell lines in the GitHub workflow, where only a release could try them. Here
+tests/common/test_package.py does, for every system. It names each file it packs, so nothing else that lies in a build
+folder, such as a game's own files or extracted art, can get into a download.
+
+Usage:
+  tools/package linux-x64 build dist                 dist/superkof-linux-x64.tar.gz and dist/skate-linux-x64.tar.gz
+  tools/package dos build/dos dist --game skate      dist/skate-dos.zip
+
+Exit codes: 0 done, 1 a file is missing or cannot be written (then no download is made), 2 usage.
+"""
+import argparse
+import io
+import sys
+import tarfile
+import time
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+# Each game's programs; the first is the game, which is all there is for DOS.
+GAMES = {"superkof": ["superkof", "superkof_view"], "skate": ["skate", "skate_view"]}
+# Each system's kind of file, and the ending of its programs.
+SYSTEMS = {
+    "linux-x64": (".tar.gz", ""),
+    "windows-x64": (".zip", ".exe"),
+    "macos-universal": (".tar.gz", ""),
+    "dos": (".zip", ".exe"),
+}
+EXTENDER = "This product uses DOS/32 Advanced DOS Extender technology."
+
+
+def parts_by_others(game, system):
+    """(what it is, its folder in third_party) for LICENSES.txt. stb is in the public domain and needs none."""
+    parts = [("cJSON, which reads the art's manifest", "cjson")]
+    if system == "dos":
+        parts.append((f'the extender DOS/32A\n\n"{EXTENDER}"', "dos32a"))
+    elif game == "skate":
+        parts.append(("emu8950, the emulated AdLib chip", "emu8950"))
+    return parts
+
+
+def licences(game, system):
+    texts = ["The programs in this folder contain parts by others, under these licenses.\n"]
+    for what, folder in parts_by_others(game, system):
+        text = (ROOT / "third_party" / folder / "LICENSE").read_text(encoding="utf-8").strip()
+        texts.append(f"{'-' * 78}\n{what}\n\n{text}\n")
+    return "\n".join(texts).encode()
+
+
+def files_of(game, system, programs):
+    """{name: (bytes, whether it is a program)}"""
+    folder = programs / game if system == "dos" else programs
+    names = GAMES[game][:1] if system == "dos" else GAMES[game]
+    files = {name + SYSTEMS[system][1]: ((folder / (name + SYSTEMS[system][1])).read_bytes(), True) for name in names}
+    files["README.md"] = ((ROOT / "docs" / game / "README.md").read_bytes(), False)
+    files["LICENSE"] = ((ROOT / "LICENSE").read_bytes(), False)
+    files["LICENSES.txt"] = (licences(game, system), False)
+    return files
+
+
+def make_tar(game, files):
+    """tar keeps the programs executable, which a zip made on some systems would not."""
+    packed = io.BytesIO()
+    with tarfile.open(fileobj=packed, mode="w:gz", format=tarfile.USTAR_FORMAT) as archive:
+        for name, (data, is_program) in files.items():
+            info = tarfile.TarInfo(f"{game}/{name}")
+            info.size = len(data)
+            info.mtime = int(time.time())
+            info.mode = 0o755 if is_program else 0o644
+            archive.addfile(info, io.BytesIO(data))
+    return packed.getvalue()
+
+
+def make_zip(game, files):
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as archive:
+        for name, (data, _) in files.items():
+            archive.writestr(zipfile.ZipInfo(f"{game}/{name}", time.localtime()[:6]), data, zipfile.ZIP_DEFLATED)
+    return packed.getvalue()
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="package", description="Pack the built programs for players to download.")
+    parser.add_argument("system", choices=SYSTEMS, metavar="SYSTEM", help=", ".join(SYSTEMS))
+    parser.add_argument("programs", type=Path, metavar="PROGRAMS",
+                        help="the folder with the built programs: build, build/Release or build/dos")
+    parser.add_argument("out", type=Path, metavar="OUT", help="where the downloads go; made if there is none")
+    parser.add_argument("--game", choices=GAMES, help="only this one")
+    options = parser.parse_args()
+    ending = SYSTEMS[options.system][0]
+    make = make_zip if ending == ".zip" else make_tar
+    try:
+        # All of them are made before the first is written.
+        downloads = {f"{game}-{options.system}{ending}": make(game, files_of(game, options.system, options.programs))
+                     for game in ([options.game] if options.game else GAMES)}
+        options.out.mkdir(parents=True, exist_ok=True)
+        for name, data in downloads.items():
+            (options.out / name).write_bytes(data)
+            print(f"{options.out / name}: {len(data)} bytes")
+    except OSError as error:
+        print(f"package: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

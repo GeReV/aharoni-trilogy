@@ -1,12 +1,15 @@
 # The Skateboard Kid in C
 
-A reimplementation in C of **The Skateboard Kid**, a 1992 MS-DOS game by Udi and Yuval Aharoni. It follows a
-byte-exact Pascal reconstruction of the game, and plays as the original does: the same rules, the same random
-numbers, the same pace. An improved mode, which the game starts in, moves everything smoothly and the
-skater without delay; F9 switches it off.
+A reimplementation in C of **The Skateboard Kid**, a 1992 MS-DOS game by Udi and Yuval Aharoni.
 
-**Not released yet.** The whole game can be played, from the intro to the end and the high scores, with its music and
-effects, on Linux, Windows, macOS and 32-bit DOS.
+![The skater jumps past a witch](https://github.com/GeReV/superkof-recomp/raw/main/docs/skate/screenshot.png)
+
+[The Skateboard Kid on MobyGames](https://www.mobygames.com/game/116475/the-skateboard-kid/)
+
+It follows the byte-exact Pascal reconstruction of the game,
+[skate-decomp](https://github.com/GeReV/skate-decomp), and runs on Linux, Windows, macOS and 32-bit DOS. It plays as the
+original does, from the intro to the high scores: the same rules, the same random numbers, the same pace. An improved
+mode, which the game starts in, moves everything smoothly and the skater without delay; F9 switches it off.
 
 The original wrote to the AdLib card's chip or to the PC speaker. Here the same writes go to an emulated chip or
 speaker, except under DOS, where they go to the real ones. F7 switches between the two: the music goes on where it
@@ -14,13 +17,17 @@ was. The speaker has music in the intro only, and a tune of its own. Without a s
 plays on in silence.
 
 No game files are included: the art comes from your own copy of the game.
-[BUILDING.md](../../BUILDING.md) says how to build and test.
+[BUILDING.md](https://github.com/GeReV/superkof-recomp/blob/main/BUILDING.md) says how to build and test.
 
 ## Play
 
+Download it for your system from the [releases page](https://github.com/GeReV/superkof-recomp/releases) and unpack it, or
+build it. The programs are not signed: if Windows warns, choose "More info" and "Run anyway"; on macOS, try to open the
+program once, then allow it in System Settings under Privacy & Security.
+
 Put `DATA1.RSC`, `DATA2.RSC`, `DATA3.RSC`, `SONG.MBK` and `SPEAKER.MUS` from your copy of the game beside the program,
 or in an `orig/` folder there. The first time the game starts it extracts the art into `assets/` beside them, where you
-can edit it ([the art](ART.md) says how). Only the original files are accepted.
+can edit it ([the art](https://github.com/GeReV/superkof-recomp/blob/main/docs/skate/ART.md) says how). Only the original files are accepted.
 
 ```sh
 build/skate                        # Visual Studio: build\Release\skate.exe
@@ -61,7 +68,7 @@ have no Ins and no number pad. They do this only in a level; in the name entry t
 The original moves everything about 9 times a second, in steps of up to 29 pixels. The improved mode keeps that pace, and
 draws the pictures in between: everything slides towards where the next step will put it. The skater rides in steps of 2
 pixels instead of 8, just as fast as before, and starts with the key: a jump takes off up to a tenth of a second sooner,
-and goes just as high and as far. How the two modes differ is listed in [DEVIATIONS.md](DEVIATIONS.md).
+and goes just as high and as far. How the two modes differ is listed in [DEVIATIONS.md](https://github.com/GeReV/superkof-recomp/blob/main/docs/skate/DEVIATIONS.md).
 
 In the menu, Up or Left and Down or Right move, Enter or Space chooses and Esc goes to "end". Any key ends the intro
 and the end. After a high score the letter keys type your name in Hebrew, as on an Israeli keyboard; Backspace,
@@ -75,7 +82,7 @@ works in both. A missing or damaged file counts as an empty table.
 It needs a 386, VGA and 5 MB of memory. The original mode runs at full speed on a 33 MHz 386, the improved one on a
 66 MHz 486; on slower PCs press F9 or start with `--original`. It has been tried only in DOSBox-X, not on a real PC.
 
-Copy `build/skate-dos` (`make skate-dos-dist`) to a folder such as `C:\skate-dos`, put the game's five files into it,
+Copy the program to a folder such as `C:\skate-dos`, put the game's five files into it,
 and type in DOSBox or DOSBox-X:
 
 ```
@@ -94,10 +101,10 @@ skate
 
 ## License
 
-The code is under the MIT license, in [LICENSE](../../LICENSE). It does not cover the original game, its art or its
+The code is under the MIT license, in [LICENSE](https://github.com/GeReV/superkof-recomp/blob/main/LICENSE). It does not cover the original game, its art or its
 music.
 
-The game contains [emu8950](../../third_party/emu8950/README.md), the emulated AdLib chip (MIT, Copyright (c) 2014
-Mitsutaka Okazaki, [its license](../../third_party/emu8950/LICENSE)), `third_party/stb` (stb_image, public domain or MIT) and
+The game contains [emu8950](https://github.com/digital-sound-antiques/emu8950), the emulated AdLib chip (MIT, Copyright (c) 2014
+Mitsutaka Okazaki), `third_party/stb` (stb_image, public domain or MIT) and
 `third_party/cjson` (cJSON, MIT). The DOS program contains the extender DOS/32A, Copyright (C) 1996-2006 by Narech K.,
-which comes with Open Watcom, and not emu8950.
+which comes with Open Watcom, and not emu8950. A download has the licenses of these parts in `LICENSES.txt`.

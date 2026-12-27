@@ -15,6 +15,10 @@ No game files are included: the art comes from your own copy of the game.
 
 ## Play
 
+Download it for your system from the [releases page](https://github.com/GeReV/superkof-recomp/releases) and unpack it, or
+build it. The programs are not signed: if Windows warns, choose "More info" and "Run anyway"; on macOS, try to open the
+program once, then allow it in System Settings under Privacy & Security.
+
 Put `MONKEY.RSC` from your copy of the game beside the program, or in an `orig/` folder there. The first time the game
 starts it extracts the art into `assets/` beside it, where you can edit it. It accepts only the original file, with
 sha256 `1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f`.
@@ -59,7 +63,7 @@ After a high score, the letter keys type your name in Hebrew, as on an Israeli k
 It needs a 386, VGA and 4 MB of memory. The original mode runs at full speed on a 33 MHz 386, the improved one on a
 66 MHz 486; on slower PCs press F9 or start with `--original`. It has been tried only in DOSBox-X, not on a real PC.
 
-Copy `build/superkof-dos` to a folder such as `C:\superkof-dos`, put `MONKEY.RSC` into it, and type in DOSBox or
+Copy the program to a folder such as `C:\superkof-dos`, put `MONKEY.RSC` into it, and type in DOSBox or
 DOSBox-X:
 
 ```
@@ -102,4 +106,5 @@ The code is under the MIT license, in [LICENSE](https://github.com/GeReV/superko
 cover the original game, its art or its music.
 
 `third_party/stb` (stb_image, public domain or MIT) and `third_party/cjson` (cJSON, MIT). The DOS program contains
-the extender DOS/32A, Copyright (C) 1996-2006 by Narech K., which comes with Open Watcom.
+the extender DOS/32A, Copyright (C) 1996-2006 by Narech K., which comes with Open Watcom. A download has the licenses of these
+parts in `LICENSES.txt`.
