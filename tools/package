@@ -37,8 +37,10 @@ def parts_by_others(game, system):
     parts = [("cJSON, which reads the art's manifest", "cjson")]
     if system == "dos":
         parts.append((f'the extender DOS/32A\n\n"{EXTENDER}"', "dos32a"))
-    elif game == "skate":
+        return parts
+    if game == "skate":
         parts.append(("emu8950, the emulated AdLib chip", "emu8950"))
+    parts.append(("SDL, the window and the sound", "sdl"))
     return parts
 
 

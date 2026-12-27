@@ -108,4 +108,5 @@ music.
 The game contains [emu8950](https://github.com/digital-sound-antiques/emu8950), the emulated AdLib chip (MIT, Copyright (c) 2014
 Mitsutaka Okazaki), `third_party/stb` (stb_image, public domain or MIT) and
 `third_party/cjson` (cJSON, MIT). The DOS program contains the extender DOS/32A, Copyright (C) 1996-2006 by Narech K.,
-which comes with Open Watcom, and not emu8950. A download has the licenses of these parts in `LICENSES.txt`.
+which comes with Open Watcom, and not emu8950. The other programs contain
+[SDL](https://www.libsdl.org) (zlib license). A download has the licenses of these parts in `LICENSES.txt`.

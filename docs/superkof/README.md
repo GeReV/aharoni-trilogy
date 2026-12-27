@@ -108,5 +108,6 @@ The code is under the MIT license, in [LICENSE](https://github.com/GeReV/superko
 cover the original game, its art or its music.
 
 `third_party/stb` (stb_image, public domain or MIT) and `third_party/cjson` (cJSON, MIT). The DOS program contains
-the extender DOS/32A, Copyright (C) 1996-2006 by Narech K., which comes with Open Watcom. A download has the licenses of these
+the extender DOS/32A, Copyright (C) 1996-2006 by Narech K., which comes with Open Watcom. The other programs contain
+[SDL](https://www.libsdl.org) (zlib license). A download has the licenses of these
 parts in `LICENSES.txt`.

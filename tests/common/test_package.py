@@ -81,11 +81,18 @@ def test_the_licences_of_what_is_inside_come_along(downloads, game, system):
     files = contents(downloads / f"{game}-{system}{SYSTEMS[system]}")
     text = files[f"{game}/LICENSES.txt"][0].decode()
     assert files[f"{game}/LICENSE"][0] == (ROOT / "LICENSE").read_bytes()
-    expected = {"cjson": True, "emu8950": game == "skate" and system != "dos", "dos32a": system == "dos"}
+    expected = {"cjson": True, "emu8950": game == "skate" and system != "dos", "dos32a": system == "dos",
+                "sdl": system != "dos"}
     for part, is_inside in expected.items():
-        licence = (ROOT / "third_party" / part / "LICENSE").read_text().strip()
+        licence = (ROOT / "third_party" / part / "LICENSE").read_text(encoding="utf-8").strip()
         assert (licence.replace("\r", "") in text.replace("\r", "")) == is_inside, part
     assert ('"This product uses DOS/32 Advanced DOS Extender technology."' in text) == (system == "dos")
+
+
+def test_the_notices_are_those_of_the_sdl_we_build():
+    """Another version of SDL may have other parts by others: look through its source before changing the notices."""
+    version = re.search(r"SDL\.git GIT_TAG release-([\d.]+)", (ROOT / "CMakeLists.txt").read_text())[1]
+    assert f"SDL {version}" in (ROOT / "third_party/sdl/LICENSE").read_text(encoding="utf-8").splitlines()[0]
 
 
 @pytest.mark.parametrize("game", PROGRAMS)
