@@ -5,23 +5,19 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "common/folder_swap.h"
+#include "common/manifest.h"
 #include "common/sha256.h"
 #include "host/files.h"
 #include "superkof/extract/rsc.h"
 #include "superkof/extract/write.h"
 
-enum {
-    MAX_PATH_LENGTH = 512
-};
-
-static const char manifest_name[] = "manifest.jsn";
-
 static bool has_manifest(const char *folder)
 {
-    char path[MAX_PATH_LENGTH];
-    int length = snprintf(path, sizeof path, "%s/%s", folder, manifest_name);
+    char path[FOLDER_SWAP_MAX_PATH];
+    int length = snprintf(path, sizeof path, "%s/%s", folder, MANIFEST_NAME);
 
-    return length > 0 && length < MAX_PATH_LENGTH && files_kind(path) == FILE_KIND_FILE;
+    return length > 0 && length < FOLDER_SWAP_MAX_PATH && files_kind(path) == FILE_KIND_FILE;
 }
 
 /* check_output of the former tools/extract_assets. */
@@ -41,7 +37,7 @@ static bool check_output(const char *out, bool force, char *error, size_t error_
     }
     if (!has_manifest(out)) {
         snprintf(error, error_size, "%s is not an assets folder (it has no %s); choose another folder", out,
-                 manifest_name);
+                 MANIFEST_NAME);
         return false;
     }
     if (!force) {
@@ -51,121 +47,15 @@ static bool check_output(const char *out, bool force, char *error, size_t error_
     return true;
 }
 
-static bool join(char *path, size_t size, const char *folder, const char *name)
-{
-    int length = snprintf(path, size, "%s/%s", folder, name);
-
-    return length > 0 && (size_t)length < size;
-}
-
-/* Folders this program makes, <out>.new and <out>.old, carry EXTRACT_MARKER while they exist. Only those are removed or
- * moved back: a player may well keep a copy of their own under either name. */
-static bool is_ours(const char *folder)
-{
-    char marker[MAX_PATH_LENGTH];
-
-    return files_kind(folder) == FILE_KIND_DIRECTORY && join(marker, sizeof marker, folder, EXTRACT_MARKER) &&
-           files_kind(marker) == FILE_KIND_FILE;
-}
-
-static bool mark(const char *folder)
-{
-    char marker[MAX_PATH_LENGTH];
-
-    if (!join(marker, sizeof marker, folder, EXTRACT_MARKER)) {
-        return false;
-    }
-
-    FILE *file = fopen(marker, "wb");
-    if (file == NULL) {
-        return false;
-    }
-
-    fputs("superkof --extract made this folder while it worked; it may be deleted.\n", file);
-    return fclose(file) == 0;
-}
-
-static void unmark(const char *folder)
-{
-    char marker[MAX_PATH_LENGTH];
-
-    if (join(marker, sizeof marker, folder, EXTRACT_MARKER)) {
-        remove(marker);
-    }
-}
-
-/* A run that was stopped part way may have moved the old folder to <out>.old and not yet put the new one in its
- * place: it goes back. Or it may have left its mark in <out> itself. */
-static bool restore(const char *out, const char *old, char *error, size_t error_size)
-{
-    bool is_free =
-        files_kind(out) == FILE_KIND_NONE || (files_kind(out) == FILE_KIND_DIRECTORY && files_directory_is_empty(out));
-
-    if (is_free && is_ours(old) && has_manifest(old)) {
-        if (!files_remove_tree(out) || rename(old, out) != 0) {
-            snprintf(error, error_size, "cannot move %s back to %s", old, out);
-            return false;
-        }
-    }
-    if (files_kind(out) == FILE_KIND_DIRECTORY) {
-        unmark(out);
-    }
-    return true;
-}
+static const folder_swap_rules_t swap_rules = {
+    EXTRACT_MARKER, "superkof --extract made this folder while it worked; it may be deleted.", has_manifest};
 
 bool assets_restore(const char *folder, char *error, size_t error_size)
 {
-    char old[MAX_PATH_LENGTH];
-    int length = snprintf(old, sizeof old, "%s.old", folder);
+    folder_swap_t swap;
 
-    if (length < 0 || length >= MAX_PATH_LENGTH) {
-        snprintf(error, error_size, "%s: the path is too long", folder);
-        return false;
-    }
-
-    return restore(folder, old, error, error_size);
-}
-
-/* Clears the way for a work folder: ours goes, an empty one too; anything else is the player's. */
-static bool clear_work_folder(const char *folder, char *error, size_t error_size)
-{
-    if (files_kind(folder) == FILE_KIND_NONE) {
-        return true;
-    }
-    if (is_ours(folder) || (files_kind(folder) == FILE_KIND_DIRECTORY && files_directory_is_empty(folder))) {
-        if (!files_remove_tree(folder)) {
-            snprintf(error, error_size, "cannot remove %s, left from an earlier run; please delete it", folder);
-            return false;
-        }
-        return true;
-    }
-    snprintf(error, error_size, "%s is in the way: the game needs that name while it extracts; move or rename it",
-             folder);
-    return false;
-}
-
-/* Puts fresh in the place of out, keeping the old folder until the new one is there. */
-static bool swap_in(const char *out, const char *fresh, const char *old, char *error, size_t error_size)
-{
-    bool had_old = files_kind(out) != FILE_KIND_NONE;
-
-    if (had_old && (!mark(out) || rename(out, old) != 0)) {
-        unmark(out);
-        snprintf(error, error_size, "cannot move %s aside", out);
-        return false;
-    }
-    if (rename(fresh, out) != 0) {
-        snprintf(error, error_size, "cannot rename %s to %s", fresh, out);
-        if (had_old && rename(old, out) == 0) {
-            unmark(out);
-        }
-        return false;
-    }
-    unmark(out);
-    if (had_old) {
-        files_remove_tree(old); /* the art is in place; what is left of the old folder goes on the next run */
-    }
-    return true;
+    return folder_swap_init(&swap, &swap_rules, folder, error, error_size) &&
+           folder_swap_restore(&swap, error, error_size);
 }
 
 static const char *file_name(const char *path)
@@ -215,54 +105,28 @@ static bool extract_named(const uint8_t *data,
                           char *error,
                           size_t error_size)
 {
-    char out[MAX_PATH_LENGTH], fresh[MAX_PATH_LENGTH], old[MAX_PATH_LENGTH];
-    size_t out_length = strlen(out_dir);
-
-    /* "assets/" is "assets": tab completion adds the separator. */
-    while (out_length > 1 && (out_dir[out_length - 1] == '/' || out_dir[out_length - 1] == '\\')) {
-        out_length--;
-    }
-    if (out_length + sizeof ".new" > MAX_PATH_LENGTH) {
-        snprintf(error, error_size, "%s: the path is too long", out_dir);
-        return false;
-    }
-    memcpy(out, out_dir, out_length);
-    out[out_length] = '\0';
-    snprintf(fresh, sizeof fresh, "%s.new", out);
-    snprintf(old, sizeof old, "%s.old", out);
+    folder_swap_t swap;
 
     /* Nothing is removed before check_output has had its say. */
-    if (!restore(out, old, error, error_size) || !check_output(out, force, error, error_size) ||
-        !check_no_rsc(out, rsc_name, error, error_size) || !clear_work_folder(fresh, error, error_size)) {
+    if (!folder_swap_init(&swap, &swap_rules, out_dir, error, error_size) ||
+        !folder_swap_restore(&swap, error, error_size) || !check_output(swap.folder, force, error, error_size) ||
+        !check_no_rsc(swap.folder, rsc_name, error, error_size) || !folder_swap_begin(&swap, error, error_size)) {
         return false;
     }
-    if (files_kind(out) != FILE_KIND_NONE && !clear_work_folder(old, error, error_size)) {
-        return false;
-    }
-    if (is_ours(old) && !files_remove_tree(old)) { /* not needed now, but ours */
-        snprintf(error, error_size, "cannot remove %s, left from an earlier run; please delete it", old);
-        return false;
-    }
-    if (!files_make_directory(fresh) || !mark(fresh)) {
-        files_remove_tree(fresh);
-        snprintf(error, error_size, "cannot write %s: cannot make %s", out, fresh);
-        return false;
-    }
+
     rsc_t rsc;
     rsc.data = data;
     rsc.size = size;
     rsc.error = error;
     rsc.error_size = error_size;
     rsc.failed = false;
-    if (!write_assets(&rsc, fresh)) {
-        files_remove_tree(fresh);
+
+    if (!write_assets(&rsc, swap.fresh)) {
+        folder_swap_cancel(&swap);
         return false;
     }
-    if (!swap_in(out, fresh, old, error, error_size)) {
-        files_remove_tree(fresh);
-        return false;
-    }
-    return true;
+
+    return folder_swap_end(&swap, error, error_size);
 }
 
 bool extract_assets_from(const uint8_t *data,

@@ -2,7 +2,6 @@
 #ifndef SKATE_RENDER_SHEETS_H
 #define SKATE_RENDER_SHEETS_H
 
-#define MANIFEST_NAME "manifest.jsn"
 #define MANIFEST_GAME "skate"
 
 enum {

@@ -123,6 +123,8 @@ games_add_test(test_random games_common tests/common/test_random.c)
 games_add_test(test_pacer games_common tests/common/test_pacer.c)
 games_add_test(test_notice games_common tests/common/test_notice.c)
 games_add_test(test_files games_common tests/common/test_files.c src/host/files.c)
+games_add_test(test_folder_swap games_common tests/common/test_folder_swap.c src/host/files.c)
+games_add_test(test_manifest games_common tests/common/test_manifest.c)
 games_add_test(test_scan_codes games_common tests/common/test_scan_codes.c src/host/sdl/scan_codes.c)
 target_link_libraries(test_scan_codes PRIVATE SDL3::SDL3)
 

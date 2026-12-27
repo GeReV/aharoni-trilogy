@@ -25,4 +25,7 @@ bool image_load(image_t *image, const char *path, palette_t *palette, char *erro
 
 void image_free(image_t *image);
 
+/* A rectangle of the image, whose x and y are not negative. False if part of it is outside. */
+bool image_view_make(const image_t *image, int x, int y, int width, int height, image_view_t *view);
+
 #endif

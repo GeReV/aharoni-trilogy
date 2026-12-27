@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "common/indexed_png.h"
+#include "common/manifest.h"
 #include "host/files.h"
 #include "skate/render/colors.h"
 #include "third_party/cjson/cJSON.h"

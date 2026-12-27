@@ -1,99 +1,30 @@
 #include "superkof/render/assets.h"
 
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "third_party/cjson/cJSON.h"
-
-#define MANIFEST_NAME "manifest.jsn"
+#include "common/manifest.h"
+#include "common/read_file.h"
 
 enum {
     MANIFEST_VERSION = 1,
-    MAX_PATH_TEXT = 512,
-    MAX_FIELD_TEXT = 80,
     MAX_COORDINATE = 16384,
     MAX_DRAW_OFFSET = 320
 };
 
 typedef struct loader {
     assets_t *assets;
-    const char *directory;
-    char *error;
-    size_t error_size;
+    const manifest_t *manifest;
 } loader_t;
-
-/* ---- errors, paths and files ---- */
-
-/* Records the problem and returns false, so callers can write "return fail(...)". */
-static bool fail(loader_t *loader, const char *format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    vsnprintf(loader->error, loader->error_size, format, args);
-    va_end(args);
-    return false;
-}
-
-static bool fail_field(loader_t *loader, const char *field, const char *problem)
-{
-    return fail(loader, "%s/%s: %s %s", loader->directory, MANIFEST_NAME, field, problem);
-}
-
-static bool make_path(loader_t *loader, char path[MAX_PATH_TEXT], const char *file)
-{
-    int length = snprintf(path, MAX_PATH_TEXT, "%s/%s", loader->directory, file);
-    if (length < 0 || length >= MAX_PATH_TEXT) {
-        return fail(loader, "%s: the path is too long", file);
-    }
-    return true;
-}
-
-/* Reads a whole file as zero-terminated text. Returns NULL if it cannot. */
-static char *read_text(const char *path)
-{
-    FILE *file = fopen(path, "rb");
-    if (file == NULL) {
-        return NULL;
-    }
-
-    char *text = NULL;
-    size_t size = 0, capacity = 0;
-    for (;;) {
-        if (capacity - size < 2) {
-            capacity = capacity == 0 ? 4096 : capacity * 2;
-            char *grown = realloc(text, capacity);
-            if (grown == NULL) {
-                break;
-            }
-            text = grown;
-        }
-        size_t got = fread(text + size, 1, capacity - size - 1, file);
-        size += got;
-        if (got == 0) {
-            bool complete = !ferror(file);
-            fclose(file);
-            if (!complete) {
-                free(text);
-                return NULL;
-            }
-            text[size] = '\0';
-            return text;
-        }
-    }
-    fclose(file);
-    free(text);
-    return NULL;
-}
 
 static bool load_image(loader_t *loader, const char *file, const image_t **result)
 {
     assets_t *assets = loader->assets;
     image_t *image = &assets->images[assets->image_count];
-    char path[MAX_PATH_TEXT];
-    if (!make_path(loader, path, file) ||
-        !image_load(image, path, &assets->palette, loader->error, loader->error_size)) {
+    char path[MANIFEST_MAX_PATH];
+    if (!manifest_path(loader->manifest, path, file) ||
+        !image_load(image, path, &assets->palette, loader->manifest->error, loader->manifest->error_size)) {
         return false;
     }
     assets->image_count++;
@@ -101,40 +32,7 @@ static bool load_image(loader_t *loader, const char *file, const image_t **resul
     return true;
 }
 
-/* ---- manifest fields: "field" is the full name for messages, such as sprites[0].frames[0].w ---- */
-
-static bool
-get_int(loader_t *loader, const cJSON *object, const char *parent, const char *name, int min, int max, int *value)
-{
-    const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, name);
-    char field[MAX_FIELD_TEXT], problem[MAX_FIELD_TEXT];
-    if (cJSON_IsNumber(item) && item->valuedouble >= min && item->valuedouble <= max &&
-        item->valuedouble == (double)(int)item->valuedouble) {
-        *value = (int)item->valuedouble;
-        return true;
-    }
-    snprintf(field, sizeof field, "%s%s%s", parent, parent[0] != '\0' ? "." : "", name);
-    snprintf(problem, sizeof problem, "must be a whole number from %d to %d", min, max);
-    return fail_field(loader, field, problem);
-}
-
-/* The file name in item, or NULL after recording the problem. */
-static const char *get_file_name(loader_t *loader, const cJSON *item, const char *field)
-{
-    if (!cJSON_IsString(item) || item->valuestring[0] == '\0') {
-        fail_field(loader, field, "must be a file name in quotes");
-        return NULL;
-    }
-    return item->valuestring;
-}
-
-/* The file name in an object's "file" field, or NULL after recording the problem. */
-static const char *get_sheet_name(loader_t *loader, const cJSON *object, const char *parent)
-{
-    char field[MAX_FIELD_TEXT];
-    snprintf(field, sizeof field, "%s.file", parent);
-    return get_file_name(loader, cJSON_GetObjectItemCaseSensitive(object, "file"), field);
-}
+/* ---- images ---- */
 
 static bool get_list(loader_t *loader,
                      const cJSON *object,
@@ -145,36 +43,9 @@ static bool get_list(loader_t *loader,
                      const cJSON **list,
                      int *count)
 {
-    char field[MAX_FIELD_TEXT], problem[MAX_FIELD_TEXT];
-    snprintf(field, sizeof field, "%s%s%s", parent, parent[0] != '\0' ? "." : "", name);
-    *list = cJSON_GetObjectItemCaseSensitive(object, name);
-    if (!cJSON_IsArray(*list)) {
-        return fail_field(loader, field, "is missing or not a list");
-    }
+    *list = manifest_list(loader->manifest, object, parent, name, min, max);
     *count = cJSON_GetArraySize(*list);
-    if (*count >= min && *count <= max) {
-        return true;
-    }
-    if (min == max) {
-        snprintf(problem, sizeof problem, "must have %d entries, not %d", max, *count);
-    } else {
-        snprintf(problem, sizeof problem, "must have %d to %d entries, not %d", min, max, *count);
-    }
-    return fail_field(loader, field, problem);
-}
-
-/* ---- images ---- */
-
-static bool make_view(const image_t *sheet, int x, int y, int width, int height, image_view_t *view)
-{
-    if (width > sheet->width - x || height > sheet->height - y) {
-        return false;
-    }
-    view->pixels = sheet->pixels + (size_t)y * (size_t)sheet->width + (size_t)x;
-    view->stride = sheet->width;
-    view->width = width;
-    view->height = height;
-    return true;
+    return *list != NULL;
 }
 
 static bool load_frame(loader_t *loader,
@@ -187,18 +58,19 @@ static bool load_frame(loader_t *loader,
 {
     int x = 0, y = 0, width = 0, height = 0, dx = 0, dy = 0, cols = 0, rows = 0;
 
-    if (!get_int(loader, json, field, "x", 0, MAX_COORDINATE, &x) ||
-        !get_int(loader, json, field, "y", 0, MAX_COORDINATE, &y) ||
-        !get_int(loader, json, field, "w", 1, MAX_COORDINATE, &width) ||
-        !get_int(loader, json, field, "h", 1, MAX_COORDINATE, &height) ||
-        !get_int(loader, json, field, "dx", -MAX_DRAW_OFFSET, MAX_DRAW_OFFSET, &dx) ||
-        !get_int(loader, json, field, "dy", -MAX_DRAW_OFFSET, MAX_DRAW_OFFSET, &dy) ||
-        !get_int(loader, json, field, "cols", 1, 40, &cols) || !get_int(loader, json, field, "rows", 1, 200, &rows)) {
+    if (!manifest_int(loader->manifest, json, field, "x", 0, MAX_COORDINATE, &x) ||
+        !manifest_int(loader->manifest, json, field, "y", 0, MAX_COORDINATE, &y) ||
+        !manifest_int(loader->manifest, json, field, "w", 1, MAX_COORDINATE, &width) ||
+        !manifest_int(loader->manifest, json, field, "h", 1, MAX_COORDINATE, &height) ||
+        !manifest_int(loader->manifest, json, field, "dx", -MAX_DRAW_OFFSET, MAX_DRAW_OFFSET, &dx) ||
+        !manifest_int(loader->manifest, json, field, "dy", -MAX_DRAW_OFFSET, MAX_DRAW_OFFSET, &dy) ||
+        !manifest_int(loader->manifest, json, field, "cols", 1, 40, &cols) ||
+        !manifest_int(loader->manifest, json, field, "rows", 1, 200, &rows)) {
         return false;
     }
-    if (!make_view(sheet, x, y, width, height, &frame->view)) {
-        return fail(loader, "%s/%s: frame %d (%dx%d at %d,%d) is outside the %dx%d image", loader->directory, file,
-                    index, width, height, x, y, sheet->width, sheet->height);
+    if (!image_view_make(sheet, x, y, width, height, &frame->view)) {
+        return manifest_fail(loader->manifest, "%s/%s: frame %d (%dx%d at %d,%d) is outside the %dx%d image",
+                             loader->manifest->folder, file, index, width, height, x, y, sheet->width, sheet->height);
     }
     frame->draw_dx = (int16_t)dx;
     frame->draw_dy = (int16_t)dy;
@@ -216,7 +88,7 @@ static bool load_frames(loader_t *loader,
                         sprite_frame_t *frames,
                         int *count)
 {
-    const char *file = get_sheet_name(loader, json, parent);
+    const char *file = manifest_file_name(loader->manifest, json, parent, "file");
     const cJSON *list, *item;
     const image_t *sheet;
     if (file == NULL || !get_list(loader, json, parent, "frames", min, max, &list, count) ||
@@ -226,7 +98,7 @@ static bool load_frames(loader_t *loader,
 
     int index = 0;
     cJSON_ArrayForEach (item, list) {
-        char field[MAX_FIELD_TEXT];
+        char field[MANIFEST_MAX_FIELD];
         snprintf(field, sizeof field, "%s.frames[%d]", parent, index);
         if (!load_frame(loader, item, field, file, index, sheet, &frames[index])) {
             return false;
@@ -244,7 +116,7 @@ static bool load_sprites(loader_t *loader, const cJSON *root)
         return false;
     }
     cJSON_ArrayForEach (item, list) {
-        char field[MAX_FIELD_TEXT];
+        char field[MANIFEST_MAX_FIELD];
         sprite_t *sprite = &loader->assets->sprites[index];
         snprintf(field, sizeof field, "sprites[%d]", index);
         if (!load_frames(loader, item, field, 1, MAX_SPRITE_FRAMES, sprite->frames, &sprite->frame_count)) {
@@ -263,11 +135,11 @@ static bool load_tile(loader_t *loader,
                       const image_t *sheet,
                       tile_t *tile)
 {
-    char field[MAX_FIELD_TEXT];
+    char field[MANIFEST_MAX_FIELD];
     const cJSON *list, *item;
     int attribute = 0, count = 0, frame = 0;
     snprintf(field, sizeof field, "%s.tiles[%d]", parent, index);
-    if (!get_int(loader, json, field, "attribute", 0, 255, &attribute) ||
+    if (!manifest_int(loader->manifest, json, field, "attribute", 0, 255, &attribute) ||
         !get_list(loader, json, field, "frames", 1, MAX_TILE_FRAMES, &list, &count)) {
         return false;
     }
@@ -277,13 +149,13 @@ static bool load_tile(loader_t *loader,
     cJSON_ArrayForEach (item, list) {
         int x = 0, y = 0;
         snprintf(field, sizeof field, "%s.tiles[%d].frames[%d]", parent, index, frame);
-        if (!get_int(loader, item, field, "x", 0, MAX_COORDINATE, &x) ||
-            !get_int(loader, item, field, "y", 0, MAX_COORDINATE, &y)) {
+        if (!manifest_int(loader->manifest, item, field, "x", 0, MAX_COORDINATE, &x) ||
+            !manifest_int(loader->manifest, item, field, "y", 0, MAX_COORDINATE, &y)) {
             return false;
         }
-        if (!make_view(sheet, x, y, TILE_SIZE, TILE_SIZE, &tile->frames[frame])) {
-            return fail(loader, "%s/%s: tile %d frame %d (at %d,%d) is outside the %dx%d image", loader->directory,
-                        file, index, frame, x, y, sheet->width, sheet->height);
+        if (!image_view_make(sheet, x, y, TILE_SIZE, TILE_SIZE, &tile->frames[frame])) {
+            return manifest_fail(loader->manifest, "%s/%s: tile %d frame %d (at %d,%d) is outside the %dx%d image",
+                                 loader->manifest->folder, file, index, frame, x, y, sheet->width, sheet->height);
         }
         frame++;
     }
@@ -298,13 +170,13 @@ static bool load_tile_sets(loader_t *loader, const cJSON *root)
         return false;
     }
     cJSON_ArrayForEach (set_json, sets) {
-        char field[MAX_FIELD_TEXT];
+        char field[MANIFEST_MAX_FIELD];
         const cJSON *tiles, *tile_json;
         const image_t *sheet;
         tile_set_t *set = &loader->assets->tile_sets[set_index];
         int index = 0;
         snprintf(field, sizeof field, "tile_sets[%d]", set_index);
-        const char *file = get_sheet_name(loader, set_json, field);
+        const char *file = manifest_file_name(loader->manifest, set_json, field, "file");
         if (file == NULL || !get_list(loader, set_json, field, "tiles", 1, MAX_TILES, &tiles, &set->tile_count) ||
             !load_image(loader, file, &sheet)) {
             return false;
@@ -325,18 +197,19 @@ static bool load_pictures(loader_t *loader, const cJSON *root)
     static const char *const names[PICTURE_COUNT] = {"help", "map", "title", "victory"};
     const cJSON *pictures = cJSON_GetObjectItemCaseSensitive(root, "pictures");
     for (int i = 0; i < PICTURE_COUNT; i++) {
-        char field[MAX_FIELD_TEXT];
+        char field[MANIFEST_MAX_FIELD];
         const image_t *image;
         snprintf(field, sizeof field, "pictures.%s", names[i]);
-        const char *file = get_file_name(loader, cJSON_GetObjectItemCaseSensitive(pictures, names[i]), field);
+        const char *file =
+            manifest_file_name_in(loader->manifest, cJSON_GetObjectItemCaseSensitive(pictures, names[i]), field);
         if (file == NULL || !load_image(loader, file, &image)) {
             return false;
         }
         if (image->width != PICTURE_W || image->height != PICTURE_H) {
-            return fail(loader, "%s/%s: must be %dx%d pixels, not %dx%d", loader->directory, file, PICTURE_W, PICTURE_H,
-                        image->width, image->height);
+            return manifest_fail(loader->manifest, "%s/%s: must be %dx%d pixels, not %dx%d", loader->manifest->folder,
+                                 file, PICTURE_W, PICTURE_H, image->width, image->height);
         }
-        make_view(image, 0, 0, PICTURE_W, PICTURE_H, &loader->assets->pictures[i]);
+        image_view_make(image, 0, 0, PICTURE_W, PICTURE_H, &loader->assets->pictures[i]);
     }
     return true;
 }
@@ -432,22 +305,23 @@ static bool load_levels(loader_t *loader, const cJSON *root, const uint8_t *leve
         return false;
     }
     cJSON_ArrayForEach (item, list) {
-        char field[MAX_FIELD_TEXT], path[MAX_PATH_TEXT];
+        char field[MANIFEST_MAX_FIELD], path[MANIFEST_MAX_PATH];
         snprintf(field, sizeof field, "levels[%d]", index);
-        const char *file = get_file_name(loader, item, field);
-        if (file == NULL || !make_path(loader, path, file)) {
+        const char *file = manifest_file_name_in(loader->manifest, item, field);
+        if (file == NULL || !manifest_path(loader->manifest, path, file)) {
             return false;
         }
-        char *text = read_text(path);
+        size_t size;
+        char *text = (char *)read_file(path, &size);
         if (text == NULL) {
-            return fail(loader, "%s: cannot read this level", path);
+            return manifest_fail(loader->manifest, "%s: cannot read this level", path);
         }
         int line = 0;
         const char *problem = parse_level(text, loader->assets->tile_sets[level_tile_set[index]].tile_count,
                                           &loader->assets->levels[index], &line);
         free(text);
         if (problem != NULL) {
-            return fail(loader, "%s: line %d %s", path, line, problem);
+            return manifest_fail(loader->manifest, "%s: line %d %s", path, line, problem);
         }
         index++;
     }
@@ -461,7 +335,7 @@ static bool load_all(loader_t *loader, const cJSON *root, const uint8_t *level_t
 {
     assets_t *assets = loader->assets;
     int version, count;
-    return get_int(loader, root, "", "version", MANIFEST_VERSION, MANIFEST_VERSION, &version) &&
+    return manifest_int(loader->manifest, root, "", "version", MANIFEST_VERSION, MANIFEST_VERSION, &version) &&
            load_sprites(loader, root) &&
            load_frames(loader, cJSON_GetObjectItemCaseSensitive(root, "projectiles"), "projectiles", PROJECTILE_COUNT,
                        PROJECTILE_COUNT, assets->projectiles, &count) &&
@@ -470,48 +344,24 @@ static bool load_all(loader_t *loader, const cJSON *root, const uint8_t *level_t
            load_tile_sets(loader, root) && load_pictures(loader, root) && load_levels(loader, root, level_tile_set);
 }
 
-static cJSON *load_manifest(loader_t *loader)
-{
-    char path[MAX_PATH_TEXT];
-    if (!make_path(loader, path, MANIFEST_NAME)) {
-        return NULL;
-    }
-    char *text = read_text(path);
-    if (text == NULL) {
-        fail(loader, "%s: not found. superkof --extract creates the assets folder from your MONKEY.RSC.", path);
-        return NULL;
-    }
-
-    const char *end = text;
-    cJSON *root = cJSON_ParseWithOpts(text, &end, 1);
-    if (root == NULL) {
-        int line = 1;
-        for (const char *at = text; at < end; at++) {
-            if (*at == '\n') {
-                line++;
-            }
-        }
-        fail(loader, "%s: not valid JSON near line %d", path, line);
-    }
-    free(text);
-    return root;
-}
-
 assets_t *assets_load(const char *directory, const uint8_t level_tile_set[LEVEL_COUNT], char *error, size_t error_size)
 {
+    manifest_t manifest;
     loader_t loader;
     loader.assets = NULL;
-    loader.directory = directory;
-    loader.error = error;
-    loader.error_size = error_size;
-    cJSON *root = load_manifest(&loader);
+    manifest.folder = directory;
+    manifest.error = error;
+    manifest.error_size = error_size;
+    loader.manifest = &manifest;
+    cJSON *root =
+        manifest_load(&manifest, "not found. superkof --extract creates the assets folder from your MONKEY.RSC.");
     if (root == NULL) {
         return NULL;
     }
 
     loader.assets = calloc(1, sizeof *loader.assets);
     if (loader.assets == NULL) {
-        fail(&loader, "%s: out of memory", directory);
+        manifest_fail(&manifest, "%s: out of memory", directory);
         cJSON_Delete(root);
         return NULL;
     }

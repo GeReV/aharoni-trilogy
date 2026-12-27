@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "common/manifest.h"
 #include "host/files.h"
 #include "third_party/cjson/cJSON.h"
 #include "third_party/stb/stb_image_write.h"
@@ -406,7 +407,7 @@ static bool write_manifest(writer_t *w, cJSON *manifest)
         rsc_fail(w->rsc, "not enough memory for the manifest");
         return false;
     }
-    if (!join(w, path, "manifest.jsn")) {
+    if (!join(w, path, MANIFEST_NAME)) {
         free(text);
         return false;
     }

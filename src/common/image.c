@@ -76,3 +76,16 @@ void image_free(image_t *image)
     image->width = 0;
     image->height = 0;
 }
+
+bool image_view_make(const image_t *image, int x, int y, int width, int height, image_view_t *view)
+{
+    if (width > image->width - x || height > image->height - y) {
+        return false;
+    }
+
+    view->pixels = image->pixels + (size_t)y * (size_t)image->width + (size_t)x;
+    view->stride = image->width;
+    view->width = width;
+    view->height = height;
+    return true;
+}

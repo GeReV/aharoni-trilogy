@@ -47,7 +47,7 @@ $(SUPERKOF_DOS_DIR)/superkof.exe: $(DOS_COMMON) $(SUPERKOF_DOS_GAME) $(SUPERKOF_
 	@echo "wlink $@"
 	@$(DOS_LINK)
 
-$(SUPERKOF_DOS_DIR)/trace.exe: $(DOS_COMMON) $(SUPERKOF_DOS_GAME) $(SUPERKOF_DOS_TRACE)
+$(SUPERKOF_DOS_DIR)/trace.exe: $(DOS_COMMON) $(SUPERKOF_DOS_GAME) $(SUPERKOF_DOS_TRACE) $(DOS_FILES)
 	@mkdir -p $(@D)
 	@echo "wlink $@"
 	@$(DOS_LINK)
