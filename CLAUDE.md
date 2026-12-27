@@ -17,7 +17,8 @@ game's reconstruction; treat those repositories as **read-only**.
 - A game with its own sound driver is heard through `src/host/chips.c`, an emulated AdLib and speaker
   (`games_add_music_program` in `CMakeLists.txt`), and under DOS through the real ones (`src/host/dos/driver_dos.c`). The
   timer interrupt then runs the driver on a stack of its own: compile it with `-s -zu`, as `src/skate/game.mk` does.
-- Dependencies go one way: `GAME/game -> GAME/render -> common, host/host.h`, and `GAME/game -> host/host.h`. Shared
+- Dependencies go one way: `GAME/game -> GAME/render -> common, host/host.h`, and `GAME/game -> host/host.h`. `common`
+  may use `host/files.h`. Shared
   code never includes a game's files, and no game includes another's (`tests/common/test_layout.py`). Code moves to
   `common` when a second game really uses it, not before.
 - No platform headers and no host `#ifdef`s in a game's `game/` or `render/`, nor in `common/`.
@@ -60,4 +61,5 @@ without it.
 
 Versions are dates: `vYYYY.MM`, the year and month of the release (`v2026.12`), and `vYYYY.MM.N` for a further release
 in the same month (`v2026.12.1`). One tag releases all the games. Their behaviour is fixed by the originals, so there is
-no major or minor version to count. Pushing such a tag makes GitHub Actions publish a release (see `BUILDING.md`).
+no major or minor version to count. Pushing such a tag makes GitHub Actions publish a release (see `BUILDING.md`). `tools/package`
+makes the downloads and names every file in them: a new program, or a part by others with its license, goes there too.

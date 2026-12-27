@@ -15,6 +15,15 @@ Hebrew for "Super Monkey". [How to play it](docs/superkof/README.md) ·
 [the reconstruction](https://github.com/GeReV/superkof-decomp) ·
 [MobyGames](https://www.mobygames.com/game/41041/super-kof/)
 
+## The Skateboard Kid (1992)
+
+[![The skater jumps past a witch](docs/skate/screenshot.png)](docs/skate/README.md)
+
+Its Hebrew title is נער הסקייטבורד. [How to play it](docs/skate/README.md) ·
+[differences from the original](docs/skate/DEVIATIONS.md) ·
+[the reconstruction](https://github.com/GeReV/skate-decomp) ·
+[MobyGames](https://www.mobygames.com/game/116475/the-skateboard-kid/)
+
 ## Build
 
 [BUILDING.md](BUILDING.md) says how to build and test. Built programs are on the
