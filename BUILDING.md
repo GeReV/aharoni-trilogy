@@ -83,7 +83,7 @@ sound. They skip without `skate-decomp`, its toolchain or the game's files.
 Shared code never includes a game's files, and no game includes another's; `tests/common/test_layout.py` checks both.
 
 A new game needs its folders, `add_subdirectory(src/GAME)` in `CMakeLists.txt`, its name in `GAMES` in the `Makefile`,
-its programs in `.github/workflows/build.yml` and an entry in the README. `src/superkof/game.mk` shows the `make`
+its programs in `tools/package` and an entry in the README. `src/superkof/game.mk` shows the `make`
 targets a game provides. Each program defines `host_program`, its name for messages.
 
 Every game calls its art folder `assets/`, and tells its own by `"game"` in the manifest (Super Kof's has none): a game passes
@@ -109,7 +109,8 @@ one line gets `/* NOLINT(check-name): reason */` on that line.
 
 GitHub Actions (`.github/workflows/build.yml`) builds and tests all four systems on every push to `main` and every
 pull request, except when only the documentation changes. A pushed tag that starts with `v` also publishes the
-programs as a GitHub Release, once every build has passed. Versions are the year and month, with `.1`, `.2` for
+programs as a GitHub Release, once every build has passed: one download for each game and system, made by
+`tools/package`, which `tests/common/test_package.py` tests. Versions are the year and month, with `.1`, `.2` for
 another release in the same month:
 
 ```sh

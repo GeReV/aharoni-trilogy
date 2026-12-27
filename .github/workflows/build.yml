@@ -35,16 +35,19 @@ jobs:
         include:
           - name: Linux
             os: ubuntu-24.04
-            artifact: superkof-linux-x64
+            system: linux-x64
+            programs: build
             cmake_flags: ""
           - name: Windows
             os: windows-2022
-            artifact: superkof-windows-x64
+            system: windows-x64
+            programs: build/Release
             # The C runtime linked in, so the programs need no Visual C++ redistributable.
             cmake_flags: -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
           - name: macOS
             os: macos-15
-            artifact: superkof-macos-universal
+            system: macos-universal
+            programs: build
             cmake_flags: '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0'
     steps:
       - uses: actions/checkout@v7
@@ -82,22 +85,12 @@ jobs:
           python -m pytest tests/superkof/tools -q -p no:cacheprovider
           python -m pytest tests/skate/tools -q -p no:cacheprovider
 
-      # tar keeps the programs executable, which an artifact's zip would not.
       - name: Package
-        run: |
-          mkdir -p dist/superkof
-          cp docs/superkof/README.md LICENSE dist/superkof/
-          if [ "$RUNNER_OS" = Windows ]; then
-            cp build/Release/superkof.exe build/Release/superkof_view.exe dist/superkof/
-          else
-            cp build/superkof build/superkof_view dist/superkof/
-            tar -C dist -czf dist/${{ matrix.artifact }}.tar.gz superkof
-            rm -rf dist/superkof
-          fi
+        run: python tools/package ${{ matrix.system }} ${{ matrix.programs }} dist
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.artifact }}
+          name: ${{ matrix.system }}
           path: dist/
           if-no-files-found: error
 
@@ -114,15 +107,15 @@ jobs:
           version: "2.0-64"
 
       - name: Build
-        run: make dos-dist
+        run: make dos
 
       - name: Package
-        run: cp docs/superkof/README.md LICENSE build/superkof-dos/
+        run: tools/package dos build/dos dist
 
       - uses: actions/upload-artifact@v7
         with:
-          name: superkof-dos
-          path: build/superkof-dos/
+          name: dos
+          path: dist/
           if-no-files-found: error
 
   # Only for a tag, and only when every build and its tests passed.
@@ -136,17 +129,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          path: artifacts
+          path: dist
+          merge-multiple: true
 
-      # Linux and macOS come as .tar.gz already; Windows and DOS become one zip each, the program in a folder.
-      - name: Package
+      - name: Check that both games are there for all four systems
         run: |
-          mkdir dist
-          mv artifacts/superkof-linux-x64/*.tar.gz artifacts/superkof-macos-universal/*.tar.gz dist/
-          (cd artifacts/superkof-windows-x64 && zip -qr "$GITHUB_WORKSPACE/dist/superkof-windows-x64.zip" superkof)
-          mv artifacts/superkof-dos artifacts/superkof
-          (cd artifacts && zip -qr "$GITHUB_WORKSPACE/dist/superkof-dos.zip" superkof)
           ls -l dist
+          test "$(ls dist | wc -l)" -eq 8
 
       - name: Publish
         env:
