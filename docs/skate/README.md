@@ -2,7 +2,7 @@
 
 A reimplementation in C of **The Skateboard Kid**, a 1992 MS-DOS game by Udi and Yuval Aharoni.
 
-![The skater jumps past a witch](https://github.com/GeReV/superkof-recomp/raw/main/docs/skate/screenshot.png)
+![Intro screen](https://github.com/GeReV/superkof-recomp/raw/main/docs/skate/screenshot.png)
 
 [The Skateboard Kid on MobyGames](https://www.mobygames.com/game/116475/the-skateboard-kid/)
 

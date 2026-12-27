@@ -17,7 +17,7 @@ Hebrew for "Super Monkey". [How to play it](docs/superkof/README.md) ·
 
 ## The Skateboard Kid (1992)
 
-[![The skater jumps past a witch](docs/skate/screenshot.png)](docs/skate/README.md)
+[![The Skateboard Kid's intro screen](docs/skate/screenshot.png)](docs/skate/README.md)
 
 Its Hebrew title is נער הסקייטבורד. [How to play it](docs/skate/README.md) ·
 [differences from the original](docs/skate/DEVIATIONS.md) ·
