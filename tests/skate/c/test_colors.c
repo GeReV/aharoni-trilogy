@@ -105,8 +105,6 @@ static void images_show_what_the_game_sets_later(void)
 /* Colours 15 and 0 are the mode keys' sign and its edge. No part of the game sets either. */
 static void the_sign_can_be_read(void)
 {
-    colors_t colors;
-
     colors_init(&colors);
 
     for (int i = 0; i < 3; i++) {

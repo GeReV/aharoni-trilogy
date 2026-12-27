@@ -101,6 +101,15 @@ def test_the_page_works_outside_the_repository(downloads, game):
             assert (ROOT / ours[1]).is_file(), link
 
 
+@pytest.mark.parametrize("game", PROGRAMS)
+def test_the_page_is_for_a_player_with_a_download(downloads, game):
+    """They have no build folder, and may well have both games."""
+    page = contents(downloads / f"{game}-linux-x64.tar.gz")[f"{game}/README.md"][0].decode()
+    assert "build/" not in page and "build\\" not in page
+    assert all(program in page for program in PROGRAMS[game])
+    assert "a folder of its own" in page
+
+
 def test_one_game_alone(built, tmp_path):
     assert run("dos", built / "dos", tmp_path, "--game", "skate").returncode == 0
     assert [p.name for p in tmp_path.iterdir()] == ["skate-dos.zip"]

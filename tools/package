@@ -9,7 +9,7 @@ Usage:
   tools/package linux-x64 build dist                 dist/superkof-linux-x64.tar.gz and dist/skate-linux-x64.tar.gz
   tools/package dos build/dos dist --game skate      dist/skate-dos.zip
 
-Exit codes: 0 done, 1 a file is missing or cannot be written (then no download is made), 2 usage.
+Exit codes: 0 done, 1 a file is missing (then no download is made) or cannot be written, 2 usage.
 """
 import argparse
 import io

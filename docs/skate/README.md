@@ -29,18 +29,19 @@ Put `DATA1.RSC`, `DATA2.RSC`, `DATA3.RSC`, `SONG.MBK` and `SPEAKER.MUS` from you
 or in an `orig/` folder there. The first time the game starts it extracts the art into `assets/` beside them, where you
 can edit it ([the art](https://github.com/GeReV/superkof-recomp/blob/main/docs/skate/ART.md) says how). Only the original files are accepted.
 
+Give each game a folder of its own: both call their art `assets/`. In a terminal the program is `./skate` on Linux and
+macOS and `skate.exe` on Windows; it takes these options:
+
 ```sh
-build/skate                        # Visual Studio: build\Release\skate.exe
-build/skate --original             # start without improvements
-build/skate --fps 144              # pictures a second of smooth motion, 10 to 500; 30 unless given
-build/skate --speaker              # start with the PC speaker instead of the AdLib card
-build/skate --assets DIR           # by default assets/ here, beside the program, or up to two folders above it
-build/skate --extract [DATA]       # extract the art from the folder DATA again, then end; --force replaces an
-                                   # assets folder, edits and all
+skate --original             # start without improvements
+skate --fps 144              # pictures a second of smooth motion, 10 to 500; 30 unless given
+skate --speaker              # start with the PC speaker instead of the AdLib card
+skate --assets DIR           # by default assets/ here, beside the program, or up to two folders above it
+skate --extract [DATA]       # extract the art from the folder DATA again, then end; --force replaces an
+                             # assets folder, edits and all
 ```
 
-In this project the art is in `build/assets/skate` (`make skate-assets`), so start it with
-`build/skate --assets build/assets/skate`.
+`skate_view` shows the levels and sprites; `skate_view --help` tells its keys.
 
 | key | effect |
 |---|---|

@@ -23,13 +23,15 @@ Put `MONKEY.RSC` from your copy of the game beside the program, or in an `orig/`
 starts it extracts the art into `assets/` beside it, where you can edit it. It accepts only the original file, with
 sha256 `1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f`.
 
+Give each game a folder of its own: both call their art `assets/`. In a terminal the program is `./superkof` on Linux and
+macOS and `superkof.exe` on Windows; it takes these options:
+
 ```sh
-build/superkof                   # Visual Studio: build\Release\superkof.exe
-build/superkof --original        # start in the original mode
-build/superkof --fps 144         # pictures a second of smooth motion, 10 to 500; 30 unless given
-build/superkof --assets DIR      # by default assets/ here, beside the program, or up to two folders above it
-build/superkof --extract [RSC]   # extract the art again, then end; --force replaces an assets folder, edits and all,
-                                 # but not one with your MONKEY.RSC in it
+superkof --original        # start in the original mode
+superkof --fps 144         # pictures a second of smooth motion, 10 to 500; 30 unless given
+superkof --assets DIR      # by default assets/ here, beside the program, or up to two folders above it
+superkof --extract [RSC]   # extract the art again, then end; --force replaces an assets folder, edits and all,
+                           # but not one with your MONKEY.RSC in it
 ```
 
 | key | effect |
@@ -81,8 +83,8 @@ superkof
 ## Look at the levels
 
 ```sh
-build/superkof_view              # Visual Studio: build\Release\superkof_view.exe
-build/superkof_view 5            # start at level 5
+superkof_view
+superkof_view 5   # start at level 5
 ```
 
 Left and Right scroll, Up and Down change level, Esc quits.

@@ -74,7 +74,8 @@ static void test_every_sign_can_be_written(void)
 
     for (size_t i = 0; i < sizeof signs / sizeof signs[0]; i++) {
         for (const char *letter = signs[i]; *letter != '\0'; letter++) {
-            char text[2] = {*letter, '\0'};
+            char text[2] = "";
+            text[0] = *letter;
             CHECK(*letter == ' ' || paint(text, 160).count > 0);
         }
     }

@@ -21,7 +21,12 @@ static uint8_t ink[24 * 24], cursor_ink[8 * 4], item_ink[2][24 * 24];
 
 static image_view_t view(const uint8_t *pixels, int width, int height)
 {
-    image_view_t v = {pixels, width, width, height};
+    image_view_t v;
+
+    v.pixels = pixels;
+    v.stride = width;
+    v.width = width;
+    v.height = height;
     return v;
 }
 
