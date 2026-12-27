@@ -381,7 +381,7 @@ static void begin_intro(sound_mode_t mode)
     start_long_song(mode);
     sound_play_song(&s, 0, 0, true);
     sound_start_speaker_music(&s, 0);
-    CHECK(sound_ticks_per_second(&s) == (mode == SOUND_ADLIB ? 96 : 140) && s.song_ticks == 0);
+    CHECK(sound_ticks_per_second(&s) == (mode == SOUND_ADLIB ? 96U : 140U) && s.song_ticks == 0);
     ticks(16);
 }
 

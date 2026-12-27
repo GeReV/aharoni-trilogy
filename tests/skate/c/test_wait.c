@@ -74,8 +74,8 @@ static void driver_tick(void *context)
 static void test_driver_runs_with_the_time(void)
 {
     static const host_sound_driver_t driver = {driver_rate, driver_tick, NULL};
-    static const uint8_t pixels[SCREEN_W * SCREEN_H];
-    static const uint8_t rgb[256][3];
+    static const uint8_t pixels[SCREEN_W * SCREEN_H] = {0};
+    static const uint8_t rgb[256][3] = {{0}};
 
     host_start_sound_driver(&driver);
     headless_set_present_time(50);

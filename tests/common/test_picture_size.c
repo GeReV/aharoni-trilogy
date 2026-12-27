@@ -10,7 +10,7 @@ enum {
 };
 
 static uint8_t picture[WIDTH * 240];
-static const uint8_t rgb[256][3];
+static const uint8_t rgb[256][3] = {{0}};
 
 static void shows(int height)
 {

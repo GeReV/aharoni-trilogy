@@ -10,7 +10,7 @@ import trace_format as tf  # noqa: E402
 
 
 def run(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([TOOL, *args], capture_output=True, text=True, timeout=60)
+    return subprocess.run([sys.executable, TOOL, *args], capture_output=True, text=True, timeout=60)
 
 
 def test_same_arguments_same_script():
