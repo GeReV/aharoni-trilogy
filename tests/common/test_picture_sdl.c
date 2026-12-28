@@ -41,7 +41,7 @@ static uint32_t screen_pixel(const SDL_Surface *screen, int x, int y)
 {
     const uint8_t *row = (const uint8_t *)screen->pixels + (size_t)y * (size_t)screen->pitch;
 
-    return ((const uint32_t *)(const void *)row)[x] & 0xFFFFFF;
+    return ((const uint32_t *)row)[x] & 0xFFFFFF;
 }
 
 static uint32_t packed(const uint8_t color[3])
@@ -127,7 +127,7 @@ static void check_blended_rows(int w, int h, int lines)
         double edge = (other < line ? line : other) * row_h - y; /* where in this pixel the two lines meet */
         bool is_shared = other >= 0 && other < lines && edge > 0.3 && edge < 0.7;
 
-        other = other < 0 ? 0 : other > lines - 1 ? lines - 1 : other;
+        other = SDL_clamp(other, 0, lines - 1);
 
         for (int x = 0; x < fit.w; x++) {
             uint32_t seen = screen_pixel(screen, fit.x + x, fit.y + y);

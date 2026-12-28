@@ -122,6 +122,7 @@ int headless_shutdown_count(void)
     return shutdown_count;
 }
 
+/* NOLINTNEXTLINE(readability-non-const-parameter): other hosts change i */
 bool host_take_option(int argc, char **argv, int *i)
 {
     (void)argc;

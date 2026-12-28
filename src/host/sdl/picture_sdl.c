@@ -42,7 +42,7 @@ void picture_sdl_set(const uint8_t *pixels, const uint8_t rgb[256][3])
     }
 
     for (int y = 0; y < lines; y++) {
-        uint32_t *row = (uint32_t *)(void *)((uint8_t *)target + (size_t)y * (size_t)pitch);
+        uint32_t *row = (uint32_t *)((uint8_t *)target + (size_t)y * (size_t)pitch);
 
         for (int x = 0; x < PICTURE_W; x++) {
             const uint8_t *color = rgb[pixels[y * PICTURE_W + x]];
