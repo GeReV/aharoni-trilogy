@@ -13,7 +13,7 @@
 # src/GAME/game.mk with its own settings. Settings can go into local.mk, which git ignores.
 -include local.mk
 
-GAMES := superkof skate
+GAMES := superkof skate isle
 
 # One set of flags for checking and for the programs: -ox optimizes, -3r is for a 386.
 WCC_FLAGS := -zq -bt=dos -za99 -ox -3r -i=src -i=.
