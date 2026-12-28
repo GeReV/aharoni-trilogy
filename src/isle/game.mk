@@ -9,6 +9,7 @@ export ISLE_DATA
 GAME_SETTINGS += ISLE_DECOMP ISLE_DATA
 
 ISLE_ASSETS := build/assets/isle
+ISLE_DOS_DIR := $(DOS)/isle
 ISLE_DOS_GAME := $(call dos_objects,$(wildcard src/isle/render/*.c src/isle/extract/*.c))
 ISLE_DOS_APP := $(call dos_objects,$(wildcard src/isle/app/*.c))
 ISLE_DOS_VIEWER := $(call dos_objects,$(wildcard src/isle/viewer/*.c))
@@ -31,11 +32,17 @@ isle-view: build
 	@[ -f $(ISLE_ASSETS)/manifest.jsn ] || $(MAKE) isle-assets
 	build/isle_view --assets $(ISLE_ASSETS)
 
-isle-dos:
+isle-dos: $(ISLE_DOS_DIR)/isleview.exe
 
 isle-dos-check: $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_VIEWER)
 
-# Nothing to run or to pass on yet: there is no game.
-isle-dos-test:
+isle-dos-test: build $(ISLE_DOS_DIR)/isleview.exe $(DOS_TOOLS)
+	ISLE_DOS="$(CURDIR)/$(ISLE_DOS_DIR)" $(PYTEST) tests/isle/tools/test_dos.py -q -s -p no:cacheprovider
 
+# Nothing to pass on yet: there is no game.
 isle-dos-dist:
+
+$(ISLE_DOS_DIR)/isleview.exe: $(DOS_COMMON) $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_VIEWER) $(DOS_FILES) $(DOS_HOST)
+	@mkdir -p $(@D)
+	@echo "wlink $@"
+	@$(DOS_LINK)
