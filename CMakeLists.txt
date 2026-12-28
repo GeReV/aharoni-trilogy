@@ -127,6 +127,7 @@ games_add_test(test_folder_swap games_common tests/common/test_folder_swap.c src
 games_add_test(test_manifest games_common tests/common/test_manifest.c)
 games_add_test(test_scan_codes games_common tests/common/test_scan_codes.c src/host/sdl/scan_codes.c)
 target_link_libraries(test_scan_codes PRIVATE SDL3::SDL3)
+games_add_test(test_scaling games_common tests/common/test_scaling.c src/host/sdl/scaling.c)
 
 # Some tests load files that a Python script wrote; without Python they are left out.
 find_package(Python3 3.11 COMPONENTS Interpreter)
