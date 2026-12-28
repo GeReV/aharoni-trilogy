@@ -150,6 +150,44 @@ def glyphs():
     return [rows(pixels, 8, 8) for pixels in found.glyphs]
 
 
+def objects_in_view(objects, x, y):
+    """Those the original draws, in its order: the search and SortByY of eng_DrawAll. Its quicksort is not stable."""
+    found = [o for o in objects if o.sbyte(5) > 4 and x - 32 <= o.word(0) <= x + 352 and y <= o.word(2) <= y + 224]
+
+    def sort(low, high):
+        pivot, i, j = found[low].word(2), low + 1, high
+        while i <= j:
+            while i <= j and found[i].word(2) <= pivot:
+                i += 1
+            while j >= i and found[j].word(2) > pivot:
+                j -= 1
+            if i < j:
+                found[i], found[j] = found[j], found[i]
+        found[j], found[low] = found[low], found[j]
+        if j - 1 > low:
+            sort(low, j - 1)
+        if j + 1 < high:
+            sort(j + 1, high)
+
+    if len(found) > 1:
+        sort(0, len(found) - 1)
+    return found
+
+
+@lru_cache
+def side_images(player, computer):
+    return rsc_dump().side_images(exe(), images("IMAGES.RSC"), (player, computer))
+
+
+def view(background, number, x, y, colors):
+    """What stands on an island, drawn by the script on the rows of a view. It draws the phase turn mod 4 = 1."""
+    canvas = [bytearray(row) for row in background]
+    for o in objects_in_view(island(number).objects, x, y):
+        moved = rsc_dump().Obj(struct.pack("<hh", o.word(0) - x, o.word(2) - y) + o.raw[4:])
+        rsc_dump().draw_object(exe(), canvas, side_images(*colors), moved)
+    return [bytes(row) for row in canvas]
+
+
 def island(number):
     """1 to 10. Its cells go column by column."""
     return files().islands[number - 1]

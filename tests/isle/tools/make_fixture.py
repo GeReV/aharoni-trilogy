@@ -70,9 +70,9 @@ def start():
         thing(100, 50, 0, 22, order=8, step=[-1, 2], dest=[300, -5], mode=9, image=175, frame=2, facing=-1, full_hp=41,
               hp=39, extra="0102030405060708090a0b0c0d0e0f10", strength=-2),
         thing(200, 90, 1, 18, image=296),
-        thing(300, 90, 1, 27, image=85, building=1, extra="1b" + "00" * 14 + "ff"),
+        thing(300, 90, 1, 27, image=827, frame=2, building=1, extra="1b" + "00" * 14 + "ff"),
         thing(0, 0, 1, 4, image=900, frame=30),
-        thing(120, 60, 0, 20, image=159, frame=3),
+        thing(120, 60, 0, 20, image=470, frame=3),
         thing(40, 80, 5, 3, image=287, building=1),
     ]
     sides = [{"grow_limit": 640, "home": [30, 40], "count": [0] * 19}, {"grow_limit": 641, "home": [50, 60], "count": [0] * 19}]
@@ -168,7 +168,9 @@ def variants():
         "order": thing(order=12),
         "mode": thing(mode=18),
         "facing": thing(facing=1),
-        "image": thing(image=828, frame=2),
+        "image": lambda m, f: f[begin]["objects"][2].update(image=828, frame=2),
+        "image_u": thing(image=472, frame=2),
+        "ship_5": thing(kind=14, owner=5),
         "step": thing(step=[0, 0, 0]),
         "extra_31": thing(extra="0" * 31),
         "extra_g": thing(extra="0" * 31 + "g"),

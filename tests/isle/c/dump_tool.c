@@ -12,6 +12,7 @@
 #include "isle/extract/extract.h"
 #include "isle/render/assets.h"
 #include "isle/render/images.h"
+#include "isle/render/objects.h"
 #include "isle/render/render.h"
 
 /* A command that loads the art. It gets what stands after ASSETS. */
@@ -30,6 +31,7 @@ static void print_usage(FILE *out)
           "       isle_dump_tool island ASSETS N\n"
           "       isle_dump_tool images ASSETS COLOR0 COLOR1\n"
           "       isle_dump_tool map ASSETS N X Y TURN\n"
+          "       isle_dump_tool view ASSETS N X Y TURN COLOR0 COLOR1\n"
           "  extract   turn the game's files in DATA into the assets folder OUT\n"
           "  --force   replace an assets folder, edits and all\n"
           "  SHEET     0 map, 1 units, 2 scenes, 3 window, 4 dragon, 5 new game, 6 title, 7 bar\n"
@@ -172,9 +174,9 @@ static int print_island(const assets_t *assets, char **args)
     return 0;
 }
 
-static int print_images(const assets_t *assets, char **args)
+/* The pictures as they are on an island. args: COLOR0 COLOR1. Returns the program's exit code. */
+static int color_images(images_t *images, const assets_t *assets, char **args)
 {
-    static images_t images;
     char error[200];
     int colors[2];
 
@@ -183,16 +185,28 @@ static int print_images(const assets_t *assets, char **args)
         return 2;
     }
 
-    if (!images_init(&images, assets, error, sizeof error)) {
+    if (!images_init(images, assets, error, sizeof error)) {
         fprintf(stderr, "isle_dump_tool: %s\n", error);
         return 1;
     }
 
-    images_load_extra(&images, assets, EXTRA_ISLAND);
+    images_load_extra(images, assets, EXTRA_ISLAND);
 
     for (int i = 0; i < 2; i++) {
-        images_color_side(&images, i == 0 ? SET_PLAYER : SET_COMPUTER, (uint8_t)colors[i]);
-        images_color_dragon(&images, i, (uint8_t)colors[i]);
+        images_color_side(images, i == 0 ? SET_PLAYER : SET_COMPUTER, (uint8_t)colors[i]);
+        images_color_dragon(images, i, (uint8_t)colors[i]);
+    }
+
+    return 0;
+}
+
+static int print_images(const assets_t *assets, char **args)
+{
+    static images_t images;
+    int result = color_images(&images, assets, args);
+
+    if (result != 0) {
+        return result;
     }
 
     for (int i = 0; i < IMAGE_COUNT; i++) {
@@ -254,6 +268,41 @@ static int print_map(const assets_t *assets, char **args)
     return 0;
 }
 
+/* The map with what stands on it. */
+static int print_objects(const assets_t *assets, char **args)
+{
+    static renderer_t renderer;
+    static images_t images;
+    int16_t order[MAX_OBJECTS];
+    object_look_t look;
+    camera_t camera;
+    int number, turn;
+
+    if (!draw_map(&renderer, assets, args, &number, &camera, &turn)) {
+        return 2;
+    }
+
+    int result = color_images(&images, assets, args + 4);
+
+    if (result != 0) {
+        return result;
+    }
+
+    const island_t *island = &assets->islands[number - 1];
+    int count = objects_in_view(island->objects, island->object_count, camera, order);
+    memset(&look, 0, sizeof look);
+    look.turn = turn;
+    look.turn_mod4 = turn % 4;
+
+    for (int i = 0; i < count; i++) {
+        object_draw(&renderer, &images, island->objects, order[i], &look, camera);
+    }
+
+    print_page(&renderer, VIEW_H);
+    images_free(&images);
+    return 0;
+}
+
 static int run(const command_t *command, const char *folder, char **args)
 {
     char error[512];
@@ -278,6 +327,7 @@ int main(int argc, char **argv)
     static const command_t commands[] = {
         {"sprites", 1, print_sprites}, {"tiles", 0, print_tiles},   {"glyphs", 0, print_glyphs},
         {"island", 1, print_island},   {"images", 2, print_images}, {"map", 4, print_map},
+        {"view", 6, print_objects},
     };
 
     if (argc > 1 && strcmp(argv[1], "--help") == 0) {

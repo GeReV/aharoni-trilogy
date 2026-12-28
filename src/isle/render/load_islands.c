@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "common/read_file.h"
+#include "isle/render/images.h"
 
 typedef struct loader {
     const manifest_t *manifest; /* of the island's own file */
@@ -220,12 +221,15 @@ static bool load_owner(const loader_t *loader, const cJSON *json, const char *pa
         return false;
     }
 
-    /* A building without an owner would be drawn with a flag that does not exist. */
-    if (owner > OWNER_COMPUTER && (owner != OWNER_NOBODY || object->kind >= KIND_HOME)) {
+    bool has_flag = object->kind >= KIND_HOME || object->kind == KIND_SHIP;
+
+    /* Without an owner it would be drawn with a flag that does not exist. */
+    if (owner > OWNER_COMPUTER && (owner != OWNER_NOBODY || has_flag)) {
         char field[MANIFEST_MAX_FIELD];
         snprintf(field, sizeof field, "%s.owner", parent);
-        return manifest_fail_field(loader->manifest, field,
-                                   "must be 0 (the player), 1 (the computer) or, but not for a building, 5 (nobody)");
+        return manifest_fail_field(
+            loader->manifest, field,
+            "must be 0 (the player), 1 (the computer) or, but not for a building or a ship, 5 (nobody)");
     }
 
     object->owner = (uint8_t)owner;
@@ -239,13 +243,18 @@ static bool load_picture(const loader_t *loader, const cJSON *json, const char *
         return false;
     }
 
+    /* A unit is also drawn highlighted, with the picture so many further on. */
+    bool is_unit = object->kind >= KIND_PEASANT && object->kind <= KIND_SPY;
+    int limit = is_unit ? IMAGE_COUNT - SET_HIGHLIGHTED * SIDE_IMAGES : IMAGE_COUNT;
     int number = object->image + object->frame;
 
     /* The other kinds are not drawn, and hold leftovers. */
-    if (object->kind > KIND_FREE && (number < 0 || number >= IMAGE_COUNT)) {
-        char field[MANIFEST_MAX_FIELD];
+    if (object->kind > KIND_FREE && (number < 0 || number >= limit)) {
+        char field[MANIFEST_MAX_FIELD], problem[MANIFEST_MAX_FIELD];
         snprintf(field, sizeof field, "%s.image", parent);
-        return manifest_fail_field(loader->manifest, field, "plus frame must be a picture's number, from 0 to 829");
+        snprintf(problem, sizeof problem, "plus frame must be a picture's number, from 0 to %d%s", limit - 1,
+                 is_unit ? " for a unit" : "");
+        return manifest_fail_field(loader->manifest, field, problem);
     }
 
     return true;

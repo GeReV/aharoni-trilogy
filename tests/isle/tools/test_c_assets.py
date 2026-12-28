@@ -74,6 +74,22 @@ def test_drawn_maps_match(assets, number, turn):
         assert dump("map", assets, number, x, y, turn) == [ref.cut(whole, x, y, 320, 192)], (x, y)
 
 
+@pytest.mark.parametrize("turn", [1, 5])
+@pytest.mark.parametrize("number", range(1, 11))
+def test_drawn_objects_match(assets, number, turn):
+    """On views that cover the whole island."""
+    whole, colors = map_pixels(number, turn), (4, 3) if turn == 1 else (0, 2)
+    right, bottom = len(whole[0]) - 320, len(whole) - 192
+    seen = 0
+    for x in sorted({*range(0, right, 300), right}):
+        for y in sorted({*range(0, bottom, 180), bottom}):
+            background = ref.cut(whole, x, y, 320, 192)
+            expected = ref.view(background, number, x, y, colors)
+            assert dump("view", assets, number, x, y, turn, *colors) == [expected], (x, y)
+            seen += expected != background
+    assert seen > 0
+
+
 def test_help():
     result = run_tool("--help")
     assert (result.returncode, result.stderr) == (0, "") and result.stdout.startswith("usage: ")
