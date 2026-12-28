@@ -4,18 +4,17 @@
 #include <string.h>
 
 #include "host/host.h"
+#include "host/sdl/picture_sdl.h"
+#include "host/sdl/scaling.h"
 #include "host/sdl/scan_codes.h"
 #include "host/sdl/sound_sdl.h"
 
 enum {
-    IMAGE_W = 320,
-    SHOWN_W = 320,
-    SHOWN_H = 240 /* the pixels of a 320x200 picture were taller than wide */
+    IMAGE_W = 320
 };
 
 static SDL_Window *window;
 static SDL_Renderer *sdl_renderer;
-static SDL_Texture *texture;
 static int image_h = 200;
 
 /* Three times the image size, more on displays the user has scaled up, less where that does not fit. */
@@ -43,12 +42,7 @@ static bool open_window(const char *title)
         return false;
     }
     sdl_renderer = SDL_CreateRenderer(window, NULL);
-    if (sdl_renderer == NULL ||
-        !SDL_SetRenderLogicalPresentation(sdl_renderer, SHOWN_W, SHOWN_H, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
-        return false;
-    }
-    texture = SDL_CreateTexture(sdl_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, IMAGE_W, image_h);
-    return texture != NULL && SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+    return sdl_renderer != NULL && picture_sdl_open(sdl_renderer, image_h);
 }
 
 void host_set_picture_size(int width, int height)
@@ -71,10 +65,7 @@ bool host_init(const char *title, char *error, size_t error_size)
 void host_shutdown(void)
 {
     sound_sdl_close();
-    if (texture != NULL) {
-        SDL_DestroyTexture(texture);
-        texture = NULL;
-    }
+    picture_sdl_close();
     if (sdl_renderer != NULL) {
         SDL_DestroyRenderer(sdl_renderer);
         sdl_renderer = NULL;
@@ -100,21 +91,8 @@ unsigned host_set_frame_rate(unsigned fps)
 
 void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
 {
-    void *target;
-    int pitch;
-    if (SDL_LockTexture(texture, NULL, &target, &pitch)) {
-        for (int y = 0; y < image_h; y++) {
-            uint32_t *row = (uint32_t *)((uint8_t *)target + (size_t)y * pitch);
-            for (int x = 0; x < IMAGE_W; x++) {
-                const uint8_t *color = rgb[pixels[y * IMAGE_W + x]];
-                row[x] = 0xFF000000u | (uint32_t)color[0] << 16 | (uint32_t)color[1] << 8 | color[2];
-            }
-        }
-        SDL_UnlockTexture(texture);
-    }
-    SDL_SetRenderDrawColor(sdl_renderer, 0, 0, 0, 255);
-    SDL_RenderClear(sdl_renderer);
-    SDL_RenderTexture(sdl_renderer, texture, NULL, NULL);
+    picture_sdl_set(pixels, rgb);
+    picture_sdl_draw();
     SDL_RenderPresent(sdl_renderer);
 }
 
