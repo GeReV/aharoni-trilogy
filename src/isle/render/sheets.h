@@ -16,7 +16,8 @@ enum {
     MAX_OBJECTS = 500,
     GLYPH_COUNT = 128, /* from the space on, with the Hebrew letters of code page 862 */
     GLYPH_SIZE = 8,
-    MAX_SHEET_SPRITES = 178
+    MAX_SHEET_SPRITES = 178,
+    IMAGE_COUNT = 830 /* in the original's table: the map's pictures, then four sets of the units */
 };
 
 /* One image file for each group of pictures that belong together and have one palette. */

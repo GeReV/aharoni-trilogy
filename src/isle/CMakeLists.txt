@@ -9,3 +9,11 @@ games_add_test(isle_test_extract isle_game tests/isle/c/test_extract.c src/host/
 
 # For the Python tests.
 games_add_executable(isle_dump_tool isle_game tests/isle/c/dump_tool.c src/host/files.c)
+
+if(Python3_Interpreter_FOUND)
+  add_test(NAME isle_make_fixtures COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_SOURCE_DIR}/tests/isle/tools/make_fixture.py ${CMAKE_CURRENT_BINARY_DIR}/fixtures)
+  set_tests_properties(isle_make_fixtures PROPERTIES FIXTURES_SETUP isle_asset_fixtures)
+  games_add_test(isle_test_assets isle_game tests/isle/c/test_assets.c)
+  set_tests_properties(isle_test_assets PROPERTIES FIXTURES_REQUIRED isle_asset_fixtures)
+endif()

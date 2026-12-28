@@ -18,7 +18,7 @@ bool manifest_fail(const manifest_t *manifest, const char *format, ...)
 
 bool manifest_fail_field(const manifest_t *manifest, const char *field, const char *problem)
 {
-    return manifest_fail(manifest, "%s/%s: %s %s", manifest->folder, MANIFEST_NAME, field, problem);
+    return manifest_fail(manifest, "%s/%s: %s %s", manifest->folder, manifest->file, field, problem);
 }
 
 bool manifest_path(const manifest_t *manifest, char path[MANIFEST_MAX_PATH], const char *file)
@@ -37,7 +37,7 @@ cJSON *manifest_load(const manifest_t *manifest, const char *unreadable)
     char path[MANIFEST_MAX_PATH];
     size_t size;
 
-    if (!manifest_path(manifest, path, MANIFEST_NAME)) {
+    if (!manifest_path(manifest, path, manifest->file)) {
         return NULL;
     }
 

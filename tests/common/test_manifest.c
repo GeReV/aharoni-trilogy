@@ -8,7 +8,7 @@
 #include "tests/common/check.h"
 
 static char error[1024]; /* a path that is too long fits */
-static manifest_t manifest = {".", error, sizeof error};
+static manifest_t manifest = {".", MANIFEST_NAME, error, sizeof error};
 
 static void check_error(const char *expected)
 {
@@ -38,6 +38,20 @@ static void numbers(void)
     CHECK_STR_CONTAINS(error, "high must be");
     CHECK(value == 7);
     cJSON_Delete(json);
+}
+
+/* A game may have more files of this kind. */
+static void another_file(void)
+{
+    manifest_t other = {".", "maps/one.jsn", NULL, 0};
+    int value;
+
+    other.error = error;
+    other.error_size = sizeof error;
+    CHECK(!manifest_int(&other, NULL, "", "h", 1, 9, &value));
+    check_error("./maps/one.jsn: h must be a whole number from 1 to 9");
+    CHECK(manifest_load(&other, "cannot read it") == NULL);
+    check_error("./maps/one.jsn: cannot read it");
 }
 
 static void file_names(void)
@@ -129,6 +143,7 @@ static void views(void)
 int main(void)
 {
     numbers();
+    another_file();
     file_names();
     lists();
     whole_files();

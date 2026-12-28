@@ -350,6 +350,7 @@ assets_t *assets_load(const char *directory, const uint8_t level_tile_set[LEVEL_
     loader_t loader;
     loader.assets = NULL;
     manifest.folder = directory;
+    manifest.file = MANIFEST_NAME;
     manifest.error = error;
     manifest.error_size = error_size;
     loader.manifest = &manifest;

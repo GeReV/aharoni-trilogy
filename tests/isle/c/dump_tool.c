@@ -1,15 +1,36 @@
 /* dump_tool: the C code's side of the tests in tests/isle/tools. See print_usage. Exit: 0 done, 1 error, 2 usage. */
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
 #include "isle/extract/extract.h"
+#include "isle/render/assets.h"
+
+/* A command that loads the art. It gets what stands after ASSETS. */
+typedef struct command {
+    const char *name;
+    int argument_count;
+    int (*run)(const assets_t *assets, char **args);
+} command_t;
 
 static void print_usage(FILE *out)
 {
     fputs("usage: isle_dump_tool extract DATA OUT [--force]\n"
+          "       isle_dump_tool sprites ASSETS SHEET\n"
+          "       isle_dump_tool tiles ASSETS\n"
+          "       isle_dump_tool glyphs ASSETS\n"
+          "       isle_dump_tool island ASSETS N\n"
           "  extract   turn the game's files in DATA into the assets folder OUT\n"
-          "  --force   replace an assets folder, edits and all\n",
+          "  --force   replace an assets folder, edits and all\n"
+          "  SHEET     0 map, 1 units, 2 scenes, 3 window, 4 dragon, 5 new game, 6 title, 7 bar\n"
+          "  N         1 to 10. Prints the cells, the objects and the sides, as the original stores them\n"
+          "An image is a line WIDTH HEIGHT, then one byte for each pixel.\n",
           out);
 }
 
@@ -25,8 +46,151 @@ static int extract(const char *data, const char *out, bool force)
     return 0;
 }
 
+/* A number from min to max, or false after telling. */
+static bool parse_number(const char *text, int min, int max, int *value)
+{
+    char *end;
+    long number = strtol(text, &end, 10);
+
+    if (end == text || *end != '\0' || number < min || number > max) {
+        fprintf(stderr, "isle_dump_tool: %s is not a number from %d to %d\n", text, min, max);
+        return false;
+    }
+
+    *value = (int)number;
+    return true;
+}
+
+static void print_view(const image_view_t *view)
+{
+    printf("%d %d\n", view->width, view->height);
+
+    for (int y = 0; y < view->height; y++) {
+        fwrite(view->pixels + (size_t)y * (size_t)view->stride, 1, (size_t)view->width, stdout);
+    }
+}
+
+static int print_sprites(const assets_t *assets, char **args)
+{
+    int sheet;
+
+    if (!parse_number(args[0], 0, SHEET_COUNT - 1, &sheet)) {
+        return 2;
+    }
+
+    for (int i = 0; i < sheet_infos[sheet].sprite_count; i++) {
+        print_view(&assets->sheets[sheet][i].view);
+    }
+
+    return 0;
+}
+
+static int print_tiles(const assets_t *assets, char **args)
+{
+    (void)args;
+
+    for (int i = 0; i < assets->tiles.count; i++) {
+        print_view(&assets->tiles.tiles[i]);
+    }
+
+    return 0;
+}
+
+static int print_glyphs(const assets_t *assets, char **args)
+{
+    (void)args;
+
+    for (int i = 0; i < GLYPH_COUNT; i++) {
+        print_view(&assets->font.glyphs[i]);
+    }
+
+    return 0;
+}
+
+static void print_word(int value)
+{
+    putchar(value & 0xFF);
+    putchar(value >> 8 & 0xFF);
+}
+
+static void print_object(const object_t *object)
+{
+    print_word(object->x);
+    print_word(object->y);
+    putchar(object->owner);
+    putchar(object->kind & 0xFF);
+    putchar(object->order & 0xFF);
+    print_word(object->step_x);
+    print_word(object->step_y);
+    print_word(object->dest_x);
+    print_word(object->dest_y);
+    putchar(object->mode);
+    print_word(object->image);
+    print_word(object->frame);
+    putchar(object->building);
+    putchar(object->facing & 0xFF);
+    print_word(object->full_hp);
+    print_word(object->hp);
+    fwrite(object->extra.bytes, 1, OBJECT_EXTRA_SIZE, stdout);
+    print_word(object->strength);
+}
+
+static int print_island(const assets_t *assets, char **args)
+{
+    int number;
+
+    if (!parse_number(args[0], 1, ISLAND_COUNT, &number)) {
+        return 2;
+    }
+
+    const island_t *island = &assets->islands[number - 1];
+    fwrite(island->map.cells, 1, (size_t)island->map.width * (size_t)island->map.height, stdout);
+
+    for (int i = 1; i <= island->object_count; i++) {
+        print_object(&island->objects[i]);
+    }
+
+    for (int i = 0; i < 2; i++) {
+        print_word(island->sides[i].grow_limit);
+        print_word(island->sides[i].home_x);
+        print_word(island->sides[i].home_y);
+
+        for (int kind = 0; kind < SIDE_KINDS; kind++) {
+            print_word(island->sides[i].count[kind]);
+        }
+    }
+
+    return 0;
+}
+
+static int run(const command_t *command, const char *folder, char **args)
+{
+    char error[512];
+    assets_t *assets = assets_load(folder, error, sizeof error);
+
+    if (assets == NULL) {
+        fprintf(stderr, "isle_dump_tool: %s\n", error);
+        return 1;
+    }
+
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
+
+    int result = command->run(assets, args);
+    assets_free(assets);
+    return result;
+}
+
 int main(int argc, char **argv)
 {
+    static const command_t commands[] = {
+        {"sprites", 1, print_sprites},
+        {"tiles", 0, print_tiles},
+        {"glyphs", 0, print_glyphs},
+        {"island", 1, print_island},
+    };
+
     if (argc > 1 && strcmp(argv[1], "--help") == 0) {
         print_usage(stdout);
         return 0;
@@ -36,6 +200,12 @@ int main(int argc, char **argv)
 
     if ((argc == 4 || force) && strcmp(argv[1], "extract") == 0) {
         return extract(argv[2], argv[3], force);
+    }
+
+    for (size_t i = 0; i < sizeof commands / sizeof commands[0]; i++) {
+        if (argc == 3 + commands[i].argument_count && strcmp(argv[1], commands[i].name) == 0) {
+            return run(&commands[i], argv[2], argv + 3);
+        }
     }
 
     print_usage(stderr);

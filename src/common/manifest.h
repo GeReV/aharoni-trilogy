@@ -1,5 +1,5 @@
-/* manifest.h: reads the fields of an art folder's manifest. Players edit that file, so every problem is told with the
- * file and the field it is in. */
+/* manifest.h: reads the fields of an art folder's manifest, and of other JSON files in the folder. Players edit them, so
+ * every problem is told with the file and the field it is in. */
 #ifndef COMMON_MANIFEST_H
 #define COMMON_MANIFEST_H
 
@@ -17,6 +17,7 @@ enum {
 
 typedef struct manifest {
     const char *folder;
+    const char *file; /* in the folder: MANIFEST_NAME, or another file of the same kind */
     char *error; /* where a problem is told */
     size_t error_size;
 } manifest_t;

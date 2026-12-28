@@ -461,6 +461,7 @@ assets_t *assets_load(const char *directory, char *error, size_t error_size)
     loader_t loader;
 
     manifest.folder = directory;
+    manifest.file = MANIFEST_NAME;
     manifest.error = error;
     manifest.error_size = error_size;
     loader.manifest = &manifest;
