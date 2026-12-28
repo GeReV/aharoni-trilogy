@@ -213,6 +213,22 @@ static bool load_extra(const loader_t *loader, const cJSON *json, const char *pa
     return true;
 }
 
+/* The numbers of kinds and modes have gaps. */
+static bool
+is_known(const loader_t *loader, const char *parent, const char *name, int value, const int *gaps, int count)
+{
+    for (int i = 0; i < count; i++) {
+        if (value == gaps[i]) {
+            char field[MANIFEST_MAX_FIELD], problem[MANIFEST_MAX_FIELD];
+            snprintf(field, sizeof field, "%s.%s", parent, name);
+            snprintf(problem, sizeof problem, "is %d, which does not exist", value);
+            return manifest_fail_field(loader->manifest, field, problem);
+        }
+    }
+
+    return true;
+}
+
 static bool load_owner(const loader_t *loader, const cJSON *json, const char *parent, object_t *object)
 {
     int owner;
@@ -221,15 +237,13 @@ static bool load_owner(const loader_t *loader, const cJSON *json, const char *pa
         return false;
     }
 
-    bool has_flag = object->kind >= KIND_HOME || object->kind == KIND_SHIP;
-
-    /* Without an owner it would be drawn with a flag that does not exist. */
-    if (owner > OWNER_COMPUTER && (owner != OWNER_NOBODY || has_flag)) {
+    /* Ships, sites, units and buildings are always one side's, and are drawn with its flag or fight for it. */
+    if (owner > OWNER_COMPUTER && (owner != OWNER_NOBODY || object->kind >= KIND_SHIP)) {
         char field[MANIFEST_MAX_FIELD];
         snprintf(field, sizeof field, "%s.owner", parent);
         return manifest_fail_field(
             loader->manifest, field,
-            "must be 0 (the player), 1 (the computer) or, but not for a building or a ship, 5 (nobody)");
+            "must be 0 (the player), 1 (the computer) or, but not for a unit, building or ship, 5 (nobody)");
     }
 
     object->owner = (uint8_t)owner;
@@ -262,6 +276,7 @@ static bool load_picture(const loader_t *loader, const cJSON *json, const char *
 
 static bool load_object(const loader_t *loader, const cJSON *json, const char *parent, object_t *object)
 {
+    static const int no_kinds[] = {1, 12, 15, 16}, no_modes[] = {1, 10};
     const manifest_t *manifest = loader->manifest;
     const tile_map_t *map = &loader->island->map;
     int x, y, kind, order, mode, building, facing;
@@ -272,7 +287,9 @@ static bool load_object(const loader_t *loader, const cJSON *json, const char *p
         !manifest_int(manifest, json, parent, "order", 0, ORDER_WAIT_ATTACK, &order) ||
         !manifest_int(manifest, json, parent, "mode", 0, MODE_OBSTACLE, &mode) ||
         !manifest_int(manifest, json, parent, "building", 0, 1, &building) ||
-        !manifest_int(manifest, json, parent, "facing", -1, 0, &facing)) {
+        !manifest_int(manifest, json, parent, "facing", -1, 0, &facing) ||
+        !is_known(loader, parent, "kind", kind, no_kinds, sizeof no_kinds / sizeof no_kinds[0]) ||
+        !is_known(loader, parent, "mode", mode, no_modes, sizeof no_modes / sizeof no_modes[0])) {
         return false;
     }
 

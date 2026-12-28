@@ -71,10 +71,10 @@ not use holds leftovers, and kind 4 is a free place.
 | field | meaning |
 |---|---|
 | `x`, `y` | its place in pixels of the map; `y` is the foot |
-| `owner` | 0 the player, 1 the computer, 5 nobody. A building or ship needs one of the first two |
+| `owner` | 0 the player, 1 the computer, 5 nobody. A unit, building, site or ship needs one of the first two |
 | `kind`, `order`, `mode` | what it is, what it was told to do, and what it is doing: see below |
 | `step`, `dest` | its step or speed, and where it goes |
-| `image`, `frame` | the first of its pictures, and the one on display, counted from there. The computer's units are 178 further on than `units.png` has them |
+| `image`, `frame` | the first of its pictures, and the one on display, counted from there. The computer's units are 178 further on than `units.png` has them. Together they are at most 829, for a unit 473: it also has a highlighted twin, 356 further on |
 | `building` | 1 for buildings, sites and fountains |
 | `facing` | -1 looks to the left, and is drawn mirrored; else 0 |
 | `full_hp`, `hp` | its strength when unhurt, and what is left of it |
@@ -92,7 +92,7 @@ starts; and `count`, how many objects of each kind from 18 to 36 the side has. T
 | 2 | the rear half of a ship at the shore | 21 | cavalry | 31 | secret service |
 | 3 | an unclaimed fountain | 22 | archer | 32 | stables |
 | 4 | a free place | 23 | ninja | 33 | tower |
-| 8, 9 | a flying piece, a missile | 24 | elephant | 34 | statue |
+| 7 to 9, 11 | effects: what moves, a flying piece, a missile, what lasts for a time | 24 | elephant | 34 | statue |
 | 10, 13 | a fire ball, an explosion | 25 | battering ram | 35 | temple |
 | 14 | half of a ship | 26 | spy | 36 | wind mill |
 | 17 | a building site | 27 | a peasant's home | 37 | oil fountain |
@@ -106,7 +106,7 @@ starts; and `count`, how many objects of each kind from 18 to 36 the side has. T
 
 ### Modes
 
-2 the rear of a ship, 3 sailing in, 4 landing, 5 sailing out, 6 done with its order, 7 ready, 8 a puff, 9 inside a building,
+0 none, as buildings have it, 2 the rear of a ship, 3 sailing in, 4 landing, 5 sailing out, 6 done with its order, 7 ready, 8 a puff, 9 inside a building,
 11 building, 12 fighting, 13 striking, 14 shooting, 15 harvesting, 16 *duch*, the original's own word, 17 on its way round an
 obstacle.
 
