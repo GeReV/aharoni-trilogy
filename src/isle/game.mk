@@ -10,6 +10,8 @@ GAME_SETTINGS += ISLE_DECOMP ISLE_DATA
 
 ISLE_ASSETS := build/assets/isle
 ISLE_DOS_GAME := $(call dos_objects,$(wildcard src/isle/render/*.c src/isle/extract/*.c))
+ISLE_DOS_APP := $(call dos_objects,$(wildcard src/isle/app/*.c))
+ISLE_DOS_VIEWER := $(call dos_objects,$(wildcard src/isle/viewer/*.c))
 
 .PHONY: isle-test isle-test-asan isle-assets isle-view isle-dos isle-dos-check isle-dos-test isle-dos-dist
 
@@ -22,11 +24,16 @@ isle-test-asan: build-asan
 
 isle-assets: build
 	mkdir -p build/assets
-	build/isle_dump_tool extract "$(ISLE_DATA)" $(ISLE_ASSETS) --force
+	build/isle_view --extract "$(ISLE_DATA)" --assets $(ISLE_ASSETS)
+
+# Extracts first if there is no art yet, and keeps what is there: it may be edited.
+isle-view: build
+	@[ -f $(ISLE_ASSETS)/manifest.jsn ] || $(MAKE) isle-assets
+	build/isle_view --assets $(ISLE_ASSETS)
 
 isle-dos:
 
-isle-dos-check: $(ISLE_DOS_GAME)
+isle-dos-check: $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_VIEWER)
 
 # Nothing to run or to pass on yet: there is no game.
 isle-dos-test:

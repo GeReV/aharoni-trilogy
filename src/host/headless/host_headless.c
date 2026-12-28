@@ -6,7 +6,7 @@
 #include <string.h>
 
 enum {
-    MAX_EVENTS = 256,
+    MAX_EVENTS = 2048,
     PICTURE_W = 320,
     MAX_PICTURE_H = 240
 };
@@ -22,6 +22,7 @@ static uint32_t now_ms;
 static uint32_t time_limit_ms = 60u * 60u * 1000u;
 static int present_count, shutdown_count;
 static uint8_t last_pixels[PICTURE_W * MAX_PICTURE_H];
+static uint8_t last_rgb[256][3];
 static int picture_h = 200;
 static void (*present_callback)(void);
 static void (*sound_callback)(const host_tone_t *tones, int count, bool repeat);
@@ -97,6 +98,11 @@ const uint8_t *headless_last_pixels(void)
     return present_count > 0 ? last_pixels : NULL;
 }
 
+const uint8_t (*headless_last_rgb(void))[3]
+{
+    return present_count > 0 ? (const uint8_t(*)[3])last_rgb : NULL;
+}
+
 void headless_on_present(void (*callback)(void))
 {
     present_callback = callback;
@@ -164,7 +170,7 @@ unsigned host_set_frame_rate(unsigned fps)
 
 void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
 {
-    (void)rgb;
+    memcpy(last_rgb, rgb, sizeof last_rgb);
     memcpy(last_pixels, pixels, (size_t)PICTURE_W * (size_t)picture_h);
     present_count++;
     pass_time(present_time_ms);

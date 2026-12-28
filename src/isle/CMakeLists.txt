@@ -20,4 +20,10 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(isle_test_assets PROPERTIES FIXTURES_REQUIRED isle_asset_fixtures)
   games_add_test(isle_test_images isle_game tests/isle/c/test_images.c)
   set_tests_properties(isle_test_images PROPERTIES FIXTURES_REQUIRED isle_asset_fixtures)
+  games_add_test(isle_test_viewer isle_game tests/isle/c/test_viewer.c src/isle/viewer/viewer.c
+    src/host/headless/host_headless.c)
+  set_tests_properties(isle_test_viewer PROPERTIES FIXTURES_REQUIRED isle_asset_fixtures)
 endif()
+
+games_add_program(isle_view isle_game src/isle/viewer/main.c src/isle/viewer/viewer.c src/isle/app/find_assets.c
+  src/isle/app/extract_command.c)

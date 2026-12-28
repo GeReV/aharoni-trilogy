@@ -18,6 +18,9 @@ int headless_present_count(void);
 /* The last picture shown, colour numbers in the size the program set; NULL before the first. */
 const uint8_t *headless_last_pixels(void);
 
+/* Its 256 colours. */
+const uint8_t (*headless_last_rgb(void))[3];
+
 /* Called after each picture; NULL for nothing. */
 void headless_on_present(void (*callback)(void));
 
