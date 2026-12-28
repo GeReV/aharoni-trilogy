@@ -45,6 +45,14 @@ def test_loaded_islands_match(assets, number):
     assert output("island", assets, number) == island.cells + b"".join(o.raw for o in island.objects) + sides
 
 
+@pytest.mark.parametrize("colors", [(0, 1), (4, 3), (2, 2)])
+def test_recolored_images_match(assets, colors):
+    found = dump("images", assets, *colors)
+    expected = ref.map_images(*colors) + ref.extra_images(*colors)
+    assert len(found) == len(expected) == 830 + 96
+    assert [n for n, (ours, theirs) in enumerate(zip(found, expected)) if ours != theirs] == []
+
+
 def test_help():
     result = run_tool("--help")
     assert (result.returncode, result.stderr) == (0, "") and result.stdout.startswith("usage: ")

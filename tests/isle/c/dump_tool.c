@@ -11,6 +11,7 @@
 
 #include "isle/extract/extract.h"
 #include "isle/render/assets.h"
+#include "isle/render/images.h"
 
 /* A command that loads the art. It gets what stands after ASSETS. */
 typedef struct command {
@@ -26,10 +27,14 @@ static void print_usage(FILE *out)
           "       isle_dump_tool tiles ASSETS\n"
           "       isle_dump_tool glyphs ASSETS\n"
           "       isle_dump_tool island ASSETS N\n"
+          "       isle_dump_tool images ASSETS COLOR0 COLOR1\n"
           "  extract   turn the game's files in DATA into the assets folder OUT\n"
           "  --force   replace an assets folder, edits and all\n"
           "  SHEET     0 map, 1 units, 2 scenes, 3 window, 4 dragon, 5 new game, 6 title, 7 bar\n"
           "  N         1 to 10. Prints the cells, the objects and the sides, as the original stores them\n"
+          "  COLOR     0 to 4, the flags of the player and the computer. Prints both tables of pictures, as on an "
+          "island;\n"
+          "            a place without one is 0 0\n"
           "An image is a line WIDTH HEIGHT, then one byte for each pixel.\n",
           out);
 }
@@ -163,6 +168,41 @@ static int print_island(const assets_t *assets, char **args)
     return 0;
 }
 
+static int print_images(const assets_t *assets, char **args)
+{
+    static images_t images;
+    char error[200];
+    int colors[2];
+
+    if (!parse_number(args[0], 0, FLAG_COLORS - 2, &colors[0]) ||
+        !parse_number(args[1], 0, FLAG_COLORS - 2, &colors[1])) {
+        return 2;
+    }
+
+    if (!images_init(&images, assets, error, sizeof error)) {
+        fprintf(stderr, "isle_dump_tool: %s\n", error);
+        return 1;
+    }
+
+    images_load_extra(&images, assets, EXTRA_ISLAND);
+
+    for (int i = 0; i < 2; i++) {
+        images_color_side(&images, i == 0 ? SET_PLAYER : SET_COMPUTER, (uint8_t)colors[i]);
+        images_color_dragon(&images, i, (uint8_t)colors[i]);
+    }
+
+    for (int i = 0; i < IMAGE_COUNT; i++) {
+        print_view(&images.map[i].view);
+    }
+
+    for (int i = 0; i < EXTRA_COUNT; i++) {
+        print_view(&images.extra[i].view);
+    }
+
+    images_free(&images);
+    return 0;
+}
+
 static int run(const command_t *command, const char *folder, char **args)
 {
     char error[512];
@@ -185,10 +225,8 @@ static int run(const command_t *command, const char *folder, char **args)
 int main(int argc, char **argv)
 {
     static const command_t commands[] = {
-        {"sprites", 1, print_sprites},
-        {"tiles", 0, print_tiles},
-        {"glyphs", 0, print_glyphs},
-        {"island", 1, print_island},
+        {"sprites", 1, print_sprites}, {"tiles", 0, print_tiles},   {"glyphs", 0, print_glyphs},
+        {"island", 1, print_island},   {"images", 2, print_images},
     };
 
     if (argc > 1 && strcmp(argv[1], "--help") == 0) {

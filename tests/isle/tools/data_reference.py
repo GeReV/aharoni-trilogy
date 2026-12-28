@@ -8,6 +8,7 @@ import zlib
 from functools import lru_cache
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
+from itertools import zip_longest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -77,6 +78,62 @@ def sprites(sheet):
     file, numbers, _ = SHEETS[sheet]
     found = [images(file)[number] for number in numbers]
     return [(i.dx, i.dy, rows(i.pixels, i.w, i.h)) for i in found]
+
+
+SETS = 4  # of the units: the player's, the computer's, highlighted ones, templates
+
+
+def replaced(pixels, template, changes):
+    """The pixels, changed where the template has a key. It can be of another size: see extra_images."""
+    return bytes(changes.get(key, pixel) for key, pixel in zip_longest(template[:len(pixels)], pixels))
+
+
+def shades(color):
+    return dict(zip((0x4D, 0x22, 0x1C), exe().data_at(0x014A + 3 * color, 3)))
+
+
+@lru_cache
+def map_images(player, computer):
+    """The rows of the original's pictures 0 to 829 with these flag colours, as ENGINE.PAS paints them. The script has the
+    first 474, which must be the same."""
+    plain = images("IMAGES.RSC")
+    sets = [[image.pixels for image in plain[118:]] for _ in range(SETS)]
+    variants = exe().data_at(0x09C6, 15)
+    paint = lambda number, color: sets.__setitem__(
+        number, [replaced(p, t, shades(color)) for p, t in zip(sets[number], sets[3])])
+    paint(2, 5)
+    for number in range(1, SETS):
+        for i in range(169, 174):
+            changes = dict(zip(variants[:3], variants[3 * number:]))
+            sets[number][i] = replaced(sets[number][i], sets[number][i], changes)
+    sets[1] = [replaced(p, p, {0xE9 + i: 0xFC + i for i in range(4)}) for p in sets[1]]
+    paint(0, player)
+    paint(1, computer)
+    pixels = [image.pixels for image in plain[:118]] + sum(sets, [])
+    sizes = plain[:118] + plain[118:] * SETS
+    assert pixels[:474] == [i.pixels for i in rsc_dump().side_images(exe(), plain, (player, computer))]
+    return [rows(p, i.w, i.h) for p, i in zip(pixels, sizes)]
+
+
+@lru_cache
+def extra_images(player, computer):
+    """The same for the other table, 0 to 95, with what an island loads. A place without a picture is []."""
+    plain = images("IMAGE2.RSC")
+    dragon = [image.pixels for image in plain[13:39]]
+
+    def paint(pixels, templates, skin, color):
+        changes = {**dict(zip((0x4B, 0x20, 0x19, 0xB1, 0x86), skin)), **shades(color)}
+        return [replaced(p, t, changes) for p, t in zip(pixels, templates)]
+
+    ours, theirs = (21, 20, 19, 177, 134), (124, 88, 52, 177, 134)
+    first = paint(dragon, dragon, ours, 0)  # at the start of the program
+    loaded = plain[50:53]
+    templates = dragon[:25] + [loaded[0].pixels]  # no longer the last one's own
+    sets = [paint(first, templates, ours, player), paint(dragon, templates, theirs, computer)]
+    pictures = [rows(i.pixels, i.w, i.h) for i in plain[:13]]
+    for pixels in (*sets, dragon[:25]):
+        pictures += [rows(p, i.w, i.h) for p, i in zip(pixels, plain[13:39])]
+    return pictures + [rows(i.pixels, i.w, i.h) for i in loaded] + [[]] * 3
 
 
 @lru_cache
