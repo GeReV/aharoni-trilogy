@@ -53,6 +53,27 @@ def test_recolored_images_match(assets, colors):
     assert [n for n, (ours, theirs) in enumerate(zip(found, expected)) if ours != theirs] == []
 
 
+def map_pixels(number, turn):
+    """The rows of a whole island without what stands on it."""
+    island, (tiles, table) = ref.island(number), ref.tiles()
+
+    def shown(cell):
+        _, first, length = table[cell]
+        return first + turn // 2 % length if length else cell
+
+    columns = [[tiles[shown(cell)] for cell in island.cells[x * island.h:(x + 1) * island.h]] for x in range(island.w)]
+    return [b"".join(column[y // 16][y % 16] for column in columns) for y in range(island.h * 16)]
+
+
+@pytest.mark.parametrize("turn", [0, 5])
+@pytest.mark.parametrize("number", range(1, 11))
+def test_drawn_maps_match(assets, number, turn):
+    whole = map_pixels(number, turn)
+    right, bottom = len(whole[0]) - 320, len(whole) - 192
+    for x, y in [(0, 0), (right, 0), (0, bottom), (right, bottom), (right // 16 * 16 - 8, 21)]:
+        assert dump("map", assets, number, x, y, turn) == [ref.cut(whole, x, y, 320, 192)], (x, y)
+
+
 def test_help():
     result = run_tool("--help")
     assert (result.returncode, result.stderr) == (0, "") and result.stdout.startswith("usage: ")

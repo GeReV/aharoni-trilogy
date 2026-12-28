@@ -9,6 +9,7 @@ games_add_test(isle_test_extract isle_game tests/isle/c/test_extract.c src/host/
 
 # For the Python tests.
 games_add_executable(isle_dump_tool isle_game tests/isle/c/dump_tool.c src/host/files.c)
+games_add_test(isle_test_render isle_game tests/isle/c/test_render.c)
 
 if(Python3_Interpreter_FOUND)
   add_test(NAME isle_make_fixtures COMMAND ${Python3_EXECUTABLE}

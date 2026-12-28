@@ -12,6 +12,7 @@
 #include "isle/extract/extract.h"
 #include "isle/render/assets.h"
 #include "isle/render/images.h"
+#include "isle/render/render.h"
 
 /* A command that loads the art. It gets what stands after ASSETS. */
 typedef struct command {
@@ -28,6 +29,7 @@ static void print_usage(FILE *out)
           "       isle_dump_tool glyphs ASSETS\n"
           "       isle_dump_tool island ASSETS N\n"
           "       isle_dump_tool images ASSETS COLOR0 COLOR1\n"
+          "       isle_dump_tool map ASSETS N X Y TURN\n"
           "  extract   turn the game's files in DATA into the assets folder OUT\n"
           "  --force   replace an assets folder, edits and all\n"
           "  SHEET     0 map, 1 units, 2 scenes, 3 window, 4 dragon, 5 new game, 6 title, 7 bar\n"
@@ -35,6 +37,8 @@ static void print_usage(FILE *out)
           "  COLOR     0 to 4, the flags of the player and the computer. Prints both tables of pictures, as on an "
           "island;\n"
           "            a place without one is 0 0\n"
+          "  X Y       the view's corner in the map, in pixels\n"
+          "  TURN      the count of turns, for the animated tiles\n"
           "An image is a line WIDTH HEIGHT, then one byte for each pixel.\n",
           out);
 }
@@ -203,6 +207,53 @@ static int print_images(const assets_t *assets, char **args)
     return 0;
 }
 
+static void print_page(const renderer_t *r, int height)
+{
+    image_view_t view;
+
+    view.pixels = render_shown_pixels(r);
+    view.stride = view.width = SCREEN_W;
+    view.height = height;
+    print_view(&view);
+}
+
+/* Draws the tiles of an island as they are at this turn. args: N X Y TURN */
+static bool draw_map(renderer_t *r, const assets_t *assets, char **args, int *number, camera_t *camera, int *turn)
+{
+    static tile_map_t map; /* the animation changes it */
+
+    if (!parse_number(args[0], 1, ISLAND_COUNT, number)) {
+        return false;
+    }
+
+    map = assets->islands[*number - 1].map;
+
+    if (!parse_number(args[1], 0, map.width * TILE_SIZE - SCREEN_W, &camera->x) ||
+        !parse_number(args[2], 0, map.height * TILE_SIZE - VIEW_H, &camera->y) ||
+        !parse_number(args[3], 0, 32767, turn)) {
+        return false;
+    }
+
+    render_init(r);
+    render_animate_tiles(&map, &assets->tiles, camera->x / TILE_SIZE, camera->y / TILE_SIZE, *turn);
+    render_map(r, &assets->tiles, &map, *camera);
+    return true;
+}
+
+static int print_map(const assets_t *assets, char **args)
+{
+    static renderer_t renderer;
+    camera_t camera;
+    int number, turn;
+
+    if (!draw_map(&renderer, assets, args, &number, &camera, &turn)) {
+        return 2;
+    }
+
+    print_page(&renderer, VIEW_H);
+    return 0;
+}
+
 static int run(const command_t *command, const char *folder, char **args)
 {
     char error[512];
@@ -226,7 +277,7 @@ int main(int argc, char **argv)
 {
     static const command_t commands[] = {
         {"sprites", 1, print_sprites}, {"tiles", 0, print_tiles},   {"glyphs", 0, print_glyphs},
-        {"island", 1, print_island},   {"images", 2, print_images},
+        {"island", 1, print_island},   {"images", 2, print_images}, {"map", 4, print_map},
     };
 
     if (argc > 1 && strcmp(argv[1], "--help") == 0) {
