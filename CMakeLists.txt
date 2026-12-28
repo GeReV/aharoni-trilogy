@@ -131,6 +131,9 @@ games_add_test(test_scaling games_common tests/common/test_scaling.c src/host/sd
 games_add_test(test_picture_sdl games_common tests/common/test_picture_sdl.c src/host/sdl/picture_sdl.c
   src/host/sdl/scaling.c)
 target_link_libraries(test_picture_sdl PRIVATE SDL3::SDL3)
+games_add_test(test_window_keys games_common tests/common/test_window_keys.c src/host/sdl/window_keys.c
+  src/host/sdl/scan_codes.c)
+target_link_libraries(test_window_keys PRIVATE SDL3::SDL3)
 
 # Some tests load files that a Python script wrote; without Python they are left out.
 find_package(Python3 3.11 COMPONENTS Interpreter)
