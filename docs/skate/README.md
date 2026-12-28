@@ -2,7 +2,7 @@
 
 A reimplementation in C of **The Skateboard Kid**, a 1992 MS-DOS game by Udi and Yuval Aharoni.
 
-![Intro screen](https://github.com/GeReV/superkof-recomp/raw/main/docs/skate/screenshot.png)
+![Intro screen](https://github.com/GeReV/aharoni-trilogy/raw/main/docs/skate/screenshot.png)
 
 [The Skateboard Kid on MobyGames](https://www.mobygames.com/game/116475/the-skateboard-kid/)
 
@@ -17,17 +17,17 @@ was. The speaker has music in the intro only, and a tune of its own. Without a s
 plays on in silence.
 
 No game files are included: the art comes from your own copy of the game.
-[BUILDING.md](https://github.com/GeReV/superkof-recomp/blob/main/BUILDING.md) says how to build and test.
+[BUILDING.md](https://github.com/GeReV/aharoni-trilogy/blob/main/BUILDING.md) says how to build and test.
 
 ## Play
 
-Download it for your system from the [releases page](https://github.com/GeReV/superkof-recomp/releases) and unpack it, or
+Download it for your system from the [releases page](https://github.com/GeReV/aharoni-trilogy/releases) and unpack it, or
 build it. The programs are not signed: if Windows warns, choose "More info" and "Run anyway"; on macOS, try to open the
 program once, then allow it in System Settings under Privacy & Security.
 
 Put `DATA1.RSC`, `DATA2.RSC`, `DATA3.RSC`, `SONG.MBK` and `SPEAKER.MUS` from your copy of the game beside the program,
 or in an `orig/` folder there. The first time the game starts it extracts the art into `assets/` beside them, where you
-can edit it ([the art](https://github.com/GeReV/superkof-recomp/blob/main/docs/skate/ART.md) says how). Only the original files are accepted.
+can edit it ([the art](https://github.com/GeReV/aharoni-trilogy/blob/main/docs/skate/ART.md) says how). Only the original files are accepted.
 
 Give each game a folder of its own: both call their art `assets/`. In a terminal the program is `./skate` on Linux and
 macOS and `skate.exe` on Windows; it takes these options:
@@ -69,7 +69,7 @@ have no Ins and no number pad. They do this only in a level; in the name entry t
 The original moves everything about 9 times a second, in steps of up to 29 pixels. The improved mode keeps that pace, and
 draws the pictures in between: everything slides towards where the next step will put it. The skater rides in steps of 2
 pixels instead of 8, just as fast as before, and starts with the key: a jump takes off up to a tenth of a second sooner,
-and goes just as high and as far. How the two modes differ is listed in [DEVIATIONS.md](https://github.com/GeReV/superkof-recomp/blob/main/docs/skate/DEVIATIONS.md).
+and goes just as high and as far. How the two modes differ is listed in [DEVIATIONS.md](https://github.com/GeReV/aharoni-trilogy/blob/main/docs/skate/DEVIATIONS.md).
 
 In the menu, Up or Left and Down or Right move, Enter or Space chooses and Esc goes to "end". Any key ends the intro
 and the end. After a high score the letter keys type your name in Hebrew, as on an Israeli keyboard; Backspace,
@@ -102,7 +102,7 @@ skate
 
 ## License
 
-The code is under the MIT license, in [LICENSE](https://github.com/GeReV/superkof-recomp/blob/main/LICENSE). It does not cover the original game, its art or its
+The code is under the MIT license, in [LICENSE](https://github.com/GeReV/aharoni-trilogy/blob/main/LICENSE). It does not cover the original game, its art or its
 music.
 
 The game contains [emu8950](https://github.com/digital-sound-antiques/emu8950), the emulated AdLib chip (MIT, Copyright (c) 2014

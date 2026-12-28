@@ -103,7 +103,7 @@ def test_the_page_works_outside_the_repository(downloads, game):
     assert links
     for link in links:
         assert link.startswith("https://") or f"{game}/{link}" in files, link
-        ours = re.match(r"https://github\.com/GeReV/superkof-recomp/(?:blob|raw)/main/([^#]+)", link)
+        ours = re.match(r"https://github\.com/GeReV/aharoni-trilogy/(?:blob|raw)/main/([^#]+)", link)
         if ours:
             assert (ROOT / ours[1]).is_file(), link
 

@@ -3,7 +3,7 @@
 A reimplementation in C of **Super Kof** (Hebrew for "Super Monkey"), a 1991 MS-DOS action game by Udi and Yuval
 Aharoni, published by BUG Multisystem Ltd. 
 
-![Intro screen](https://github.com/GeReV/superkof-recomp/raw/main/docs/superkof/screenshot.png)
+![Intro screen](https://github.com/GeReV/aharoni-trilogy/raw/main/docs/superkof/screenshot.png)
 
 [Super Kof on MobyGames](https://www.mobygames.com/game/41041/super-kof/)
 
@@ -11,11 +11,11 @@ It follows the byte-exact Pascal reconstruction of the game,
 [superkof-decomp](https://github.com/GeReV/superkof-decomp), and runs on Linux, Windows, macOS and 32-bit DOS.
 
 No game files are included: the art comes from your own copy of the game.
-[BUILDING.md](https://github.com/GeReV/superkof-recomp/blob/main/BUILDING.md) says how to build and test.
+[BUILDING.md](https://github.com/GeReV/aharoni-trilogy/blob/main/BUILDING.md) says how to build and test.
 
 ## Play
 
-Download it for your system from the [releases page](https://github.com/GeReV/superkof-recomp/releases) and unpack it, or
+Download it for your system from the [releases page](https://github.com/GeReV/aharoni-trilogy/releases) and unpack it, or
 build it. The programs are not signed: if Windows warns, choose "More info" and "Run anyway"; on macOS, try to open the
 program once, then allow it in System Settings under Privacy & Security.
 
@@ -104,7 +104,7 @@ If something is wrong, the game names the file and the problem.
 
 ## License
 
-The code is under the MIT license, in [LICENSE](https://github.com/GeReV/superkof-recomp/blob/main/LICENSE). It does not
+The code is under the MIT license, in [LICENSE](https://github.com/GeReV/aharoni-trilogy/blob/main/LICENSE). It does not
 cover the original game, its art or its music.
 
 `third_party/stb` (stb_image, public domain or MIT) and `third_party/cjson` (cJSON, MIT). The DOS program contains

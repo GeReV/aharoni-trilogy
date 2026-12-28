@@ -24,10 +24,15 @@ Its Hebrew title is נער הסקייטבורד. [How to play it](docs/skate/REA
 [the reconstruction](https://github.com/GeReV/skate-decomp) ·
 [MobyGames](https://www.mobygames.com/game/116475/the-skateboard-kid/)
 
+## Coming soon: Dragon Isles (1993)
+
+A real-time strategy game, seen from the back of a flying dragon. Its Hebrew title is איי הדרקון. The reconstruction of
+its source is under way, and the C version will follow.
+
 ## Build
 
 [BUILDING.md](BUILDING.md) says how to build and test. Built programs are on the
-[releases page](https://github.com/GeReV/superkof-recomp/releases).
+[releases page](https://github.com/GeReV/aharoni-trilogy/releases).
 
 ## License
 
