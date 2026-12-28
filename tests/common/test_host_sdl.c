@@ -8,6 +8,7 @@
 enum {
     WIDTH = 320,
     LINES = 200,
+    TITLE_BAR = 40, /* what must be free above the picture */
     SCAN_A = 30
 };
 
@@ -22,7 +23,7 @@ static SDL_Window *the_window(void)
     SDL_Window **windows = SDL_GetWindows(&count);
     SDL_Window *window = count == 1 ? windows[0] : NULL;
 
-    SDL_free(windows);
+    SDL_free((void *)windows);
 
     if (window == NULL) {
         fprintf(stderr, "there are %d windows\n", count);
@@ -161,6 +162,49 @@ static void test_sizes(void)
     host_shutdown();
 }
 
+/* The title bar is above the place that SDL gives, and must be on the display too. */
+static bool is_on_display(void)
+{
+    SDL_Rect usable;
+    int x, y, w, h;
+
+    SDL_SyncWindow(the_window());
+    SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(the_window()), &usable);
+    SDL_GetWindowPosition(the_window(), &x, &y);
+    SDL_GetWindowSize(the_window(), &w, &h);
+
+    if (x < usable.x || y < usable.y + TITLE_BAR || x + w > usable.x + usable.w || y + h > usable.y + usable.h) {
+        fprintf(stderr, "the window is at %d, %d\n", x, y);
+        return false;
+    }
+
+    return true;
+}
+
+static void test_places(void)
+{
+    int x, y;
+
+    CHECK(take("--scale", "3")); /* leaves 48 of the display's height */
+    open_window();
+    CHECK(is_on_display());
+    host_shutdown();
+
+    CHECK(take("--scale", "2"));
+    open_window();
+    SDL_SetWindowPosition(the_window(), 50, 45);
+    press(SDL_SCANCODE_F12, SDL_KMOD_NONE); /* 3x fits there: it stays */
+    SDL_GetWindowPosition(the_window(), &x, &y);
+    CHECK(x == 50 && y == 45);
+    SDL_SetWindowPosition(the_window(), 50, 10);
+    press(SDL_SCANCODE_F12, SDL_KMOD_NONE); /* the title bar was cut off */
+    CHECK(has_size(2) && is_on_display());
+    SDL_SetWindowPosition(the_window(), 380, 280);
+    press(SDL_SCANCODE_F12, SDL_KMOD_NONE); /* grows past the lower right */
+    CHECK(has_size(3) && is_on_display());
+    host_shutdown();
+}
+
 /* The game stands still and shows nothing new. */
 static void test_draws_again(void)
 {
@@ -218,6 +262,13 @@ static void test_full_screen(void)
     CHECK(!is_full_screen());
     CHECK(has_size(2));
     host_shutdown();
+
+    CHECK(take("--scale", "3"));
+    open_window();
+    press(SDL_SCANCODE_F11, SDL_KMOD_NONE);
+    CHECK(!is_full_screen());
+    CHECK(has_size(3) && is_on_display());
+    host_shutdown();
 }
 
 /* Two events of one key press come one after the other. */
@@ -240,6 +291,7 @@ int main(void)
     memset(rgb, 255, sizeof rgb);
     test_options();
     test_sizes();
+    test_places();
     test_draws_again();
     test_events();
     test_full_screen();
