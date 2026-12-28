@@ -3,7 +3,7 @@
 #   make isle-view     look at the islands and pictures
 ISLE_DECOMP ?= ../dragonisles-decomp
 export ISLE_DECOMP
-# The folder with EARTH.DAT, GSMALL.FNT, IMAGES.RSC, IMAGE2.RSC, TERA0.RSC and TERA1.RSC.
+# The folder with IMAGES.RSC, IMAGE2.RSC, EARTH.RSC, TERA.RSC, GSMALL.FNT and MUSIC.MBK.
 ISLE_DATA ?= $(ISLE_DECOMP)/orig/released
 export ISLE_DATA
 GAME_SETTINGS += ISLE_DECOMP ISLE_DATA
@@ -15,9 +15,14 @@ ISLE_DOS_GAME := $(call dos_objects,$(wildcard src/isle/render/*.c src/isle/extr
 
 isle-test: build
 	ctest --test-dir build --output-on-failure -R '^isle_'
+	$(PYTEST) tests/isle/tools -q -p no:cacheprovider
 
-# Nothing beside the C tests, which build-asan runs.
 isle-test-asan: build-asan
+	GAMES_BUILD="$(CURDIR)/build/asan" $(PYTEST) tests/isle/tools -q -p no:cacheprovider
+
+isle-assets: build
+	mkdir -p build/assets
+	build/isle_dump_tool extract "$(ISLE_DATA)" $(ISLE_ASSETS) --force
 
 isle-dos:
 

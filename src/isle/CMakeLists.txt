@@ -5,3 +5,7 @@ target_link_libraries(isle_game PUBLIC games_common)
 games_set_warnings(isle_game)
 
 games_add_test(isle_test_colors isle_game tests/isle/c/test_colors.c)
+games_add_test(isle_test_extract isle_game tests/isle/c/test_extract.c src/host/files.c)
+
+# For the Python tests.
+games_add_executable(isle_dump_tool isle_game tests/isle/c/dump_tool.c src/host/files.c)
