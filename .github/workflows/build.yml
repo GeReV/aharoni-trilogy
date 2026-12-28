@@ -84,6 +84,7 @@ jobs:
           python -m pytest tests/common -q -p no:cacheprovider
           python -m pytest tests/superkof/tools -q -p no:cacheprovider
           python -m pytest tests/skate/tools -q -p no:cacheprovider
+          python -m pytest tests/isle/tools -q -p no:cacheprovider
 
       - name: Package
         run: python tools/package ${{ matrix.system }} ${{ matrix.programs }} dist

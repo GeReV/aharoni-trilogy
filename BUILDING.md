@@ -44,6 +44,10 @@ levels and sprites, extracting first if need be. In this project its art is in `
 `build/skate_sound_tool build/assets/skate DIR` writes its songs and effects as WAV files into `DIR`. They are the
 original's music, so they stay out of git too.
 
+Dragon Isles cannot be played yet. `make isle-view` shows its islands and pictures, extracting its art first if need be, from
+the folder `ISLE_DATA` into `build/assets/isle`; `build/isle_view --help` lists the keys. `make isle-assets` only extracts.
+[Its art](docs/isle/ART.md) describes the files.
+
 ## Tests
 
 The tests need [uv](https://docs.astral.sh/uv/), or Python 3.11 or later with pytest.
@@ -60,7 +64,9 @@ make dos-test     # run the DOS programs in DOSBox-X; all key scripts with SUPER
 and `SUPERKOF_DECOMP` (a checkout of [superkof-decomp](https://github.com/GeReV/superkof-decomp), by default
 `superkof-decomp` beside this one). For The Skateboard Kid, `SKATE_DECOMP` is a checkout of its reconstruction, by default
 `skate-decomp` beside this one, and `SKATE_DATA` the folder with the game's own files, by default `orig` in that checkout.
-Its tests compare the C game's pictures with what the reconstruction's `scripts/rsc-dump` decodes.
+For Dragon Isles, `ISLE_DECOMP` is a checkout of its reconstruction, by default `dragonisles-decomp` beside this one, and
+`ISLE_DATA` the folder with the game's own files, by default `orig/released` in that checkout. The tests of both compare
+the C game's pictures with what the reconstruction's `scripts/rsc-dump` decodes.
 
 Super Kof's trace tests compare the C game with the original, update by update. `tools/superkof/pascal_trace` plays a
 key script from `tests/superkof/traces/` on a copy of the Pascal game in DOSBox-X, and `tools/superkof/trace_compare`
