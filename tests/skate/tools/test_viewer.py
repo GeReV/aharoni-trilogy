@@ -166,7 +166,7 @@ def test_help(name):
     result = run(built.program(name), "--help")
     assert (result.returncode, result.stderr) == (0, "")
     assert result.stdout.startswith("usage: ")
-    options = ["--assets", "--extract", "--force", "LEVEL"] if name == "skate_view" else ["extract", "level", "glyph"]
+    options = ["--assets", "--extract", "--force", "LEVEL", "--scale N", "--fullscreen", "F11"] if name == "skate_view" else ["extract", "level", "glyph"]
     assert [option for option in options if option not in result.stdout] == []
 
 
@@ -175,3 +175,12 @@ def test_wrong_arguments_go_to_stderr(args):
     result = run(built.program("skate_view"), *args)
     assert (result.returncode, result.stdout) == (2, "")
     assert "usage: " in result.stderr
+
+
+@pytest.mark.parametrize("args, code", [(["--scale", "2"], 1), (["--fullscreen", "--scale", "20"], 1), (["--scale"], 2),
+                                        (["--scale", "0"], 2), (["--scale", "2x"], 2), (["--scale", "21"], 2)])
+def test_window_options(tmp_path, args, code):
+    """1: it took them, and went on to miss the art. 2: usage."""
+    result = run(built.program("skate_view"), "--assets", tmp_path / "none", *args)
+    assert result.returncode == code
+    assert ("usage: " in result.stderr) == (code == 2)

@@ -35,8 +35,10 @@ static void print_usage(FILE *out)
           "  --assets DIR      the folder with the extracted art\n"
           "  --extract [DATA]  extract the art from the folder DATA, or from the DATA1.RSC found, and end\n"
           "  --force           with --extract: replace an assets folder, edits and all\n"
-          "  --help            show this\n"
-          "Arrows scroll, PgUp and PgDn change the level, Space and Backspace the sprite. M mirrors\n"
+          "  --help            show this\n",
+          out);
+    fputs(host_option_help(), out);
+    fputs("Arrows scroll, PgUp and PgDn change the level, Space and Backspace the sprite. M mirrors\n"
           "the sprite, B draws it behind the level, Esc quits.\n",
           out);
 }
@@ -69,7 +71,7 @@ static bool parse_arguments(int argc, char **argv, arguments_t *arguments)
             }
         } else if (strcmp(argv[i], "--force") == 0) {
             arguments->force = true;
-        } else if (!parse_level(argv[i], &arguments->map)) {
+        } else if (!host_take_option(argc, argv, &i) && !parse_level(argv[i], &arguments->map)) {
             return false;
         }
     }

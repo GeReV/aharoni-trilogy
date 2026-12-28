@@ -97,6 +97,19 @@ static void on_abort(int signal_number)
     host_shutdown();
 }
 
+bool host_take_option(int argc, char **argv, int *i)
+{
+    (void)argc;
+    (void)argv;
+    (void)i;
+    return false;
+}
+
+const char *host_option_help(void)
+{
+    return "";
+}
+
 void host_set_picture_size(int width, int height)
 {
     assert(width == IMAGE_W && (height == IMAGE_H || height == MODE_X_H));

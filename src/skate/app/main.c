@@ -49,8 +49,10 @@ static void print_usage(FILE *out)
           "  --extract [DATA] extract the art from the folder DATA, or from the DATA1.RSC\n"
           "                   found, and end\n"
           "  --force          with --extract: replace an assets folder, edits and all\n"
-          "  --help           show this\n"
-          "Keys: the arrows or the number pad ride and climb, Ins or Z jumps, number-pad 5\n"
+          "  --help           show this\n",
+          out);
+    fputs(host_option_help(), out);
+    fputs("Keys: the arrows or the number pad ride and climb, Ins or Z jumps, number-pad 5\n"
           "or X grabs, Space fires, comma and full stop choose an item and Enter uses it.\n"
           "F1 pauses, F2 changes the detail, Ctrl+S turns the sound off and on, Ctrl+Esc\n"
           "gives up a life and Esc the game. F9 switches between the original and the\n"
@@ -81,7 +83,7 @@ static bool parse_arguments(int argc, char **argv, arguments_t *arguments)
             }
         } else if (strcmp(argv[i], "--force") == 0) {
             arguments->force = true;
-        } else {
+        } else if (!host_take_option(argc, argv, &i)) {
             return false;
         }
     }

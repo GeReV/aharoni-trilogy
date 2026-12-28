@@ -58,3 +58,14 @@ def test_extracts_when_the_art_is_missing(tmp_path, rsc_path):
     finally:
         game.kill()
         game.communicate(timeout=10)
+
+
+@pytest.mark.parametrize("args, code", [(["--scale", "2"], 1), (["--fullscreen", "--scale", "20"], 1), (["--scale"], 2),
+                                        (["--scale", "0"], 2), (["--scale", "2x"], 2), (["--scale", "21"], 2)])
+def test_window_options(tmp_path, args, code):
+    """1: it took them, and went on to miss the art. 2: usage."""
+    result = subprocess.run([str(built.program("superkof_view")), "--assets", str(tmp_path / "none"), *args], cwd=tmp_path,
+                            capture_output=True, text=True, timeout=30,
+                            env={**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"})
+    assert result.returncode == code
+    assert ("usage: " in result.stderr) == (code == 2)

@@ -48,9 +48,10 @@ static void print_usage(FILE *out)
     fputs("usage: superkof_view [--assets DIR] [LEVEL]\n"
           "  --assets DIR  the folder with the extracted art\n"
           "  --help        show this\n"
-          "  LEVEL         1 to 20\n"
-          "Left and Right scroll, Up and Down change level, Esc quits.\n",
+          "  LEVEL         1 to 20\n",
           out);
+    fputs(host_option_help(), out);
+    fputs("Left and Right scroll, Up and Down change level, Esc quits.\n", out);
 }
 
 static bool parse_level(const char *text, int *level)
@@ -69,7 +70,7 @@ static bool parse_arguments(int argc, char **argv, const char **assets_directory
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--assets") == 0 && i + 1 < argc) {
             *assets_directory = argv[++i];
-        } else if (!parse_level(argv[i], level)) {
+        } else if (!host_take_option(argc, argv, &i) && !parse_level(argv[i], level)) {
             return false;
         }
     }

@@ -29,6 +29,8 @@ macOS and `superkof.exe` on Windows; it takes these options:
 ```sh
 superkof --original        # start in the original mode
 superkof --fps 144         # pictures a second of smooth motion, 10 to 500; 30 unless given
+superkof --scale 2         # a window 2 times the game's size, 1 to 20; not under DOS
+superkof --fullscreen      # start on the full screen; not under DOS
 superkof --assets DIR      # by default assets/ here, beside the program, or up to two folders above it
 superkof --extract [RSC]   # extract the art again, then end; --force replaces an assets folder, edits and all,
                            # but not one with your MONKEY.RSC in it
@@ -48,11 +50,17 @@ superkof --extract [RSC]   # extract the art again, then end; --force replaces a
 | F9 | switch between the original and the improved game |
 | F6 | improved game: 30 or 60 pictures a second |
 | F8 | improved game: smooth motion on and off |
+| F11, or Alt+Enter | full screen on and off (not under DOS) |
+| F12 | the next size of the window: 2x, 3x, up to the largest that fits (not under DOS) |
 | Ctrl+Q | back to the lobby, which ends the game; in the lobby: leave the program |
 
 The original mode plays and looks as in 1991: everything moves about 9 times a second, in steps of 8 pixels. The
 improved mode, which the game starts in, moves the player in steps of 2 pixels, 36 times a second, and slides
 everything smoothly towards its next place. Close calls can turn out differently than in the original.
+
+The picture is always shown at a whole multiple of its size, with black around it, in a window and on the full screen. Its
+rows are a fifth taller than its columns are wide, as on the screens of 1991: at 5x and 10x every row has the same whole
+number of pixels, and at other sizes the edges between rows are blended.
 
 For even motion, pick an `--fps` that divides your display's rate: 30 or 60 on a 60 Hz display, 72 or 75 on 144 or
 75 Hz.

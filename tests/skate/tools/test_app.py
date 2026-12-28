@@ -87,7 +87,8 @@ def test_runs_with_good_art(tmp_path, assets, sound):
     keeps_running(tmp_path, *sound, "--assets", assets)
 
 
-@pytest.mark.parametrize("options", [["--original"], ["--fps", "60"], ["--fps", "10"], ["--fps", "500"]])
+@pytest.mark.parametrize("options", [["--original"], ["--fps", "60"], ["--fps", "10"], ["--fps", "500"],
+                                     ["--scale", "2"], ["--scale", "20", "--fullscreen"]])
 def test_runs_with_options(tmp_path, assets, options):
     keeps_running(tmp_path, *options, "--assets", assets)
 
@@ -99,7 +100,8 @@ def test_keeps_its_scores_in_the_current_folder(tmp_path, assets):
 
 @pytest.mark.parametrize("args", [["--nonsense"], ["--sound", "speaker"], ["--speaker", "adlib"], ["--assets"], ["--force"],
                                   ["level1"], ["--fps"], ["--fps", "9"], ["--fps", "501"], ["--fps", "60x"],
-                                  ["--fps", ""], ["--fps", "-30"]])
+                                  ["--fps", ""], ["--fps", "-30"], ["--scale"], ["--scale", "0"],
+                                  ["--scale", "2x"], ["--scale", "21"]])
 def test_wrong_arguments_show_the_usage(args, tmp_path):
     result = run(*args, cwd=tmp_path)
     assert (result.returncode, result.stdout) == (2, "")
@@ -113,7 +115,7 @@ def test_help():
     lines = result.stdout.splitlines()
     assert len(lines) <= 22 and max(map(len, lines)) < 80  # a DOS screen
     assert [word for word in ["--speaker", "--assets", "--extract", "--force", "--original", "--fps N", "F6", "F7", "F8", "F9",
-                             "Ins", "Z", "X", "hiscores"]
+                             "Ins", "Z", "X", "hiscores", "--scale N", "--fullscreen", "F11", "F12", "Alt+Enter"]
             if word not in result.stdout] == []
 
 

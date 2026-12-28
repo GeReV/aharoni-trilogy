@@ -136,6 +136,7 @@ def test_starts_from_another_folder(game):
 
 @pytest.mark.parametrize("arguments, settings, message", [
     ("--fps x", (), "usage: superkof"),
+    ("--scale 2", (), "usage: superkof"),
     ("--assets NOWHERE", (), "NOWHERE"),
     ("", ("machine=ega",), "needs a VGA display"),
 ])

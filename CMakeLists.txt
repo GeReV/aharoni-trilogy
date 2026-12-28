@@ -99,7 +99,8 @@ endif()
 # A program with a window: the C files, the SDL host and the folder functions.
 function(games_add_program name library)
   games_add_executable(${name} ${library} ${ARGN} src/host/files.c src/host/speaker.c src/host/sdl/host_sdl.c
-    src/host/sdl/picture_sdl.c src/host/sdl/scaling.c src/host/sdl/sound_sdl.c src/host/sdl/scan_codes.c)
+    src/host/sdl/picture_sdl.c src/host/sdl/scaling.c src/host/sdl/window_keys.c src/host/sdl/sound_sdl.c
+    src/host/sdl/scan_codes.c)
   target_compile_definitions(${name} PRIVATE HOST_USE_SDL_MAIN)
   target_link_libraries(${name} PRIVATE SDL3::SDL3)
 endfunction()
@@ -134,6 +135,9 @@ target_link_libraries(test_picture_sdl PRIVATE SDL3::SDL3)
 games_add_test(test_window_keys games_common tests/common/test_window_keys.c src/host/sdl/window_keys.c
   src/host/sdl/scan_codes.c)
 target_link_libraries(test_window_keys PRIVATE SDL3::SDL3)
+games_add_test(test_host_sdl games_common tests/common/test_host_sdl.c src/host/sdl/host_sdl.c src/host/sdl/picture_sdl.c
+  src/host/sdl/scaling.c src/host/sdl/window_keys.c src/host/sdl/scan_codes.c src/host/sdl/sound_sdl.c src/host/speaker.c)
+target_link_libraries(test_host_sdl PRIVATE SDL3::SDL3)
 
 # Some tests load files that a Python script wrote; without Python they are left out.
 find_package(Python3 3.11 COMPONENTS Interpreter)

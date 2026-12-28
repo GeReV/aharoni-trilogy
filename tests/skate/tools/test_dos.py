@@ -225,6 +225,7 @@ def test_starts_from_another_folder(assets, tmp_path):
 
 @pytest.mark.parametrize("arguments, settings, message", [
     ("--fps x", (), "usage: skate"),
+    ("--scale 2", (), "usage: skate"),
     ("--assets NOWHERE", (), "NOWHERE"),
     ("", ("machine=ega",), "needs a VGA display"),
     ("", ("memsize=4",), "not enough memory"),

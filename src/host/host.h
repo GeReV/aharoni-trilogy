@@ -40,6 +40,13 @@ typedef struct host_program {
 
 extern const host_program_t host_program;
 
+/* Takes an option that is the host's own, and its value: argv[*i] is the option, and *i is left at the last word taken.
+ * False when it is none, or its value is wrong. Before host_init. */
+bool host_take_option(int argc, char **argv, int *i);
+
+/* Lines for a program's --help about those options and the host's keys; "" if it has none. */
+const char *host_option_help(void);
+
 /* The size of the pictures host_present gets: 320x200, unless this sets 320x240 before host_init. The screen's shape is
  * 4:3 either way. */
 void host_set_picture_size(int width, int height);

@@ -44,8 +44,10 @@ static void print_usage(FILE *out)
           "  --assets DIR     the folder with the extracted art\n"
           "  --extract [RSC]  extract the art from RSC, or from the MONKEY.RSC found, and end\n"
           "  --force        with --extract: replace an assets folder, edits and all\n"
-          "  --help         show this\n"
-          "In the game: F9 switches between the original and the improved game, F8 smooth motion,\n"
+          "  --help         show this\n",
+          out);
+    fputs(host_option_help(), out);
+    fputs("In the game: F9 switches between the original and the improved game, F8 smooth motion,\n"
           "F6 between 30 and 60 pictures a second.\n",
           out);
 }
@@ -68,7 +70,7 @@ static bool parse_arguments(int argc, char **argv, arguments_t *arguments, game_
             }
         } else if (strcmp(argv[i], "--force") == 0) {
             arguments->force = true;
-        } else {
+        } else if (!host_take_option(argc, argv, &i)) {
             return false;
         }
     }

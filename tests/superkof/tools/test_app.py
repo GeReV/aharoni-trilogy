@@ -30,11 +30,19 @@ def test_message_without_assets_says_where_it_looked(tmp_path):
 
 @pytest.mark.parametrize("arguments", [["--fast"], ["--assets"], ["extra"], ["--fps"], ["--fps", "0"], ["--fps", "9"],
                                        ["--fps", "501"], ["--fps", "fast"], ["--fps", "60x"], ["--force"],
-                                       ["--original", "--force"]])
+                                       ["--original", "--force"], ["--scale"], ["--scale", "0"],
+                                       ["--scale", "2x"], ["--scale", "21"]])
 def test_unknown_arguments_show_the_usage(tmp_path, arguments):
     result = run_game(tmp_path, *arguments)
     assert result.returncode == 2
     assert "usage: superkof [--original] [--fps N] [--assets DIR] [--extract [RSC] [--force]]" in result.stderr
+
+
+@pytest.mark.parametrize("name", ["superkof", "superkof_view"])
+def test_help_names_the_window_options(name):
+    result = subprocess.run([str(built.program(name)), "--help"], capture_output=True, text=True, timeout=30)
+    assert (result.returncode, result.stderr) == (0, "")
+    assert [word for word in ["--scale N", "--fullscreen", "F11", "F12", "Alt+Enter"] if word not in result.stdout] == []
 
 
 def test_extract_writes_beside_orig_and_says_where(tmp_path, rsc_path):
@@ -71,7 +79,8 @@ def test_refuses_a_sprite_that_lost_a_frame(tmp_path, assets):
     assert "spr17" in result.stderr
 
 
-@pytest.mark.parametrize("options", [[], ["--original"], ["--fps", "30"], ["--fps", "240"]])
+@pytest.mark.parametrize("options", [[], ["--original"], ["--fps", "30"], ["--fps", "240"], ["--scale", "2"],
+                                     ["--scale", "20", "--fullscreen"]])
 def test_runs_until_it_is_closed(tmp_path, assets, options):
     game = subprocess.Popen([str(built.program("superkof")), *options, "--assets", str(assets)], cwd=tmp_path,
                             env=ENVIRONMENT, stderr=subprocess.PIPE, text=True)

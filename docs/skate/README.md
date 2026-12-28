@@ -36,6 +36,8 @@ macOS and `skate.exe` on Windows; it takes these options:
 skate --original             # start without improvements
 skate --fps 144              # pictures a second of smooth motion, 10 to 500; 30 unless given
 skate --speaker              # start with the PC speaker instead of the AdLib card
+skate --scale 2              # a window 2 times the game's size, 1 to 20; not under DOS
+skate --fullscreen           # start on the full screen; not under DOS
 skate --assets DIR           # by default assets/ here, beside the program, or up to two folders above it
 skate --extract [DATA]       # extract the art from the folder DATA again, then end; --force replaces an
                              # assets folder, edits and all
@@ -62,6 +64,10 @@ skate --extract [DATA]       # extract the art from the folder DATA again, then 
 | F9 | switch between the original and the improved game |
 | F6 | improved game: 30 or 60 pictures a second |
 | F8 | improved game: smooth motion on and off |
+| F11, or Alt+Enter | full screen on and off (not under DOS) |
+| F12 | the next size of the window: 2x, 3x, up to the largest that fits (not under DOS) |
+
+The picture is always shown at a whole multiple of its size, with black around it, in a window and on the full screen.
 
 The arrows are those of the number pad or the others, as you like. Z and X were not in the original: many keyboards
 have no Ins and no number pad. They do this only in a level; in the name entry they are letters.

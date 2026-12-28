@@ -122,6 +122,19 @@ int headless_shutdown_count(void)
     return shutdown_count;
 }
 
+bool host_take_option(int argc, char **argv, int *i)
+{
+    (void)argc;
+    (void)argv;
+    (void)i;
+    return false;
+}
+
+const char *host_option_help(void)
+{
+    return "";
+}
+
 void host_set_picture_size(int width, int height)
 {
     assert(width == PICTURE_W && (height == 200 || height == MAX_PICTURE_H));
