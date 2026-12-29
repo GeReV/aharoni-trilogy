@@ -216,6 +216,26 @@ bool host_poll_event(host_event_t *event)
     return keyboard_dos_take(event);
 }
 
+bool host_has_mouse(void)
+{
+    return false;
+}
+
+void host_set_mouse_mode(host_mouse_mode_t mode)
+{
+    (void)mode;
+}
+
+void host_take_mouse_motion(int *dx, int *dy)
+{
+    *dx = *dy = 0;
+}
+
+void host_mouse_place(int *x, int *y)
+{
+    *x = *y = 0;
+}
+
 uint32_t host_time_ms(void)
 {
     return timer_dos_ms();

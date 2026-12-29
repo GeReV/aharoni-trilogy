@@ -7,6 +7,13 @@
 /* Queues an event that arrives after delay_ms. Events must be queued in the order they arrive. */
 void headless_push(host_event_type_t type, uint8_t scan_code, uint32_t delay_ms);
 
+/* The same for the mouse. There is none until this says so. */
+void headless_set_mouse(bool present);
+void headless_push_button(host_event_type_t type, host_button_t button, uint32_t delay_ms);
+void headless_push_motion(int dx, int dy, uint32_t delay_ms);
+void headless_push_place(int x, int y, uint32_t delay_ms);
+host_mouse_mode_t headless_mouse_mode(void);
+
 void headless_advance(uint32_t ms);
 
 /* The program ends with exit code 4 when this much time passes: a game that waits for ever must not hang a test.

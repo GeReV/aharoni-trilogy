@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "host/host.h"
+#include "host/sdl/mouse_sdl.h"
 #include "host/sdl/picture_sdl.h"
 #include "host/sdl/scaling.h"
 #include "host/sdl/scan_codes.h"
@@ -87,15 +88,6 @@ static void window_size(int factor, float density, int *w, int *h)
 static bool is_full_screen(void)
 {
     return (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
-}
-
-static void show_pointer(bool shown)
-{
-    if (shown) {
-        SDL_ShowCursor();
-    } else {
-        SDL_HideCursor();
-    }
 }
 
 static void switch_full_screen(void)
@@ -201,7 +193,8 @@ static bool open_window(const char *title)
         return false;
     }
 
-    show_pointer(!starts_full_screen);
+    mouse_sdl_open(window, image_h);
+    mouse_sdl_set_full_screen(starts_full_screen);
     sdl_renderer = SDL_CreateRenderer(window, NULL);
     return sdl_renderer != NULL && picture_sdl_open(sdl_renderer, image_h);
 }
@@ -227,6 +220,7 @@ void host_shutdown(void)
 {
     sound_sdl_close();
     picture_sdl_close();
+    mouse_sdl_close();
     has_picture = false;
     if (sdl_renderer != NULL) {
         SDL_DestroyRenderer(sdl_renderer);
@@ -270,10 +264,10 @@ static void take_window_event(const SDL_Event *event)
 {
     switch (event->type) {
     case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
-        show_pointer(false);
+        mouse_sdl_set_full_screen(true);
         break;
     case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
-        show_pointer(true);
+        mouse_sdl_set_full_screen(false);
         break;
     case SDL_EVENT_WINDOW_EXPOSED:
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
@@ -309,6 +303,10 @@ bool host_poll_event(host_event_t *event)
         if (sdl_event.type == SDL_EVENT_QUIT) {
             event->type = HOST_EVENT_QUIT;
             event->scan_code = 0;
+            return true;
+        }
+
+        if (mouse_sdl_take(&sdl_event, event)) {
             return true;
         }
 

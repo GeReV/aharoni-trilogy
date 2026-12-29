@@ -11,8 +11,17 @@ enum {
     MAX_PICTURE_H = 240
 };
 
+/* What a program gets, or what changes the mouse's place without an event. */
+typedef enum timed_kind {
+    TIMED_EVENT,
+    TIMED_MOTION,
+    TIMED_PLACE
+} timed_kind_t;
+
 typedef struct timed_event {
+    timed_kind_t kind;
     host_event_t event;
+    int x, y;
     uint32_t at_ms;
 } timed_event_t;
 
@@ -24,6 +33,9 @@ static int present_count, shutdown_count;
 static uint8_t last_pixels[PICTURE_W * MAX_PICTURE_H];
 static uint8_t last_rgb[256][3];
 static int picture_h = 200;
+static bool has_mouse;
+static host_mouse_mode_t mouse_mode;
+static int moved_x, moved_y, place_x, place_y;
 static void (*present_callback)(void);
 static void (*sound_callback)(const host_tone_t *tones, int count, bool repeat);
 static bool soft_sound;
@@ -69,13 +81,58 @@ static void pass_time(uint32_t ms)
     }
 }
 
-void headless_push(host_event_type_t type, uint8_t scan_code, uint32_t delay_ms)
+static timed_event_t *add_event(timed_kind_t kind, uint32_t delay_ms)
 {
     assert(event_count < MAX_EVENTS);
-    events[event_count].event.type = type;
-    events[event_count].event.scan_code = scan_code;
-    events[event_count].at_ms = now_ms + delay_ms;
-    event_count++;
+
+    timed_event_t *added = &events[event_count++];
+
+    memset(added, 0, sizeof *added);
+    added->kind = kind;
+    added->at_ms = now_ms + delay_ms;
+    return added;
+}
+
+void headless_push(host_event_type_t type, uint8_t scan_code, uint32_t delay_ms)
+{
+    timed_event_t *added = add_event(TIMED_EVENT, delay_ms);
+
+    added->event.type = type;
+    added->event.scan_code = scan_code;
+}
+
+void headless_set_mouse(bool present)
+{
+    has_mouse = present;
+}
+
+void headless_push_button(host_event_type_t type, host_button_t button, uint32_t delay_ms)
+{
+    timed_event_t *added = add_event(TIMED_EVENT, delay_ms);
+
+    added->event.type = type;
+    added->event.button = (uint8_t)button;
+}
+
+void headless_push_motion(int dx, int dy, uint32_t delay_ms)
+{
+    timed_event_t *added = add_event(TIMED_MOTION, delay_ms);
+
+    added->x = dx;
+    added->y = dy;
+}
+
+void headless_push_place(int x, int y, uint32_t delay_ms)
+{
+    timed_event_t *added = add_event(TIMED_PLACE, delay_ms);
+
+    added->x = x;
+    added->y = y;
+}
+
+host_mouse_mode_t headless_mouse_mode(void)
+{
+    return mouse_mode;
 }
 
 void headless_advance(uint32_t ms)
@@ -183,17 +240,86 @@ void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
     }
 }
 
-bool host_poll_event(host_event_t *event)
+bool host_has_mouse(void)
 {
-    if (event_count == 0 || events[0].at_ms > now_ms) {
+    return has_mouse;
+}
+
+void host_set_mouse_mode(host_mouse_mode_t mode)
+{
+    if (mode == mouse_mode) {
+        return;
+    }
+
+    mouse_mode = mode;
+    moved_x = moved_y = 0;
+    place_x = PICTURE_W / 2;
+    place_y = picture_h / 2;
+}
+
+void host_take_mouse_motion(int *dx, int *dy)
+{
+    *dx = moved_x;
+    *dy = moved_y;
+    moved_x = moved_y = 0;
+}
+
+void host_mouse_place(int *x, int *y)
+{
+    *x = place_x;
+    *y = place_y;
+}
+
+static int within(int value, int size)
+{
+    if (value < 0) {
+        return 0;
+    }
+
+    return value < size ? value : size - 1;
+}
+
+/* True if the program gets it. */
+static bool happens(timed_event_t *timed)
+{
+    host_event_t *event = &timed->event;
+
+    if (timed->kind == TIMED_MOTION && mouse_mode == HOST_MOUSE_MOTION) {
+        moved_x += timed->x;
+        moved_y += timed->y;
+    } else if (timed->kind == TIMED_PLACE && mouse_mode == HOST_MOUSE_PLACE) {
+        place_x = within(timed->x, PICTURE_W);
+        place_y = within(timed->y, picture_h);
+    }
+
+    if (timed->kind != TIMED_EVENT) {
         return false;
     }
-    *event = events[0].event;
-    event_count--;
-    for (int i = 0; i < event_count; i++) {
-        events[i] = events[i + 1];
+
+    if (event->type == HOST_EVENT_BUTTON_DOWN || event->type == HOST_EVENT_BUTTON_UP) {
+        event->x = (int16_t)place_x;
+        event->y = (int16_t)place_y;
+        return mouse_mode != HOST_MOUSE_OFF;
     }
+
     return true;
+}
+
+bool host_poll_event(host_event_t *event)
+{
+    while (event_count > 0 && events[0].at_ms <= now_ms) {
+        timed_event_t first = events[0];
+
+        event_count--;
+        memmove(events, events + 1, (size_t)event_count * sizeof events[0]);
+
+        if (happens(&first)) {
+            *event = first.event;
+            return true;
+        }
+    }
+
+    return false;
 }
 
 uint32_t host_time_ms(void)

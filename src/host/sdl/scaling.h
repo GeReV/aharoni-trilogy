@@ -21,6 +21,10 @@ typedef struct picture_fit {
 /* The largest whole factor in an output of this many pixels. */
 picture_fit_t scaling_fit(int output_w, int output_h, int picture_h);
 
+/* Which pixel of the picture is shown at this place of the output; the nearest one if it is beside the picture, and then
+ * false. */
+bool scaling_to_picture(const picture_fit_t *fit, int picture_h, int x, int y, int *picture_x, int *picture_y);
+
 /* The largest factor a window can have in this room; at least 1. */
 int scaling_largest(int room_w, int room_h);
 

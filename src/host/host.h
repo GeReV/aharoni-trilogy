@@ -9,12 +9,21 @@
 typedef enum host_event_type {
     HOST_EVENT_KEY_DOWN,
     HOST_EVENT_KEY_UP,
+    HOST_EVENT_BUTTON_DOWN, /* only to a program that asked for the mouse */
+    HOST_EVENT_BUTTON_UP,
     HOST_EVENT_QUIT
 } host_event_type_t;
+
+typedef enum host_button {
+    HOST_BUTTON_LEFT,
+    HOST_BUTTON_RIGHT
+} host_button_t;
 
 typedef struct host_event {
     host_event_type_t type;
     uint8_t scan_code; /* PC set 1, for key events. Hosts never send repeats. */
+    uint8_t button; /* host_button_t, for button events */
+    int16_t x, y; /* the place in the picture, for button events with HOST_MOUSE_PLACE */
 } host_event_t;
 
 /* Sound is measured in clocks of the PC's timer chip. A tick of the 18.2 Hz clock has 65536. */
@@ -64,6 +73,24 @@ unsigned host_set_frame_rate(unsigned fps);
 
 /* Takes the next event; false when none is waiting. */
 bool host_poll_event(host_event_t *event);
+
+typedef enum host_mouse_mode {
+    HOST_MOUSE_OFF, /* at first: no events, and the system's pointer is as usual */
+    HOST_MOUSE_MOTION, /* held in the window: only how far it moves counts */
+    HOST_MOUSE_PLACE /* free, and its pointer is hidden over the picture. Begins in the picture's middle */
+} host_mouse_mode_t;
+
+/* Call it after host_init. */
+bool host_has_mouse(void);
+
+/* The same mode again does nothing. */
+void host_set_mouse_mode(host_mouse_mode_t mode);
+
+/* How far the mouse moved since the last question, as of the last event taken; both ways in the same unit. */
+void host_take_mouse_motion(int *dx, int *dy);
+
+/* Where the pointer is, in pixels of the picture and never outside it, as of the last event taken. */
+void host_mouse_place(int *x, int *y);
 
 /* Milliseconds since some fixed moment; wraps around. */
 uint32_t host_time_ms(void);

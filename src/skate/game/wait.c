@@ -149,6 +149,9 @@ static bool take_events(game_t *g)
             }
 
             break;
+        case HOST_EVENT_BUTTON_DOWN:
+        case HOST_EVENT_BUTTON_UP:
+            break; /* never sent: the game does not ask for the mouse */
         case HOST_EVENT_QUIT:
             game_quit(g);
             break;

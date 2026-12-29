@@ -37,6 +37,21 @@ picture_fit_t scaling_fit(int output_w, int output_h, int picture_h)
     return fit;
 }
 
+static int within(int value, int size)
+{
+    return value < 0 ? 0 : smaller(value, size - 1);
+}
+
+bool scaling_to_picture(const picture_fit_t *fit, int picture_h, int x, int y, int *picture_x, int *picture_y)
+{
+    int inside_x = within(x - fit->x, fit->w);
+    int inside_y = within(y - fit->y, fit->h);
+
+    *picture_x = inside_x * SHOWN_W / fit->w;
+    *picture_y = inside_y * picture_h / fit->h;
+    return inside_x == x - fit->x && inside_y == y - fit->y;
+}
+
 int scaling_largest(int room_w, int room_h)
 {
     return at_least(1, smaller(room_w / SHOWN_W, room_h / SHOWN_H));

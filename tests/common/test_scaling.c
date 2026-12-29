@@ -53,6 +53,32 @@ static void test_window_sizes(void)
     CHECK(scaling_next(6, 4) == 2);
 }
 
+static bool shows(const picture_fit_t *fit, int lines, int x, int y, int picture_x, int picture_y)
+{
+    int found_x, found_y;
+    bool inside = scaling_to_picture(fit, lines, x, y, &found_x, &found_y);
+
+    return inside && found_x == picture_x && found_y == picture_y;
+}
+
+static void test_to_picture(void)
+{
+    picture_fit_t fit = scaling_fit(1000, 730, 240); /* 3x, with borders of 20 and 5 */
+    int x, y;
+
+    CHECK(shows(&fit, 240, 20, 5, 0, 0));
+    CHECK(shows(&fit, 240, 22, 7, 0, 0));
+    CHECK(shows(&fit, 240, 23, 8, 1, 1));
+    CHECK(shows(&fit, 240, 979, 724, 319, 239));
+    CHECK(!scaling_to_picture(&fit, 240, 19, 300, &x, &y) && x == 0 && y == 98);
+    CHECK(!scaling_to_picture(&fit, 240, 990, 729, &x, &y) && x == 319 && y == 239);
+
+    fit = scaling_fit(640, 480, 200); /* rows of 2 and 3 pixels */
+    CHECK(shows(&fit, 200, 639, 479, 319, 199));
+    fit = scaling_fit(160, 120, 240); /* smaller than the picture */
+    CHECK(shows(&fit, 240, 159, 119, 318, 238));
+}
+
 static void test_parse(void)
 {
     static const char *const wrong[] = {"0", "21", "2x", "", "-2", "+2", " 2", "99999999999"};
@@ -71,6 +97,7 @@ int main(void)
 {
     test_fit();
     test_window_sizes();
+    test_to_picture();
     test_parse();
     return check_result();
 }
