@@ -1,0 +1,15 @@
+# The opening with a key in each of its scenes: the credits, both heads, the dragon, the name, the fleet and the landing.
+intro
+seed 10
+1 W 80
+1 W 80
+1 W 80
+1 W 28
+30 D 57
+60 D 57
+70 D 57
+80 D 30
+100 D 57
+120 P
+150 D 28
+900 E

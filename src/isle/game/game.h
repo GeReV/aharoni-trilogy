@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "common/notice.h"
 #include "isle/game/keys.h"
 #include "isle/game/mouse.h"
 #include "isle/game/sound.h"
@@ -30,7 +31,7 @@ enum {
     SCORE_NAME_SIZE = 13, /* a Pascal String[12] */
     FAVORITES = 4,
     MAX_AREAS = 20,
-    UNUSED_BYTES = 8,
+    UNUSED_BYTES = 9,
 
     /* places in the map's pictures */
     IMAGE_POINTER = 0, /* the second one: a unit is marked */
@@ -158,6 +159,7 @@ struct game {
     sound_t sound;
     game_hooks_t hooks;
     const char *folder; /* of saved games and scores */
+    notice_t notice; /* a sign for what the original has no words for */
     uint32_t random_seed;
     bool key_repeat;
     uint8_t repeat_key; /* 0: none */
@@ -196,12 +198,14 @@ struct game {
     bool fire_at_target;
     bool view_chasing; /* the view is catching up with the player's dragon */
     int16_t enemy_people;
-    bool dragons_met;
-    uint8_t unused[UNUSED_BYTES]; /* the original has them here, and a new best score is written over them */
-    bool any_reserve;
-    bool enemy_builds;
+    /* From here on bytes, not bool: a new best score is written over them, see scores_add. 0 is false. */
+    uint8_t dragons_met;
+    uint8_t unused[UNUSED_BYTES];
+    uint8_t any_reserve;
+    uint8_t enemy_builds;
     int16_t pointer_x, pointer_y; /* on the map */
     score_table_t scores;
+    bool scores_locked; /* the file is another program's */
 
     /* ENGINE.PAS */
     tile_map_t map;

@@ -1,0 +1,14 @@
+# The main menu and the scores in Hebrew, on the speaker, with a table that is full of names.
+hebrew
+card speaker
+seed 5
+1 W 80
+1 W 80
+1 W 28
+1 W 28
+1 W 72
+1 W 80
+1 W 80
+1 W 80
+1 W 28
+900 E

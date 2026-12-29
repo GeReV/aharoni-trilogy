@@ -69,8 +69,9 @@ static void test_place(void)
 
 static void test_every_sign_can_be_written(void)
 {
-    static const char *const signs[] = {"ORIGINAL",  "IMPROVED",   "60 FPS", "30 FPS",
-                                        "SMOOTH ON", "SMOOTH OFF", "ADLIB",  "SPEAKER"};
+    static const char *const signs[] = {
+        "ORIGINAL",   "IMPROVED", "60 FPS",  "30 FPS",           "SMOOTH ON",
+        "SMOOTH OFF", "ADLIB",    "SPEAKER", "SCORES NOT SAVED", "SCORE FILE IS FOREIGN"};
 
     for (size_t i = 0; i < sizeof signs / sizeof signs[0]; i++) {
         for (const char *letter = signs[i]; *letter != '\0'; letter++) {

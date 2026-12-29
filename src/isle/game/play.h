@@ -1,0 +1,22 @@
+/* play.h: the program from its start to its end: the opening, the main menu and whole games. */
+#ifndef ISLE_GAME_PLAY_H
+#define ISLE_GAME_PLAY_H
+
+#include "isle/game/game.h"
+
+typedef struct game_options {
+    uint32_t seed;
+    const char *folder; /* of saved games and scores */
+    bool speaker;
+    bool hebrew;
+    bool keyboard; /* even if there is a mouse */
+    bool skip_intro;
+    bool key_repeat; /* a held key counts again and again, as a PC's does; not if the host's own keys repeat */
+    game_hooks_t hooks;
+} game_options_t;
+
+/* Returns the program's exit code when the player chooses the end. The host must be there, with its picture's size set.
+ * entry, ISLE 1000:c193 */
+int game_run(const assets_t *assets, const game_options_t *options);
+
+#endif

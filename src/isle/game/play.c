@@ -1,0 +1,358 @@
+#include "isle/game/play.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "host/host.h"
+#include "isle/game/choice.h"
+#include "isle/game/scenes.h"
+#include "isle/game/scores.h"
+#include "isle/game/tables.h"
+#include "isle/game/text_input.h"
+#include "isle/game/window.h"
+
+enum {
+    PATH_SIZE = 1024,
+    STARS = 200,
+    PICTURE_LEVEL = 90, /* of difficulty, and then of the races */
+    PICTURE_RACE = 93,
+    PICTURE_FIGHT = 93,
+    PICTURE_NAME = 94,
+    FIRST_CHOICE = 2
+};
+
+typedef enum menu_choice {
+    MENU_NEW = FIRST_CHOICE,
+    MENU_LOAD,
+    MENU_HISTORY,
+    MENU_END
+} menu_choice_t;
+
+static const char *message(const game_t *g, int number)
+{
+    return text_message((language_t)g->language, number);
+}
+
+static void begin_hidden(game_t *g)
+{
+    render_set_draw_page(&g->renderer, (uint8_t)(1 - g->renderer.shown_page));
+}
+
+static void reveal(game_t *g)
+{
+    render_set_draw_page(&g->renderer, g->renderer.shown_page);
+    window_reveal_page(g);
+}
+
+/* Waits for one of so many choices, the first of which is FIRST_CHOICE. */
+static int choose(game_t *g, int count)
+{
+    int choice;
+
+    do {
+        choice = choice_wait(g, (uint8_t)(1 - g->renderer.draw_page));
+    } while (choice < FIRST_CHOICE || choice >= FIRST_CHOICE + count);
+
+    return choice - FIRST_CHOICE;
+}
+
+/* ---- scores ---- */
+
+static void find_scores(const game_t *g, char path[PATH_SIZE])
+{
+    snprintf(path, PATH_SIZE, "%s/score.dat", g->folder);
+}
+
+static void load_scores(game_t *g)
+{
+    char path[PATH_SIZE];
+
+    find_scores(g, path);
+
+    if (scores_load(&g->scores, path, (language_t)g->language) == SCORES_FOREIGN) {
+        g->scores_locked = true;
+        notice_set(&g->notice, "SCORE FILE IS FOREIGN", host_time_ms());
+    }
+}
+
+/* ---- a new game ---- */
+
+static void draw_stars(game_t *g)
+{
+    render_fill(&g->renderer, 0, 0, SCREEN_W - 1, SCREEN_H - 1, 0);
+
+    for (int i = 0; i < STARS; i++) {
+        int x = game_random(g, SCREEN_W);
+        int y = game_random(g, SCREEN_H);
+
+        render_pixel(&g->renderer, x, y, star_colors[game_random(g, STAR_COLORS)]);
+    }
+}
+
+static void ask_name(game_t *g)
+{
+    settings_t *s = &g->settings;
+
+    window_text_aligned(g, 160, 20, message(g, 34), ALIGN_MIDDLE);
+    s->player_name[0] = 0;
+    text_input(g, 112, 30, 12, s->player_name);
+    memcpy(g->side_names[0], s->player_name, (size_t)s->player_name[0] + 1);
+}
+
+/* The fifth flag has no button, but the original would take its key. */
+static void ask_flag(game_t *g)
+{
+    window_text_aligned(g, 160, 60, message(g, 35), ALIGN_MIDDLE);
+    choice_clear(g);
+
+    for (int i = 0; i < 4; i++) {
+        int x = i * 48 + 64;
+
+        window_button(g, x - 4, 76, x + 34, 104, BUTTON_AREA, (uint8_t)(i + FIRST_CHOICE));
+        render_put(&g->renderer, &g->images.map[IMAGE_FLAG + i].view, x, 80);
+    }
+
+    g->players[0].color = (uint8_t)choose(g, 5);
+}
+
+static void ask_race(game_t *g)
+{
+    window_text_aligned(g, 160, 120, message(g, 36), ALIGN_MIDDLE);
+    choice_clear(g);
+    scene_draw_window(g, 76, 132, 244, 176);
+
+    for (int i = 0; i < 3; i++) {
+        int x = i * 48 + 96;
+
+        window_button(g, x - 4, 136, x + 34, 172, BUTTON_AREA, (uint8_t)(i + FIRST_CHOICE));
+        window_extra(g, x + 16, 154, PICTURE_RACE + i);
+    }
+
+    g->players[0].race = (uint8_t)choose(g, 3);
+    colors_set_side(&g->colors, 0, g->players[0].race);
+}
+
+/* The answer is not kept: the original is the same at every level. */
+static void ask_difficulty(game_t *g)
+{
+    window_text_aligned(g, 160, 180, message(g, 37), ALIGN_MIDDLE);
+    choice_clear(g);
+
+    for (int i = 0; i < 3; i++) {
+        int x = i * 48 + 88;
+
+        window_button(g, x - 4, 196, x + 34, 224, BUTTON_ON, (uint8_t)(i + FIRST_CHOICE));
+        window_extra(g, x + 16, 210, PICTURE_LEVEL + i);
+    }
+
+    choose(g, 3);
+}
+
+/* NewGameScreen, ISLE 1000:b82f */
+static void new_game_screen(game_t *g)
+{
+    sound_play_track(g, TRACK_NEW_GAME, true, true);
+    scene_clear(g);
+    colors_set_game(&g->colors);
+    images_load_extra(&g->images, g->assets, EXTRA_NEW_GAME);
+    begin_hidden(g);
+    draw_stars(g);
+    reveal(g);
+    colors_set_scheme(&g->colors, 0);
+    ask_name(g);
+    ask_flag(g);
+    ask_race(g);
+    ask_difficulty(g);
+}
+
+/* Deals the flags that the player did not take to the peoples. ShufflePeoples */
+static void shuffle_peoples(game_t *g)
+{
+    uint8_t flags[5] = {0, 1, 2, 3, 0};
+    int taken = g->players[0].color;
+
+    g->settings.people_flag[3] = 4;
+
+    for (int i = 0; i < 3; i++) {
+        flags[taken] = flags[3 - i];
+        taken = game_random(g, 3 - i);
+        g->settings.people_flag[i] = flags[taken];
+    }
+}
+
+/* ClearMessages, ISLE 1000:590b */
+static void clear_messages(game_t *g)
+{
+    for (int i = 0; i < MESSAGE_LINES; i++) {
+        g->message_lines[i][0] = 0;
+    }
+
+    g->message_top = 0;
+}
+
+static void begin_new_game(game_t *g)
+{
+    if (g->hooks.at_game_start == NULL) {
+        new_game_screen(g);
+    }
+
+    /* The original's order: the trace runner's values come in place of the screen, but the island's number after. */
+    g->island = 1;
+
+    if (g->hooks.at_game_start != NULL) {
+        g->hooks.at_game_start(g, g->hooks.context);
+    }
+
+    shuffle_peoples(g);
+    g->settings.game_years = 0;
+    g->settings.difficulty = 0;
+    g->settings.score = 0;
+    images_color_side(&g->images, SET_PLAYER, g->players[0].color);
+    images_color_dragon(&g->images, 0, g->players[0].color);
+}
+
+/* PlayGame, ISLE 1000:bb85 */
+static void play_game(game_t *g)
+{
+    clear_messages(g);
+    begin_new_game(g);
+    images_load_extra(&g->images, g->assets, EXTRA_ISLAND);
+
+    if (g->hooks.at_game_start == NULL) {
+        scene_clear(g);
+        scene_island_intro(g, g->island, false);
+    }
+
+    scene_clear(g);
+    colors_set_game(&g->colors);
+}
+
+/* ---- the main menu ---- */
+
+static void draw_menu(game_t *g)
+{
+    static const int messages[] = {33, 7, 46, 53};
+
+    begin_hidden(g);
+    render_fill(&g->renderer, 0, 0, SCREEN_W - 1, SCREEN_H - 1, 0);
+    scene_draw_clouds(g);
+    render_put_centered(&g->renderer, &g->images.extra[PICTURE_FIGHT].view, 160, 170);
+    render_put_centered(&g->renderer, &g->images.extra[PICTURE_NAME].view, 160, 4);
+    colors_set_scheme(&g->colors, 0);
+    choice_clear(g);
+
+    for (int i = 0; i < 4; i++) {
+        window_wide_button(g, 100, 108 + i * 16, 120, BUTTON_AREA, (uint8_t)(MENU_NEW + i), message(g, messages[i]));
+    }
+
+    reveal(g);
+}
+
+/* MainMenu, ISLE 1000:bcd8 */
+static void main_menu(game_t *g)
+{
+    while (true) {
+        scene_clear(g);
+        sound_play_track(g, TRACK_TITLE, false, true);
+        images_load_extra(&g->images, g->assets, EXTRA_TITLE);
+        colors_set_game(&g->colors);
+        colors_set_screen(&g->colors);
+        draw_menu(g);
+
+        switch ((menu_choice_t)(choose(g, 4) + FIRST_CHOICE)) {
+        case MENU_NEW:
+            play_game(g);
+            break;
+        case MENU_LOAD:
+            break;
+        case MENU_HISTORY:
+            scene_history(g);
+            break;
+        case MENU_END:
+            return;
+        }
+    }
+}
+
+/* ---- the opening ---- */
+
+/* Intro, ISLE 1000:be7d */
+static void intro(game_t *g)
+{
+    images_load_extra(&g->images, g->assets, EXTRA_TITLE);
+    colors_set_screen(&g->colors);
+    scene_credits(g);
+    scene_clear(g);
+    sound_play_tune(g, TUNE_TITLE);
+    sound_play_track(g, TRACK_TITLE, true, true);
+    scene_title(g);
+    scene_sail(g, 4, 0, false);
+    scene_clear(g);
+    colors_set_game(&g->colors);
+}
+
+/* ---- the program ---- */
+
+/* lng_SetLanguage, ISLE 22df:003d */
+static void set_language(game_t *g, language_t language)
+{
+    g->language = (int8_t)language;
+    g->side_names[0][0] = 0;
+
+    for (int i = 1; i <= PEOPLE_COUNT; i++) {
+        const char *name = text_people(language, i);
+        size_t length = strlen(name);
+
+        g->side_names[i][0] = (uint8_t)length;
+        memcpy(&g->side_names[i][1], name, length);
+    }
+}
+
+static void start(game_t *g, const assets_t *assets, const game_options_t *options)
+{
+    memset(g, 0, sizeof *g);
+    g->assets = assets;
+    g->hooks = options->hooks;
+    g->folder = options->folder;
+    g->random_seed = options->seed;
+    g->key_repeat = options->key_repeat;
+    g->game_speed = 1;
+    g->detail_level = 3;
+    g->cheat_level = 2;
+    keys_init(&g->keys);
+    mouse_init(&g->mouse, host_has_mouse(), options->keyboard);
+    render_init(&g->renderer);
+    colors_init(&g->colors);
+    sound_init(&g->sound, options->speaker ? DEVICE_SPEAKER : DEVICE_ADLIB);
+    g->sound.effects_on = true;
+    set_language(g, options->hebrew ? HEBREW : ENGLISH);
+    load_scores(g);
+}
+
+int game_run(const assets_t *assets, const game_options_t *options)
+{
+    static game_t game;
+    game_t *g = &game;
+    char error[256];
+
+    start(g, assets, options);
+
+    if (!images_init(&g->images, assets, error, sizeof error)) {
+        host_show_error(error);
+        return 1;
+    }
+
+    if (!options->skip_intro) {
+        intro(g);
+    }
+
+    if (g->hooks.at_game_start != NULL) {
+        play_game(g);
+    } else {
+        main_menu(g);
+    }
+
+    images_free(&g->images);
+    host_set_mouse_mode(HOST_MOUSE_OFF);
+    return 0;
+}

@@ -9,7 +9,11 @@ ROOT = Path(__file__).resolve().parents[3]
 TOOLS = ROOT / "tools" / "isle"
 TRACES = ROOT / "tests" / "isle" / "traces"
 sys.path.insert(0, str(TOOLS))
+import built  # noqa: E402
 import trace_format as tf  # noqa: E402
+
+# Scripts that go further than the C game does yet, and what is missing.
+NOT_YET = {"idle1.txt": "islands", "idle8.txt": "islands", "intro.txt": "the landing", "intro_keys.txt": "the landing"}
 
 
 def run_tool(name, *args, timeout=600):
@@ -176,3 +180,40 @@ def test_reference_is_deterministic(tmp_path):
     assert fields["turn"].read(last) >= 500
     assert fields["sides[0].count[18]"].read(last) == 2
     assert len(tf.dumps(tmp_path / "max" / "PIX.BIN", planar=True)) >= 6
+
+
+def score_table():
+    """Ten results, made up; the names have the bytes of older ones behind them."""
+    names = ["ANNA", "B", "CLEMENTINE", "DOV", "EVE THE BRAVE"[:12], "F F", "GIL", "HANNAH", "ISLE", "J"]
+    rows = [(9000 - 850 * i).to_bytes(4, "little") + bytes([len(n)]) + n.encode().ljust(12, b"#")
+            for i, n in enumerate(names)]
+    return b"".join(rows)
+
+
+START_FILES = {"menu_hebrew.txt": {"SCORE.DAT": score_table()}}
+
+
+def compare_with_original(script, tmp_path, assets, files=None):
+    """Plays the script on the original and on the C game, and checks that they did the same."""
+    ref, ours, start = tmp_path / "ref", tmp_path / "ours", tmp_path / "start"
+    ours.mkdir()
+    start.mkdir()
+    for name, content in (files or {}).items():
+        (start / name).write_bytes(content)
+    compiled = tmp_path / "script.txt"
+    compiled.write_text(tf.compile_script(script.read_text()))
+    result = run_tool("pascal_trace", script, "--out", ref, "--files", start)
+    assert result.returncode == 0, result.stderr
+    result = subprocess.run([built.program("isle_trace_main"), compiled, assets, ours, start], capture_output=True,
+                            text=True, timeout=300)
+    assert result.returncode == 0, result.stderr
+    result = run_tool("trace_compare", ref, ours)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@needs_reference
+@pytest.mark.parametrize("script", sorted(p.name for p in TRACES.glob("*.txt")))
+def test_trace_matches(script, tmp_path, assets):
+    if script in NOT_YET:
+        pytest.skip(f"the C game cannot play {NOT_YET[script]} yet")
+    compare_with_original(TRACES / script, tmp_path, assets, START_FILES.get(script))

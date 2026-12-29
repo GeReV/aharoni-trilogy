@@ -11,10 +11,17 @@ games_add_test(isle_test_extract isle_game tests/isle/c/test_extract.c src/host/
 games_add_executable(isle_dump_tool isle_game tests/isle/c/dump_tool.c src/host/files.c)
 games_add_executable(isle_dump_tables isle_game tests/isle/c/dump_tables.c)
 
+# Plays a trace script, for the Python tests.
+games_add_executable(isle_trace_main isle_game tests/isle/c/trace_main.c tests/isle/c/trace_record.c src/host/files.c
+  src/host/headless/host_headless.c)
+
 # With a host for each, as the game quits and waits through it.
 foreach(name keys mouse land object_table sound wait choice window)
   games_add_test(isle_test_${name} isle_game tests/isle/c/test_${name}.c src/host/headless/host_headless.c)
 endforeach()
+
+games_add_executable(isle_test_scores isle_game tests/isle/c/test_scores.c src/host/headless/host_headless.c)
+add_test(NAME isle_test_scores COMMAND isle_test_scores ${CMAKE_CURRENT_BINARY_DIR})
 
 games_add_test(isle_test_render isle_game tests/isle/c/test_render.c)
 games_add_test(isle_test_objects isle_game tests/isle/c/test_objects.c)

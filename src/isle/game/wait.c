@@ -1,6 +1,7 @@
 #include "isle/game/wait.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #include "host/host.h"
 
@@ -30,12 +31,45 @@ static uint8_t tick_now(void)
     return (uint8_t)((uint64_t)host_time_ms() * CLOCK_HZ / CLOCKS_PER_TICK_MS);
 }
 
+/* The palette changes from screen to screen: the lightest and the darkest colour of this one. */
+static void find_sign_colors(const colors_t *colors, uint8_t *light, uint8_t *dark)
+{
+    int most = -1, least = 4 * 63;
+
+    for (int i = 0; i < 256; i++) {
+        const uint8_t *part = colors->parts[i];
+        int sum = part[0] + part[1] + part[2];
+
+        if (sum > most) {
+            most = sum;
+            *light = (uint8_t)i;
+        }
+
+        if (sum < least) {
+            least = sum;
+            *dark = (uint8_t)i;
+        }
+    }
+}
+
 static void present(const game_t *g)
 {
+    static uint8_t with_sign[SCREEN_W * SCREEN_H];
+    const uint8_t *pixels = render_shown_pixels(&g->renderer);
     uint8_t rgb[256][3];
 
     colors_to_rgb(&g->colors, rgb);
-    host_present(render_shown_pixels(&g->renderer), (const uint8_t(*)[3])rgb);
+
+    if (notice_is_shown(&g->notice, host_time_ms())) {
+        uint8_t light = 0, dark = 0;
+
+        find_sign_colors(&g->colors, &light, &dark);
+        memcpy(with_sign, pixels, sizeof with_sign);
+        notice_paint(&g->notice, with_sign, SCREEN_W / 2, light, dark);
+        pixels = with_sign;
+    }
+
+    host_present(pixels, (const uint8_t(*)[3])rgb);
 }
 
 /* ---- events ---- */

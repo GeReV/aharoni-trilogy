@@ -1,0 +1,10 @@
+# The opening on the speaker without a key, as far as the fleet.
+intro
+card speaker
+seed 9
+20 P
+60 P
+90 P
+120 P
+200 P
+600 E

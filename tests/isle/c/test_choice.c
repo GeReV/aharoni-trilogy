@@ -82,7 +82,7 @@ static bool pages_are_equal(void)
 static void the_page_comes_back(void)
 {
     start(true);
-    memset(g.renderer.pages[1], 77, sizeof g.renderer.pages[1]);
+    memset(g.renderer.pages[0], 77, sizeof g.renderer.pages[0]);
     headless_push_place(100, 100, 10);
     headless_push_place(319, 239, 50);
     headless_push_place(0, 0, 50);

@@ -208,7 +208,7 @@ static uint8_t choose_by_mouse(game_t *g, uint8_t page)
 
 uint8_t choice_wait(game_t *g, uint8_t page)
 {
-    render_copy_page(&g->renderer, page, (uint8_t)(1 - page));
+    render_copy_page(&g->renderer, (uint8_t)(1 - page), page);
     render_set_draw_page(&g->renderer, (uint8_t)(1 - page));
 
     if (!g->mouse.key_control) {
