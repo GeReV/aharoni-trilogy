@@ -136,7 +136,12 @@ Places are counted from 0. A word is two bytes, the low one first, and can be ne
 | | 10 | word | which copy of the picture it has |
 | in the air (8, 10) | 2 | word | its height |
 
-If something is wrong the program stops, and names the file and the field.
+If something is wrong the program stops, and names the file and the field. What `extra` names is not checked, because the
+original's leftovers are legal: a number outside the 500 objects counts as an empty object, and a number of the wrong kind, such as
+a unit's building that is a ship, does something odd but no harm.
+
+An island needs some grass: a fountain comes up there. Once more than 500 objects are in use the game stops, as the original does,
+so leave room: units, shots and puffs of smoke take places too.
 
 ## Two games in one folder
 
