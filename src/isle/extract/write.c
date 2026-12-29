@@ -146,6 +146,8 @@ static void describe_sprite(cJSON *sprites, const raw_sprite_t *sprite, int x, i
     cJSON_AddNumberToObject(entry, "h", sprite->height);
     cJSON_AddNumberToObject(entry, "dx", sprite->dx);
     cJSON_AddNumberToObject(entry, "dy", sprite->dy);
+    cJSON_AddNumberToObject(entry, "box_dx", sprite->dx);
+    cJSON_AddNumberToObject(entry, "box_dy", sprite->dy);
     cJSON_AddNumberToObject(entry, "box_w", sprite->width);
     cJSON_AddNumberToObject(entry, "box_h", sprite->height);
 }

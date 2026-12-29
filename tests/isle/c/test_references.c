@@ -1,7 +1,11 @@
 /* Objects keep numbers of other objects, and what is left in their unused bytes may be read as one. Whatever stands there, an
  * island plays on; and an edited picture changes no rule. */
+#include "isle/game/find.h"
+#include "isle/game/island_start.h"
 #include "isle/game/object_table.h"
+#include "isle/game/object_window.h"
 #include "isle/game/play.h"
+#include "isle/game/window.h"
 #include "tests/isle/c/small_game.h"
 
 enum {
@@ -185,8 +189,85 @@ static void a_larger_picture_changes_no_rule(void)
     }
 }
 
+/* The picture grows around the feet, so its corner moves; the place that can be clicked does not. */
+static void a_larger_picture_is_clicked_where_the_old_one_was(void)
+{
+    start();
+
+    object_t *o = unit_new(&g, 250, 300, 118, KIND_PEASANT, ORDER_WORK, OWNER_PLAYER);
+    sprite_t *sprite = &g.images.map[o->image + o->frame];
+
+    sprite->box_dx = -6;
+    sprite->box_dy = -12;
+    sprite->box_w = sprite->box_h = 12;
+    sprite->dx = -11;
+    sprite->dy = -23;
+    sprite->view = small_square(30, 24, 24);
+    CHECK(find_at_point(&g, 251, 295, 1) == 1);
+    CHECK(find_at_point(&g, 251, 282, 1) == 0);
+}
+
+static void close_window(game_t *game, game_place_t place, void *context)
+{
+    static int turns;
+
+    (void)context;
+    step(game, place, &turns);
+}
+
+/* Numbers that only a damaged file has. */
+static void a_window_shows_any_unit(void)
+{
+    static const int16_t images[] = {-2966, IMAGE_COUNT, 32767, -32000};
+    static const int16_t strengths[] = {60, 200, 32767, -32768};
+
+    for (int i = 0; i < 4; i++) {
+        start();
+        g.hooks.step = close_window;
+
+        object_t *tower = building_new(&g, 300, 300, KIND_TOWER, OWNER_PLAYER);
+        object_t *unit = unit_new(&g, 300, 300, 118, KIND_SWORDSMEN, ORDER_TRAIN, OWNER_PLAYER);
+
+        unit->extra.unit.resident = (int16_t)object_number(&g, tower);
+        unit->image = images[i];
+        unit->frame = (int16_t)(100 - images[i]);
+        unit->strength = strengths[i];
+        extra_set_word(tower->extra.building.capacity, 6);
+        object_window_run(&g, 300, 296);
+        CHECK(g.window.x2 > g.window.x1);
+
+        start();
+        g.hooks.step = close_window;
+        unit = unit_new(&g, 250, 300, 118, KIND_PEASANT, ORDER_WORK, OWNER_PLAYER);
+        unit->image = images[i];
+        unit->frame = (int16_t)(100 - images[i]);
+        object_window_run(&g, 251, 303);
+        CHECK(g.window.x2 > g.window.x1);
+    }
+}
+
+/* A best score of all writes over the number of the computer's people, and island 10 does not set it again. */
+static void any_people_can_be_met(void)
+{
+    static const int16_t people[] = {-32254, 5, 0x7F04, 0};
+
+    for (int i = 0; i < 4; i++) {
+        start();
+        g.enemy_people = people[i];
+        window_caption(&g, 100, 50, OWNER_COMPUTER, "x");
+        CHECK(island_enemy_flag(&g) <= 5);
+    }
+
+    g.settings.people_flag[2] = 4;
+    g.enemy_people = 3;
+    CHECK(island_enemy_flag(&g) == 4);
+}
+
 int main(void)
 {
+    a_larger_picture_is_clicked_where_the_old_one_was();
+    a_window_shows_any_unit();
+    any_people_can_be_met();
     any_reference_is_survived();
     a_larger_picture_changes_no_rule();
     return check_result();

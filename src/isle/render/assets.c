@@ -49,7 +49,8 @@ static bool load_sprite(loader_t *loader,
                         const image_t *sheet,
                         sprite_t *sprite)
 {
-    int x = 0, y = 0, width = 0, height = 0, dx = 0, dy = 0, box_w = 0, box_h = 0;
+    int x = 0, y = 0, width = 0, height = 0, dx = 0, dy = 0;
+    int box_dx = 0, box_dy = 0, box_w = 0, box_h = 0;
 
     if (!manifest_int(loader->manifest, json, parent, "x", 0, MAX_COORDINATE, &x) ||
         !manifest_int(loader->manifest, json, parent, "y", 0, MAX_COORDINATE, &y) ||
@@ -57,6 +58,8 @@ static bool load_sprite(loader_t *loader,
         !manifest_int(loader->manifest, json, parent, "h", 1, MAX_SPRITE_H, &height) ||
         !manifest_int(loader->manifest, json, parent, "dx", -128, 127, &dx) ||
         !manifest_int(loader->manifest, json, parent, "dy", -128, 127, &dy) ||
+        !manifest_int(loader->manifest, json, parent, "box_dx", -128, 127, &box_dx) ||
+        !manifest_int(loader->manifest, json, parent, "box_dy", -128, 127, &box_dy) ||
         !manifest_int(loader->manifest, json, parent, "box_w", 1, MAX_SPRITE_W, &box_w) ||
         !manifest_int(loader->manifest, json, parent, "box_h", 1, MAX_SPRITE_H, &box_h)) {
         return false;
@@ -69,6 +72,8 @@ static bool load_sprite(loader_t *loader,
 
     sprite->dx = (int16_t)dx;
     sprite->dy = (int16_t)dy;
+    sprite->box_dx = (int16_t)box_dx;
+    sprite->box_dy = (int16_t)box_dy;
     sprite->box_w = (int16_t)box_w;
     sprite->box_h = (int16_t)box_h;
     return true;

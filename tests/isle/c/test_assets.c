@@ -23,7 +23,7 @@ static void sprites_are_as_the_manifest_says(const assets_t *assets)
     CHECK(sprite->view.width == 7 && sprite->view.height == 5 && sprite->view.stride == 16);
     CHECK(sprite->view.pixels[0] == 25);
     CHECK(sprite->dx == -128 && sprite->dy == 127);
-    CHECK(sprite->box_w == 40 && sprite->box_h == 30);
+    CHECK(sprite->box_dx == -3 && sprite->box_dy == 4 && sprite->box_w == 40 && sprite->box_h == 30);
     CHECK(assets->sheets[SHEET_UNITS][177].view.width == 16);
     CHECK(assets->sheets[SHEET_BAR][2].view.pixels[17] == 17);
 }

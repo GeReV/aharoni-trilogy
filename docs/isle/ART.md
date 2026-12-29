@@ -55,7 +55,7 @@ A picture's entry says where it is, and what the game takes it for:
 |---|---|
 | `x`, `y`, `w`, `h` | the picture's rectangle in the image. `w` is up to 320, `h` up to 240 |
 | `dx`, `dy` | added to the place where it is drawn on the map, -128 to 127 |
-| `box_w`, `box_h` | the original's size, which the rules use. A larger picture with the same box changes no rule |
+| `box_dx`, `box_dy`, `box_w`, `box_h` | the original's offsets and size, which the rules and the mouse use. Leave them: then a larger picture changes no rule, and is clicked where the old one was |
 
 A picture can become larger: put it anywhere in the image, make the image larger if needed, and change `x` to `h`, and `dx` and
 `dy` so that it stands where the old one did. The number and order of the pictures stay.

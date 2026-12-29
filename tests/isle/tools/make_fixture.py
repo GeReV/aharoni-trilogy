@@ -94,10 +94,12 @@ def pictures():
 
 def valid():
     """(manifest, files); the islands' starts are still objects."""
-    whole = {"x": 0, "y": 0, "w": 16, "h": 16, "dx": 0, "dy": 0, "box_w": 16, "box_h": 16}
+    whole = {"x": 0, "y": 0, "w": 16, "h": 16, "dx": 0, "dy": 0, "box_dx": 0, "box_dy": 0,
+             "box_w": 16, "box_h": 16}
     sheets = [{"file": "sprites/scenes.png" if s in SCREEN_SHEETS else "sprites/all.png",
                "sprites": [dict(whole) for _ in range(n)]} for s, n in enumerate(SPRITE_COUNTS)]
-    sheets[0]["sprites"][3] = {"x": 9, "y": 1, "w": 7, "h": 5, "dx": -128, "dy": 127, "box_w": 40, "box_h": 30}
+    sheets[0]["sprites"][3] = {"x": 9, "y": 1, "w": 7, "h": 5, "dx": -128, "dy": 127, "box_dx": -3, "box_dy": 4,
+                               "box_w": 40, "box_h": 30}
     # Edited art: a unit without any key colour, and one that is larger than the original's.
     sheets[1]["sprites"][20].update(y=8, h=1)
     sheets[1]["sprites"][21].update(box_w=8, box_h=4)

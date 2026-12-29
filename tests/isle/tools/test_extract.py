@@ -36,7 +36,7 @@ def test_every_sprite_matches(assets, manifest):
         assert len(sheet["sprites"]) == len(expected)
         for number, (sprite, (dx, dy, rows)) in enumerate(zip(sheet["sprites"], expected)):
             where = f"{name} {number}"
-            assert (sprite["dx"], sprite["dy"]) == (dx, dy), where
+            assert (sprite["dx"], sprite["dy"]) == (sprite["box_dx"], sprite["box_dy"]) == (dx, dy), where
             assert (sprite["w"], sprite["h"]) == (sprite["box_w"], sprite["box_h"]) == (len(rows[0]), len(rows)), where
             assert ref.cut(picture, sprite["x"], sprite["y"], sprite["w"], sprite["h"]) == rows, where
 

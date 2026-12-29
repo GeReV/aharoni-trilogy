@@ -18,7 +18,8 @@ enum {
 typedef struct sprite {
     image_view_t view;
     int16_t dx, dy; /* added to the place where it is drawn on the map */
-    int16_t box_w, box_h; /* the original picture's size, for the game's rules: an edited picture changes no rule */
+    /* The original picture's offsets and size, for the game's rules: an edited picture changes no rule. */
+    int16_t box_dx, box_dy, box_w, box_h;
 } sprite_t;
 
 typedef struct tile_info {

@@ -108,7 +108,7 @@ void find_enemy_in_range(game_t *g, int number)
 
 /* ---- by place ---- */
 
-/* The size is the original picture's, whatever is drawn in its place. */
+/* The place and the size are the original picture's, whatever is drawn in its place. */
 static bool covers(const game_t *g, const object_t *o, int margin, int x, int y)
 {
     int image = o->image + o->frame;
@@ -118,7 +118,7 @@ static bool covers(const game_t *g, const object_t *o, int margin, int x, int y)
     }
 
     const sprite_t *sprite = &g->images.map[image];
-    int left = o->x + sprite->dx - margin, top = o->y + sprite->dy - margin;
+    int left = o->x + sprite->box_dx - margin, top = o->y + sprite->box_dy - margin;
 
     return x >= left && x <= left + sprite->box_w + 2 * margin - 1 && y >= top &&
            y <= top + sprite->box_h + 2 * margin - 1;

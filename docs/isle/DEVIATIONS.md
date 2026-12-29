@@ -22,7 +22,7 @@ There is no sound yet: the rules ask for it as the original's do, and nothing is
 | After island 10, which only the cheat keys reach, it looks for an island 11 (30). | The game ends as after quitting. | `play_islands`, `src/isle/game/play.c` |
 | F5 to F9, F11 and F12 are keys like any other. | They never reach the game. F11 and F12 change the window. | `is_for_the_game` in `src/isle/game/wait.c` |
 | Near the bottom of a page the pointer's picture goes on into the other page, and at the right edge into the next row. | It is cut. | `render_put`, `render_copy_rect` |
-| A name longer than 12 characters in the table of scores is drawn with what lies behind it. | It is drawn as 12. | `scores_load` |
+| A name longer than 12 characters in the table of scores is drawn with what lies behind it. | It is drawn as 12. | `draw_score_name` in `src/isle/game/scenes.c` |
 | After its fall a dragon may look up a direction beyond the table, until the player steers. | The direction of the fall counts. | `direction_of` in `src/isle/game/dragons.c` |
 
 ## What only damaged or edited files can bring about, or many centuries
@@ -32,9 +32,11 @@ There is no sound yet: the rules ask for it as the original's do, and nothing is
 | Scan code 0 and codes over 100 write outside the key table (26). | They are ignored. | `keys_press`, `keys_release` |
 | What keeps homes and buildings off the land is counted outside the map's arrays too, at its edges (28). | Inside the arrays it counts as the original does, outside nothing is written. | `count_cells` in `src/isle/game/land.c` |
 | An object, a cell or a side that does not exist is looked up in other memory. | An object counts as empty, a cell as water, and `outside_lookups` counts the lookup. | `object_at`, `src/isle/game/land.c` |
-| A picture number without a picture ends the program with "Error #4". | Nothing is drawn. | `src/isle/render/objects.c` |
+| A picture number without a picture ends the program with "Error #4". | Nothing is drawn, on the island or in a window. | `src/isle/render/objects.c`, `window_picture` |
 | When the count of turns falls below 0, after 512 years on one island (13), a tile number comes up that has no picture. | It is drawn black, always. In the trace `late` the original does so too. | `draw_tile` in `src/isle/render/render.c` |
 | A window with more than 20 buttons writes past their table. | Those after the 20th do nothing. | `choice_add` |
+| After a result better than all ten (3), island 10 has a people of a number that does not exist. | They go by the player's name, under the first flag. | `island_enemy_people` |
+| A unit's strength from a damaged file draws marks beyond the screen. | They end at its edge. | `draw_strength_marks` in `src/isle/game/object_window.c` |
 | A window without buttons returns what the stack held (12, 24), as does the right button. | They return 0, which closes the window. The traced copy of the original is made to do the same. | `src/isle/game/choice.c` |
 | The place for a new fountain is looked for until one is found. | It gives up after 100,000 tries. | `src/isle/game/buildings.c` |
 | A word longer than a line of the message field is written on behind it. | It is cut. The game has no such word. | `src/isle/game/bar.c` |

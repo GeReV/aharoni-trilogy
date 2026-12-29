@@ -272,12 +272,13 @@ static uint8_t run_unit(game_t *g, int number)
 
 /* ---- buildings ---- */
 
-/* A line for each point of strength that a unit has gained. DrawStrengthMarks, ISLE 1000:11e6 */
+/* A line for each point of strength that a unit has gained, as far as the screen goes: a damaged file can have any number.
+ * DrawStrengthMarks, ISLE 1000:11e6 */
 static void draw_strength_marks(game_t *g, int x, int y, const object_t *o)
 {
     uint8_t color = o->strength == best_strength_of(o->kind) ? 5 : 3;
 
-    for (int i = o->strength - least_strength_of(o->kind); i > 0; i--) {
+    for (int i = o->strength - least_strength_of(o->kind); i > 0 && y < SCREEN_H; i--) {
         render_fill(&g->renderer, x - 2, y, x + 2, y, color);
         y += 2;
     }

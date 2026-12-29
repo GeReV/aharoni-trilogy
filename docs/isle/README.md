@@ -56,7 +56,8 @@ mouse in use, Esc closes and Space goes on to the next object.
 A few cheat keys were left open in the original, and are here too: W, P, 1, 7, 8 and the grey plus.
 
 A saved game is a file `slot1.sav` to `slot5.sav`, and the best scores are in `score.dat`, both in the folder you start
-the game from. They are the original's: a game saved in one can be loaded in the other.
+the game from. They are the original's: a game saved in one can be loaded in the other. On Linux, give the original's files
+names in lower case.
 
 ## License
 

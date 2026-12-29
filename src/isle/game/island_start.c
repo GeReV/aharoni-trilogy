@@ -158,6 +158,18 @@ static void set_up(game_t *g, const island_setup_t *setup)
     }
 }
 
+int island_enemy_people(const game_t *g)
+{
+    return g->enemy_people > 0 && g->enemy_people <= PEOPLE_COUNT ? g->enemy_people : 0;
+}
+
+uint8_t island_enemy_flag(const game_t *g)
+{
+    int people = island_enemy_people(g);
+
+    return people > 0 ? g->settings.people_flag[people - 1] : 0;
+}
+
 void island_start(game_t *g, int number)
 {
     g->island = (int16_t)number;
@@ -178,8 +190,7 @@ void island_start(game_t *g, int number)
         set_up(g, &setups[number - 1]);
     }
 
-    /* Without an enemy yet, which only a trace can have, the original read a zero before its table. */
-    g->players[OWNER_COMPUTER].color = g->enemy_people > 0 ? g->settings.people_flag[g->enemy_people - 1] : 0;
+    g->players[OWNER_COMPUTER].color = island_enemy_flag(g);
     images_color_side(&g->images, SET_COMPUTER, g->players[OWNER_COMPUTER].color);
     images_color_dragon(&g->images, OWNER_COMPUTER, g->players[OWNER_COMPUTER].color);
     dragon_reset(g, OWNER_COMPUTER);

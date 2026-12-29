@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "isle/game/choice.h"
+#include "isle/game/island_start.h"
 #include "isle/game/tables.h"
 #include "isle/game/wait.h"
 
@@ -194,6 +195,10 @@ static void draw_centered(game_t *g, int x, int y, const image_view_t *view)
 
 void window_picture(game_t *g, int x, int y, int image)
 {
+    if (image < 0 || image >= IMAGE_COUNT) {
+        return; /* only a damaged saved game or an edited island has such a number */
+    }
+
     draw_centered(g, x, y, &g->images.map[image].view);
 }
 
@@ -313,7 +318,7 @@ void window_gauge(game_t *g, int value, int most, int x, int y, int width)
 
 void window_caption(game_t *g, int x, int y, int player, const char *text)
 {
-    int name = player == OWNER_PLAYER ? 0 : g->enemy_people, flag_x = x, text_x = x + 38;
+    int name = player == OWNER_PLAYER ? 0 : island_enemy_people(g), flag_x = x, text_x = x + 38;
     const sprite_t *flag = &g->images.map[IMAGE_FLAG + g->players[player].color];
 
     if (g->language == HEBREW) {
