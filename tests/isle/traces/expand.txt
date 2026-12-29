@@ -1,0 +1,50 @@
+# The computer lost most of its buildings: it settles, then builds again what trains its favourites.
+island 2
+race 0
+seed 78
+fast
+1 W 1
+6 N 27 0 168 248
+8 S turn 2000
+9 S money 1 1500
+26 S hp 3 0
+26 S hp 4 0
+26 S hp 13 0
+26 S hp 15 0
+26 S hp 16 0
+26 S hp 17 0
+26 S hp 27 0
+27 S hp 8 0
+27 S hp 9 0
+27 S hp 10 0
+27 S hp 11 0
+34 S money 1 1500
+59 S money 1 1500
+84 S money 1 1500
+96 N 18 0 184 376
+109 S money 1 1500
+134 S money 1 1500
+159 S money 1 1500
+184 S money 1 1500
+186 N 27 0 392 248
+209 S money 1 1500
+234 S money 1 1500
+276 N 18 0 408 376
+309 S money 1 1500
+366 N 27 0 760 568
+400 P
+409 S money 1 1500
+456 N 18 0 824 200
+509 S money 1 1500
+546 N 27 0 168 248
+609 S money 1 1500
+636 N 18 0 184 376
+709 S money 1 1500
+726 N 27 0 392 248
+809 S money 1 1500
+816 N 18 0 408 376
+900 P
+906 N 27 0 760 568
+909 S money 1 1500
+996 N 18 0 824 200
+1000 E

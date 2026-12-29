@@ -1,0 +1,76 @@
+# The same on the ninth island.
+island 9
+race 1
+seed 73
+fast
+mouse
+1 W 1
+5 N 33 0 168 232
+5 N 28 0 280 360
+5 N 29 0 296 680
+5 N 36 0 392 168
+5 N 34 0 504 296
+5 N 35 0 520 568
+5 N 27 0 616 168
+5 N 40 0 712 424
+5 N 30 0 744 552
+5 N 31 0 936 344
+6 N 27 0 128 232
+8 S turn 300
+10 N 20 1 228 222
+12 S attack 2
+52 S attack 2
+70 N 19 1 340 350
+92 S attack 2
+96 N 18 0 240 360
+130 N 21 1 356 670
+132 S attack 2
+172 S attack 2
+186 N 27 0 256 680
+190 N 24 1 452 158
+212 S attack 2
+250 N 23 1 564 286
+252 S attack 2
+276 N 18 0 352 168
+292 S attack 2
+310 N 26 1 580 558
+332 S attack 2
+366 N 27 0 464 296
+370 N 20 1 676 158
+372 S attack 2
+412 S attack 2
+430 N 19 1 772 414
+452 S attack 2
+456 N 18 0 480 568
+490 N 21 1 804 542
+492 S attack 2
+532 S attack 2
+546 N 27 0 576 168
+550 N 24 1 996 334
+572 S attack 2
+610 N 23 1 228 222
+612 S attack 2
+636 N 18 0 672 424
+652 S attack 2
+670 N 26 1 340 350
+692 S attack 2
+726 N 27 0 704 552
+730 N 20 1 356 670
+732 S attack 2
+772 S attack 2
+790 N 19 1 452 158
+812 S attack 2
+816 N 18 0 896 344
+850 N 21 1 564 286
+852 S attack 2
+892 S attack 2
+906 N 27 0 128 232
+910 N 24 1 580 558
+932 S attack 2
+970 N 23 1 676 158
+972 S attack 2
+996 N 18 0 240 360
+1012 S attack 2
+1052 S attack 2
+1092 S attack 2
+1100 E

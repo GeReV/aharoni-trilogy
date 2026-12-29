@@ -1,0 +1,78 @@
+# One attack after another, on towers and wells too; the dragon comes and spits.
+island 8
+race 2
+seed 72
+fast
+1 W 1
+5 N 33 0 168 296
+5 N 28 0 216 424
+5 N 29 0 264 552
+5 N 36 0 280 680
+5 N 34 0 312 808
+5 N 35 0 392 216
+5 N 27 0 392 936
+5 N 40 0 440 344
+5 N 30 0 728 856
+5 N 31 0 952 792
+6 N 27 0 128 296
+8 S turn 200
+10 N 20 1 228 286
+12 S attack 2
+52 S attack 2
+70 N 19 1 276 414
+92 S attack 2
+96 N 18 0 176 424
+130 N 21 1 324 542
+132 S attack 2
+172 S attack 2
+186 N 27 0 224 552
+190 N 24 1 340 670
+200 P
+212 S attack 2
+250 N 23 1 372 798
+252 S attack 2
+276 N 18 0 240 680
+292 S attack 2
+310 N 26 1 452 206
+332 S attack 2
+366 N 27 0 272 808
+370 N 20 1 452 926
+372 S attack 2
+412 S attack 2
+430 N 19 1 500 334
+452 S attack 2
+456 N 18 0 352 216
+490 N 21 1 788 846
+492 S attack 2
+500 P
+532 S attack 2
+546 N 27 0 352 936
+550 N 24 1 1012 782
+572 S attack 2
+610 N 23 1 228 286
+612 S attack 2
+636 N 18 0 400 344
+652 S attack 2
+670 N 26 1 276 414
+692 S attack 2
+726 N 27 0 688 856
+730 N 20 1 324 542
+732 S attack 2
+772 S attack 2
+790 N 19 1 340 670
+812 S attack 2
+816 N 18 0 912 792
+850 N 21 1 372 798
+852 S attack 2
+892 S attack 2
+900 P
+906 N 27 0 128 296
+910 N 24 1 452 206
+932 S attack 2
+970 N 23 1 452 926
+972 S attack 2
+996 N 18 0 176 424
+1012 S attack 2
+1052 S attack 2
+1092 S attack 2
+1100 E

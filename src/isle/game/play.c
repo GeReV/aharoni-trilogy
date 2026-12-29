@@ -331,7 +331,7 @@ static void take_turn(game_t *g)
 static void show_turn(game_t *g)
 {
     begin_hidden(g);
-    input_steer(g);
+    input_player(g);
     picture_draw_map(g);
     picture_draw(g);
     picture_draw_pointer(g);

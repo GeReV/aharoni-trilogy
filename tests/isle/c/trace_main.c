@@ -37,6 +37,7 @@ typedef struct runner {
     bool has_next;
     command_t answers[MAX_ANSWERS]; /* W, C and X */
     int answer_read, answer_write, unanswered;
+    unsigned outside_lookups; /* of the game, which must stay 0 */
     int clicked; /* the button of an answer, which goes up at the next step; -1: none */
 } runner_t;
 
@@ -137,6 +138,10 @@ static void put_start_files(const char *from)
 
 static void finish(void)
 {
+    if (runner.outside_lookups > 0) {
+        fail("the game looked outside of its tables");
+    }
+
     if (fclose(runner.state) != 0 || fclose(runner.pixels) != 0 || fclose(runner.calls) != 0) {
         fail("cannot finish the trace's files");
     }
@@ -435,6 +440,7 @@ static void set_preferences(game_t *g)
 static void step(game_t *g, game_place_t place, void *context)
 {
     (void)context;
+    runner.outside_lookups = g->outside_lookups;
 
     if (runner.step == 0) {
         set_preferences(g);

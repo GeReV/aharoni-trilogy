@@ -1,0 +1,25 @@
+# Island 9 by itself, but for some homes of the player: the computer builds, trains and attacks.
+island 9
+race 0
+seed 69
+fast
+1 W 1
+200 P
+300 N 18 0 168 232
+450 N 27 0 280 360
+600 N 18 0 296 680
+750 N 27 0 392 168
+900 N 18 0 504 296
+1000 P
+1050 N 27 0 520 568
+1200 N 18 0 616 168
+1350 N 27 0 712 424
+1500 N 18 0 744 552
+1650 N 27 0 936 344
+1800 P
+1800 N 18 0 168 232
+1950 N 27 0 280 360
+2100 N 18 0 296 680
+2250 N 27 0 392 168
+2400 N 18 0 504 296
+2600 E

@@ -8,4 +8,8 @@
  * SteerDragon, ISLE 1000:4d4e */
 void input_steer(game_t *g);
 
+/* The keys and mouse buttons of one turn, and the steering, which some windows and an order to a unit skip.
+ * PlayerInput, ISLE 1000:5ddc */
+void input_player(game_t *g);
+
 #endif

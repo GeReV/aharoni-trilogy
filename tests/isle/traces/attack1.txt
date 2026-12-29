@@ -1,0 +1,59 @@
+# One attack after another on the first island, where no dragon comes.
+island 1
+race 0
+seed 71
+fast
+1 W 1
+6 N 27 0 160 344
+8 S turn 100
+10 N 20 1 260 334
+12 S attack 2
+52 S attack 2
+70 N 19 1 260 526
+92 S attack 2
+96 N 18 0 160 536
+130 N 21 1 340 654
+132 S attack 2
+172 S attack 2
+186 N 27 0 240 664
+190 N 24 1 484 366
+212 S attack 2
+250 N 23 1 484 494
+252 S attack 2
+276 N 18 0 384 376
+292 S attack 2
+310 N 26 1 708 462
+332 S attack 2
+366 N 27 0 384 504
+370 N 20 1 260 334
+372 S attack 2
+412 S attack 2
+430 N 19 1 260 526
+452 S attack 2
+456 N 18 0 608 472
+490 N 21 1 340 654
+492 S attack 2
+532 S attack 2
+546 N 27 0 160 344
+550 N 24 1 484 366
+572 S attack 2
+610 N 23 1 484 494
+612 S attack 2
+636 N 18 0 160 536
+652 S attack 2
+670 N 26 1 708 462
+692 S attack 2
+726 N 27 0 240 664
+730 N 20 1 260 334
+732 S attack 2
+772 S attack 2
+790 N 19 1 260 526
+812 S attack 2
+816 N 18 0 384 376
+850 N 21 1 340 654
+852 S attack 2
+892 S attack 2
+906 N 27 0 384 504
+910 N 24 1 484 366
+932 S attack 2
+940 E

@@ -1,0 +1,77 @@
+# After fifteen years the computer also raids the peasants.
+island 4
+race 0
+seed 74
+fast
+1 W 1
+5 N 33 0 216 344
+5 N 28 0 440 328
+5 N 29 0 472 488
+5 N 36 0 616 616
+5 N 34 0 664 312
+5 N 35 0 696 440
+5 N 27 0 256 344
+5 N 40 0 480 328
+5 N 30 0 512 488
+5 N 31 0 656 616
+6 N 27 0 176 344
+8 S turn 1100
+10 N 20 1 276 334
+12 S attack 2
+52 S attack 2
+70 N 19 1 500 318
+92 S attack 2
+96 N 18 0 400 328
+130 N 21 1 532 478
+132 S attack 2
+172 S attack 2
+186 N 27 0 432 488
+190 N 24 1 676 606
+212 S attack 2
+250 N 23 1 724 302
+252 S attack 2
+276 N 18 0 576 616
+292 S attack 2
+300 P
+310 N 26 1 756 430
+332 S attack 2
+366 N 27 0 624 312
+370 N 20 1 276 334
+372 S attack 2
+412 S attack 2
+430 N 19 1 500 318
+452 S attack 2
+456 N 18 0 656 440
+490 N 21 1 532 478
+492 S attack 2
+532 S attack 2
+546 N 27 0 176 344
+550 N 24 1 676 606
+572 S attack 2
+610 N 23 1 724 302
+612 S attack 2
+636 N 18 0 400 328
+652 S attack 2
+670 N 26 1 756 430
+692 S attack 2
+700 P
+726 N 27 0 432 488
+730 N 20 1 276 334
+732 S attack 2
+772 S attack 2
+790 N 19 1 500 318
+812 S attack 2
+816 N 18 0 576 616
+850 N 21 1 532 478
+852 S attack 2
+892 S attack 2
+906 N 27 0 624 312
+910 N 24 1 676 606
+932 S attack 2
+970 N 23 1 724 302
+972 S attack 2
+996 N 18 0 656 440
+1012 S attack 2
+1052 S attack 2
+1092 S attack 2
+1100 E

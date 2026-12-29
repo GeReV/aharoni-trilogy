@@ -1,0 +1,57 @@
+# The player's dragon spits on its own people and beside the other dragon; twice the money is short.
+island 3
+race 0
+seed 77
+fast
+1 W 1
+12 S money 0 3000
+40 N 27 0 136 376
+42 N 20 0 150 384
+44 N 21 0 164 392
+46 N 33 0 178 376
+48 N 25 0 192 384
+50 N 24 0 206 392
+52 N 22 0 220 376
+54 N 36 0 234 384
+80 S dragon 0 136 376
+81 D 48
+82 U 48
+85 P
+100 P
+110 P
+140 S dragon 0 146 376
+141 D 48
+142 U 48
+200 S dragon 0 156 376
+201 D 48
+202 U 48
+260 S dragon 0 166 376
+260 S dragon 1 226 436
+261 D 48
+262 U 48
+280 P
+320 S dragon 0 176 376
+321 D 48
+322 U 48
+380 S dragon 0 186 376
+380 S dragon 1 226 436
+381 D 48
+382 U 48
+440 S dragon 0 196 376
+441 D 48
+442 U 48
+443 S money 0 900
+500 S dragon 0 206 376
+501 D 48
+502 U 48
+504 S money 0 319
+560 S dragon 0 216 376
+561 D 48
+562 U 48
+620 S dragon 0 226 376
+621 D 48
+622 U 48
+680 S dragon 0 236 376
+681 D 48
+682 U 48
+700 E
