@@ -281,11 +281,30 @@ static void quitting_in_every_wait(const char *program)
     }
 }
 
+/* A sign lies over what is shown for a while; the page itself stays as it is. */
+static void a_sign_is_shown(void)
+{
+    static const uint8_t blank[SCREEN_W * SCREEN_H] = {0};
+
+    small_game_start(false);
+    wait_tick(&g);
+    CHECK(memcmp(headless_last_pixels(), blank, sizeof blank) == 0);
+    notice_set(&g.notice, "SCORES NOT SAVED", host_time_ms());
+    wait_tick(&g);
+    CHECK(memcmp(headless_last_pixels(), blank, sizeof blank) != 0);
+    CHECK(memcmp(g.renderer.pages[0], blank, sizeof blank) == 0);
+    headless_advance(NOTICE_MS);
+    wait_tick(&g);
+    CHECK(memcmp(headless_last_pixels(), blank, sizeof blank) == 0);
+}
+
 int main(int argc, char **argv)
 {
     if (argc == 2) {
         return run_child(argv[1]);
     }
+
+    a_sign_is_shown();
 
     the_pace();
     a_held_key_repeats();
