@@ -63,11 +63,16 @@ void render_copy_page(renderer_t *r, uint8_t from, uint8_t to)
 void render_copy_rect(renderer_t *r, uint8_t from, uint8_t to, int x, int y, int width, int height)
 {
     assert(from < PAGE_COUNT && to < PAGE_COUNT && from != to);
-    assert(x >= 0 && y >= 0 && width >= 0 && x + width <= SCREEN_W && y + height <= SCREEN_H);
 
-    for (int row = y; row < y + height; row++) {
-        size_t at = (size_t)row * SCREEN_W + (size_t)x;
-        memcpy(r->pages[to] + at, r->pages[from] + at, (size_t)width);
+    int left = larger(x, 0), right = smaller(x + width, SCREEN_W), bottom = smaller(y + height, SCREEN_H);
+
+    if (left >= right) {
+        return;
+    }
+
+    for (int row = larger(y, 0); row < bottom; row++) {
+        size_t at = (size_t)row * SCREEN_W + (size_t)left;
+        memcpy(r->pages[to] + at, r->pages[from] + at, (size_t)(right - left));
     }
 }
 

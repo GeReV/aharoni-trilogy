@@ -39,7 +39,8 @@ const uint8_t *render_shown_pixels(const renderer_t *r);
  * not. vga_CopyPage, ISLE 1d56:0a62 */
 void render_copy_page(renderer_t *r, uint8_t from, uint8_t to);
 
-/* To the same place on another page. vga_CopyRect, ISLE 1d56:09de */
+/* To the same place on another page. What is not on the screen is left out; the original's went on in the next row, or on
+ * the next page. vga_CopyRect, ISLE 1d56:09de */
 void render_copy_rect(renderer_t *r, uint8_t from, uint8_t to, int x, int y, int width, int height);
 
 /* Fills the view, which must be inside the map. vga_DrawMap, ISLE 1d56:00df */

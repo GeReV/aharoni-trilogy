@@ -8,6 +8,7 @@
 void game_quit(game_t *g)
 {
     images_free(&g->images);
+    host_set_mouse_mode(HOST_MOUSE_OFF);
     host_shutdown();
     exit(0);
 }
@@ -15,6 +16,7 @@ void game_quit(game_t *g)
 void game_fail(game_t *g, const char *message)
 {
     images_free(&g->images);
+    host_set_mouse_mode(HOST_MOUSE_OFF);
     host_shutdown();
     host_show_error(message);
     exit(1);

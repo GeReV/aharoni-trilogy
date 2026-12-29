@@ -12,7 +12,7 @@ games_add_executable(isle_dump_tool isle_game tests/isle/c/dump_tool.c src/host/
 games_add_executable(isle_dump_tables isle_game tests/isle/c/dump_tables.c)
 
 # With a host for each, as the game quits and waits through it.
-foreach(name keys mouse land object_table sound)
+foreach(name keys mouse land object_table sound wait choice window)
   games_add_test(isle_test_${name} isle_game tests/isle/c/test_${name}.c src/host/headless/host_headless.c)
 endforeach()
 

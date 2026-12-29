@@ -165,7 +165,7 @@ struct game {
     uint8_t last_tick; /* the clock at the end of the last wait */
     unsigned outside_lookups; /* objects, cells or sides that do not exist were asked for */
     int8_t language; /* language_t */
-    char side_names[1 + PEOPLE_COUNT][NAME_SIZE]; /* the player's, then the peoples' */
+    uint8_t side_names[1 + PEOPLE_COUNT][NAME_SIZE]; /* Pascal strings: the player's, then the peoples' */
     area_t areas[MAX_AREAS];
     int16_t area_count;
     int16_t line_width; /* for text at the right */
