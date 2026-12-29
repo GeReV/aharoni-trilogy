@@ -113,6 +113,13 @@ def test_compare_ignores_what_is_not_compared(tmp_path):
     assert printed.strip() == "same: 1 steps, 1 dumps, 1 calls"
 
 
+def test_mask_covers_what_is_compared():
+    mask = tf.compared_mask()
+    assert len(mask) == tf.RECORD_SIZE
+    for f in tf.fields():
+        assert mask[f.offset:f.offset + f.size] == (b"\xff" if f.compared else b"\0") * f.size, f.name
+
+
 def test_compare_notices_length(tmp_path):
     code, printed = compare(tmp_path, {"records": [record()] * 3}, {"records": [record()] * 2})
     assert code == 1 and "3" in printed and "2" in printed

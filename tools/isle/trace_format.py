@@ -133,6 +133,11 @@ def fields() -> list[Field]:
     return list(_FIELDS)
 
 
+def compared_mask() -> bytes:
+    """As long as a record: FF for the bytes that are compared, 0 for the others."""
+    return b"".join((b"\xff" if f.compared else b"\0") * f.size for f in _FIELDS)
+
+
 def _chunks(path: Path, size: int) -> list[bytes]:
     data = Path(path).read_bytes()
     if len(data) % size != 0:

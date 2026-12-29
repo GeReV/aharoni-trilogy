@@ -37,12 +37,12 @@ def label(field: tf.Field, height: int) -> str:
 def compare_states(ref: list[bytes], ours: list[bytes]) -> str | None:
     compared = [f for f in tf.fields() if f.compared]
     by_name = {f.name: f for f in compared}
+    # Bytes that are not compared differ at almost every step: without the mask all fields are read at every one.
+    mask = int.from_bytes(tf.compared_mask(), "little")
     for step, (a, b) in enumerate(zip(ref, ours), 1):
-        if a == b:
+        if a == b or (int.from_bytes(a, "little") ^ int.from_bytes(b, "little")) & mask == 0:
             continue
         wrong = [f for f in compared if f.read(a) != f.read(b)]
-        if not wrong:
-            continue
         height = by_name["map_height"].read(a)
         lines = [f"  {label(f, height)}: original {f.read(a)}, C {f.read(b)}" for f in wrong[:MAX_LINES]]
         if len(wrong) > MAX_LINES:
