@@ -256,6 +256,37 @@ static void ships_have_three_flags(void)
     ship(0, MODE_SHIP_REAR, NULL);
 }
 
+/* The turn goes below 0 after 32767. The remainder is then below 0 too, and the flag is a picture before the first. */
+static void late_flags(void)
+{
+    object_t *home = start(KIND_HOME);
+    const image_view_t *view = &images.map[FLAG - 3].view;
+    int found = 0;
+
+    look.turn_mod4 = -3;
+    home->owner = OWNER_PLAYER;
+    object_draw(&r, &images, objects, 1, &look, camera);
+
+    for (int i = 0; i < SCREEN_W * SCREEN_H - 1; i++) {
+        found += r.pages[0][i] == view->pixels[0] && r.pages[0][i + 1] == view->pixels[1];
+    }
+
+    CHECK(found == 1);
+    start(KIND_SHIP);
+    look.turn = -5;
+    object_draw(&r, &images, objects, 1, &look, camera);
+}
+
+static void numbers_without_a_picture(void)
+{
+    static const int numbers[] = {-1, -30000, IMAGE_COUNT, 32767};
+
+    for (size_t i = 0; i < sizeof numbers / sizeof numbers[0]; i++) {
+        start(KIND_HOME)->image = (int16_t)numbers[i];
+        CHECK(is_drawn());
+    }
+}
+
 int main(void)
 {
     make_pictures();
@@ -268,5 +299,7 @@ int main(void)
     buildings_have_flags();
     damaged_buildings_have_cracks();
     ships_have_three_flags();
+    late_flags();
+    numbers_without_a_picture();
     return check_result();
 }

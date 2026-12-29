@@ -129,9 +129,10 @@ static int step_aside(const object_t *object)
     }
 }
 
+/* The turn can be below 0, and then so is its remainder: the original shows the three pictures before the flags. */
 static const sprite_t *flag_of(const images_t *images, const object_t *object, int phase)
 {
-    assert(object->owner <= OWNER_COMPUTER && phase >= 0 && phase < 4);
+    assert(object->owner <= OWNER_COMPUTER && phase > -4 && phase < 4);
     return &images->map[object->owner * SIDE_IMAGES + FIRST_FLAG + phase];
 }
 
@@ -165,8 +166,11 @@ void object_draw(renderer_t *r,
         image += SET_HIGHLIGHTED * SIDE_IMAGES;
     }
 
-    /* The original stops the program here with "Error #4". assets_load lets no such number in. */
-    assert(image >= 0 && image < IMAGE_COUNT);
+    /* The original stops the program here with "Error #4". */
+    if (image < 0 || image >= IMAGE_COUNT) {
+        return;
+    }
+
     render_on_map(r, &images->map[image], x, y, object->facing, camera);
 
     if (object->kind >= KIND_HOME && object->kind <= KIND_HEALING) {

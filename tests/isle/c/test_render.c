@@ -275,6 +275,10 @@ static void animate(void)
     animates(COLUMNS - 21, ROWS - 13, 4, 3, COLUMNS - 1, ROWS - 1);
     animates(COLUMNS - 20, ROWS - 12, 6 + 4, 3, COLUMNS - 1,
              ROWS - 1); /* the last place of the map: one column and row less */
+    tiles.infos[1].first = 5;
+    animates(0, 0, -5, 3, 20, 12); /* 5 + (-2) % 3: division goes towards zero, as in Pascal */
+    animates(0, 0, -7, 5, 20, 12);
+    tiles.infos[1].first = 1;
 }
 
 /* ---- boxes and text ---- */

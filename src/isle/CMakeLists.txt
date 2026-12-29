@@ -1,5 +1,5 @@
 # Dragon Isles. C files are named from the project's root, except in GLOB.
-file(GLOB isle_sources CONFIGURE_DEPENDS render/*.c extract/*.c)
+file(GLOB isle_sources CONFIGURE_DEPENDS render/*.c extract/*.c game/*.c)
 add_library(isle_game STATIC ${isle_sources})
 target_link_libraries(isle_game PUBLIC games_common)
 games_set_warnings(isle_game)
@@ -9,6 +9,13 @@ games_add_test(isle_test_extract isle_game tests/isle/c/test_extract.c src/host/
 
 # For the Python tests.
 games_add_executable(isle_dump_tool isle_game tests/isle/c/dump_tool.c src/host/files.c)
+games_add_executable(isle_dump_tables isle_game tests/isle/c/dump_tables.c)
+
+# With a host for each, as the game quits and waits through it.
+foreach(name keys mouse land object_table sound)
+  games_add_test(isle_test_${name} isle_game tests/isle/c/test_${name}.c src/host/headless/host_headless.c)
+endforeach()
+
 games_add_test(isle_test_render isle_game tests/isle/c/test_render.c)
 games_add_test(isle_test_objects isle_game tests/isle/c/test_objects.c)
 

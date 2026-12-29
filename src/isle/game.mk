@@ -10,7 +10,7 @@ GAME_SETTINGS += ISLE_DECOMP ISLE_DATA
 
 ISLE_ASSETS := build/assets/isle
 ISLE_DOS_DIR := $(DOS)/isle
-ISLE_DOS_GAME := $(call dos_objects,$(wildcard src/isle/render/*.c src/isle/extract/*.c))
+ISLE_DOS_GAME := $(call dos_objects,$(wildcard src/isle/render/*.c src/isle/extract/*.c src/isle/game/*.c))
 ISLE_DOS_APP := $(call dos_objects,$(wildcard src/isle/app/*.c))
 ISLE_DOS_VIEWER := $(call dos_objects,$(wildcard src/isle/viewer/*.c))
 
