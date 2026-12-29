@@ -1,0 +1,15 @@
+# Island 8 with a player who does nothing.
+island 8
+200 P
+400 P
+600 P
+800 P
+1000 P
+1200 P
+1400 P
+1600 P
+1800 P
+2000 P
+2200 P
+2400 P
+2600 E

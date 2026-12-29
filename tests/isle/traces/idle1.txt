@@ -1,0 +1,8 @@
+# Island 1 with a player who does nothing.
+island 1
+100 P
+200 P
+300 P
+400 P
+500 P
+600 E

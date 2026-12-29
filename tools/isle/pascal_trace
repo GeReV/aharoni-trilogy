@@ -1,0 +1,286 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+# pascal_trace: play a script on the original Dragon Isles and record its state at every wait.
+#
+# Why it exists: the C game must match the original exactly. This builds a copy of the Pascal sources from
+# dragonisles-decomp, in this project's build/ folder, whose keys and mouse come from a script, whose random seed is
+# fixed, which never waits for the clock, and which has no sound but notes what it would play. It runs unattended in
+# DOSBox-X. dragonisles-decomp itself is only read.
+#
+# Usage: tools/isle/pascal_trace SCRIPT --out DIR [--files FOLDER] [--no-cache] [--cycles N]
+#   Writes STATE.BIN, PIX.BIN, CALLS.BIN and the game's SCORE.DAT and SLOT?.SAV into DIR (tools/isle/trace_format.py).
+#   --files FOLDER  SCORE.DAT and SLOT?.SAV to start with (default: none)
+#   --no-cache      run even if build/traces/isle/ref/ has this result already
+#   --cycles N      DOSBox-X's speed (default max); the result must not depend on it
+#   ISLE_DECOMP names the dragonisles-decomp folder (default ../dragonisles-decomp), ISLE_DATA the game's files.
+# Exit codes: 0 done, 1 build or run failed, 2 usage, 3 dragonisles-decomp, its tools or the game's files are missing.
+import argparse
+import fcntl
+import hashlib
+import lzma
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import trace_format as tf  # noqa: E402
+from decomp import DATA_FILES, DECOMP, ROOT, data_file, missing, run_dos  # noqa: E402
+from dosbox import DosError  # noqa: E402
+
+REF = ROOT / "tools" / "isle" / "pascal_ref"
+BUILD = ROOT / "build" / "pascal" / "isle"
+CACHE = ROOT / "build" / "traces" / "isle" / "ref"
+SOURCES = ["ISLE.PAS", "MAIN1.INC", "MAIN2.INC", "MAIN3.INC", "MAIN4.INC", "ENGINE.PAS", "SCREENS.PAS", "UNIT4.PAS",
+           "LANG.PAS", "SOUND.PAS", "MOUSE.PAS", "KBD.PAS", "VGA.PAS"]
+RUN_SECONDS = 500
+RESULTS = ("STATE.BIN", "PIX.BIN", "CALLS.BIN")
+
+STUBS = "".join(f"procedure {head};\nbegin\nend;\n\n" for head in
+                ("SetPit", "TimerSetRate(Divisor: Word)", "TimerInstall", "TimerRemove", "Int8Handler"))
+CHOICE_LOOP = "  repeat\n    if KeyWaiting then\n    begin\n      ReadKey;\n"
+
+
+def clock_wait(condition: str, place: int) -> tuple[str, str, int]:
+    return (f"  while Abs(Mem[$40:$6C] - LastTick) < {condition} do;\n\n  LastTick := Mem[$40:$6C];\n",
+            f"  Kbd.StepHook({place});\n", 1)
+
+
+def logged(head: str, arguments: str, call: int) -> tuple[re.Pattern, str, int]:
+    """The body of a routine of the sound unit begins with a note of its call."""
+    pattern = re.compile(r"(?<=\n)" + re.escape(head) + r"\nbegin\n(?!end)")
+    return pattern, f"{head}\nbegin\n  Kbd.LogCall({call}, {arguments});\n", 1
+
+
+# (old, new, how many times old occurs); old may be a compiled regular expression
+EDITS = {
+    "ENGINE.PAS": [
+        ("  Randomize;\n", "  RandSeed := Kbd.Seed;\n", 1),
+        clock_wait("GameSpeed + 1", 0),
+        clock_wait("2", 1),
+        clock_wait("1", 2),
+        ("Text[Pos]);\n    until KeyWaiting;\n", "Text[Pos]);\n      Kbd.StepHook(3);\n    until KeyWaiting;\n", 1),
+        (CHOICE_LOOP, CHOICE_LOOP.replace("repeat\n", "repeat\n    Kbd.StepHook(3);\n\n"), 1),
+    ],
+    "MAIN1.INC": [
+        (CHOICE_LOOP, CHOICE_LOOP.replace("repeat\n", "repeat\n    Kbd.StepHook(3);\n\n"), 1),
+        ("  Delay(200);\n", "", 1),
+    ],
+    "MAIN2.INC": [("  Delay(200);\n", "", 1)],
+    "MAIN3.INC": [("    Str(MemAvail, S);\n", "    Str(0, S);\n", 1)],
+    "MAIN4.INC": [
+        ("    NewGameScreen;\n",
+         "    if Kbd.StartIsland = 0 then\n      NewGameScreen\n    else\n    begin\n"
+         "      Settings.PlayerName := 'TRACE';\n      SideNames[0] := Settings.PlayerName;\n"
+         "      Players[0].Colour := Kbd.Flag;\n      Players[0].Race := Kbd.Race;\n    end;\n\n", 1),
+        ("    Island := 1;\n", "    Island := 1;\n\n    if Kbd.StartIsland <> 0 then\n      Island := Kbd.StartIsland;\n\n", 1),
+        ("  if not FromFile then\n", "  if not FromFile and (Kbd.StartIsland = 0) then\n", 1),
+        ("      ComputerTurn;\n      EnemyAlive := False;\n      AnyReserve := False;\n\n"
+         "      for I := 1 to Acn do\n        ObjectTurn(I);\n",
+         "      if Kbd.Still = 0 then\n        ComputerTurn;\n\n      EnemyAlive := Kbd.Still <> 0;\n"
+         "      AnyReserve := False;\n\n      if Kbd.Still = 0 then\n        for I := 1 to Acn do\n"
+         "          if (Kbd.Peaceful = 0) or not (Objects[I].Kind in [KIND_MONK..KIND_SPY]) then\n"
+         "            ObjectTurn(I);\n", 1),
+    ],
+    "MOUSE.PAS": [
+        ("  GetIntVec($33, Vector);\n", "", 1),
+        ("  if (Vector = nil) or (Mem[TWords(Vector)[0]:TWords(Vector)[1]] = $CF) then\n",
+         "  if Kbd.UseMouse = 0 then\n", 1),
+        ("  Intr($33, Regs);\n", "  Kbd.Driver(Regs.AX, Regs.BX, Regs.CX, Regs.DX);\n", 1),
+        ("begin\n  if KeyControl then\n    Exit;  { without a result }\n",
+         "begin\n  ButtonDown := False;\n\n  if KeyControl then\n    Exit;\n", 1),
+        ("begin\n  DrawnX := 160;\n", "begin\n  ChooseArea := 0;\n  DrawnX := 160;\n", 1),
+        ("        repeat\n        until KeyWaiting;\n", "        repeat\n          Kbd.StepHook(3);\n        until KeyWaiting;\n", 1),
+        ("  repeat\n    GetPos(MouseX, MouseY);\n", "  repeat\n    Kbd.StepHook(3);\n    GetPos(MouseX, MouseY);\n", 1),
+        ("        while ButtonDown(1) do;\n", "        while ButtonDown(1) do\n          Kbd.StepHook(3);\n", 1),
+    ],
+    "SOUND.PAS": [
+        ("uses Dos, Crt;", "uses Dos, Crt, Kbd;", 1),
+        (re.compile(r"procedure SetPit; external;.*?procedure Int8Handler; external;\n", re.S),
+         "var\n  NoPort: array[0..255] of Byte;\n\n" + STUBS, 1),
+        (re.compile(r"  inline\(\n    \$50/.*?\$5A\);[^\n]*\n", re.S), "", 1),
+        (re.compile(r"\bPort\["), "NoPort[", 22),
+        logged("procedure PlayTrack(TrackNo: Integer; Force, Again: Boolean);", "Lo(TrackNo), Ord(Force), Ord(Again)", 0),
+        logged("procedure PlayEffect(Effect: Byte; Volume: Integer);", "Effect, Lo(Volume), Hi(Volume)", 1),
+        logged("procedure PlayTune(TuneNo: Integer);", "Lo(TuneNo), 0, 0", 2),
+        logged("procedure StopTune;", "0, 0, 0", 3),
+        logged("procedure ToggleMusic;", "0, 0, 0", 4),
+    ],
+    "ISLE.PAS": [
+        ("{$I MAIN4.INC}\n", "{$I MAIN4.INC}\n{$I TRACE.INC}\n", 1),
+        ("begin\n  StartUp;\n", "begin\n  trace_Init;\n  StartUp;\n", 1),
+        ("  FastScrolls := 0;\n", "  FastScrolls := Kbd.Fast;\n  DetailLevel := Kbd.Detail;\n", 1),
+        ("  Intro;\n  MainMenu;\n  Quit('done', False);\n",
+         "  if Kbd.Intro <> 0 then\n    Intro;\n\n  if Kbd.StartIsland <> 0 then\n    PlayGame(False)\n  else\n"
+         "    MainMenu;\n\n  Kbd.CloseFiles;\n", 1),
+    ],
+}
+
+
+class TraceError(Exception):
+    pass
+
+
+def read_source(name: str) -> str:
+    # Latin-1 keeps every byte as it is, whatever the encoding of the comments.
+    return (DECOMP / "src" / name).read_bytes().decode("latin-1").replace("\r\n", "\n")
+
+
+def traced_sources() -> dict[str, str]:
+    texts = {name: read_source(name) for name in SOURCES}
+    for name, edits in EDITS.items():
+        for old, new, count in edits:
+            found = len(old.findall(texts[name])) if isinstance(old, re.Pattern) else texts[name].count(old)
+            if found != count:
+                shown = old.pattern if isinstance(old, re.Pattern) else old
+                raise TraceError(f"{name} has changed: expected {count} of {shown[:80]!r}, found {found}")
+            if isinstance(old, re.Pattern):
+                texts[name] = old.sub(lambda _: new, texts[name])
+            else:
+                texts[name] = texts[name].replace(old, new)
+
+    # The stand-in keyboard unit keeps the original's constants.
+    original = texts["KBD.PAS"]
+    start = original.index("const\n  { scan codes")
+    constants = original[start:original.index("\nvar\n", start)]
+    texts["KBD.PAS"] = (REF / "KBD.PAS").read_text().replace("(*CONSTANTS*)", constants)
+    texts["TRACE.INC"] = (REF / "TRACE.INC").read_text()
+    return texts
+
+
+def build(texts: dict[str, str]) -> Path:
+    """Compile the traced copy, unless the last build used the same sources. Returns the EXE. Runs side by side take
+    turns here."""
+    digest = hashlib.sha256(repr(sorted(texts.items())).encode()).hexdigest()
+    BUILD.mkdir(parents=True, exist_ok=True)
+    exe, stamp = BUILD / "out" / "ISLE.EXE", BUILD / "built-from"
+    with open(BUILD / "lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if exe.exists() and stamp.exists() and stamp.read_text() == digest:
+            return exe
+        stamp.unlink(missing_ok=True)
+        shutil.rmtree(BUILD / "src", ignore_errors=True)
+        (BUILD / "src").mkdir()
+        for name, text in texts.items():
+            (BUILD / "src" / name).write_bytes(text.replace("\n", "\r\n").encode("latin-1"))
+        result = subprocess.run(
+            [sys.executable, str(DECOMP / "scripts/pasbuild"), str(BUILD / "src/ISLE.PAS"), "--out", str(BUILD / "out")],
+            capture_output=True, text=True, timeout=400, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+        if result.returncode != 0 or not exe.exists():
+            raise TraceError(f"the traced copy does not compile:\n{result.stderr.strip()}\n{result.stdout.strip()}")
+        stamp.write_text(digest)
+    return exe
+
+
+def play(folder: Path, cycles: str) -> None:
+    """Run ISLE.EXE in folder, unattended. Raises TraceError if it does not end by itself."""
+    try:
+        output = run_dos(folder, "ISLE.EXE", seconds=RUN_SECONDS, cycles=cycles)
+    except DosError as e:
+        raise TraceError(f"{e}; does the script end with E?") from None
+    result = folder / "RESULT.TXT"
+    output += result.read_text("cp862").strip() if result.exists() else ""
+    if output:
+        raise TraceError(f"the game stopped: {output}")
+    if not (folder / "STATE.BIN").exists():
+        raise TraceError("the game wrote nothing")
+
+
+def start_files(folder: Path | None) -> dict[str, bytes]:
+    if folder is None:
+        return {}
+    if not folder.is_dir():
+        raise TraceError(f"{folder} is no folder")
+    return {name: (folder / name).read_bytes() for name in tf.GAME_FILES if (folder / name).exists()}
+
+
+def trace(script_text: str, files: dict[str, bytes], use_cache: bool, cycles: str) -> Path:
+    texts = traced_sources()
+    digest = hashlib.sha256(repr([sorted(texts.items()), sorted(files.items())]).encode())
+    for part in (script_text.encode(), *(data_file(n).read_bytes() for n in DATA_FILES)):
+        digest.update(hashlib.sha256(part).digest())
+    cached = CACHE / digest.hexdigest()[:24]
+    if use_cache and (cached / "DONE").exists():
+        return cached
+
+    exe = build(texts)
+    with tempfile.TemporaryDirectory(prefix="trace.") as name:
+        folder = Path(name)
+        shutil.copyfile(exe, folder / "ISLE.EXE")
+        for data in DATA_FILES:
+            shutil.copyfile(data_file(data), folder / data)
+        for file, content in files.items():
+            (folder / file).write_bytes(content)
+        settings = script_text.split("\n")[0].split()
+        (folder / "SETUP.DAT").write_bytes(bytes([int(settings[2]), 1 + int(settings[1])]))
+        (folder / "SCRIPT.TXT").write_bytes(script_text.replace("\n", "\r\n").encode("ascii"))
+        play(folder, cycles)
+        CACHE.mkdir(parents=True, exist_ok=True)
+        fresh = Path(tempfile.mkdtemp(prefix="new.", dir=CACHE))
+        for result in RESULTS:
+            (fresh / f"{result}.xz").write_bytes(lzma.compress((folder / result).read_bytes(), preset=1))
+        for file in tf.GAME_FILES:
+            if (folder / file).exists():
+                shutil.copyfile(folder / file, fresh / file)
+        (fresh / "DONE").write_text("")
+    shutil.rmtree(cached, ignore_errors=True)
+    fresh.rename(cached)
+    return cached
+
+
+USAGE = ("usage: tools/isle/pascal_trace SCRIPT --out DIR [--files FOLDER] [--no-cache] [--cycles N]\n"
+         "  --out DIR       where STATE.BIN, PIX.BIN, CALLS.BIN, SCORE.DAT and SLOT?.SAV go\n"
+         "  --files FOLDER  SCORE.DAT and SLOT?.SAV to start with (default: none)\n"
+         "  --no-cache      run even if the result is in build/traces/isle/ref/\n"
+         "  --cycles N      DOSBox-X's speed, default max\n")
+
+
+class Parser(argparse.ArgumentParser):
+    def print_help(self, file=None):
+        print(USAGE, end="", file=file or sys.stdout)
+
+    def error(self, message):
+        print(USAGE, end="", file=sys.stderr)
+        print(f"pascal_trace: {message}", file=sys.stderr)
+        sys.exit(2)
+
+
+def main(argv: list[str]) -> int:
+    ap = Parser(prog="pascal_trace")
+    ap.add_argument("script", type=Path)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--files", type=Path)
+    ap.add_argument("--no-cache", action="store_true")
+    ap.add_argument("--cycles", default="max")
+    args = ap.parse_args(argv)
+    if missing():
+        print(f"pascal_trace: {missing()}", file=sys.stderr)
+        return 3
+    try:
+        script_text = tf.compile_script(args.script.read_text())
+        result = trace(script_text, start_files(args.files), not args.no_cache, args.cycles)
+        args.out.mkdir(parents=True, exist_ok=True)
+        for name in RESULTS:
+            (args.out / name).write_bytes(lzma.decompress((result / f"{name}.xz").read_bytes()))
+        for name in tf.GAME_FILES:
+            (args.out / name).unlink(missing_ok=True)
+            if (result / name).exists():
+                shutil.copyfile(result / name, args.out / name)
+    except ValueError as e:
+        print(f"pascal_trace: {args.script}: {e}", file=sys.stderr)
+        return 2
+    except (TraceError, OSError, subprocess.TimeoutExpired) as e:
+        print(f"pascal_trace: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
