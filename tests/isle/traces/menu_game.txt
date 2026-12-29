@@ -1,0 +1,40 @@
+# A new game from the main menu, given up at once: its result is better than all others, and is lost. Then the table, and the end.
+seed 109
+fast
+1 W 28
+1 W 30
+1 W 49
+1 W 49
+1 W 30
+1 W 28
+1 W 28
+1 W 28
+1 W 28
+60 D 88
+62 U 88
+90 D 88
+92 U 88
+330 D 88
+332 U 88
+350 S score 99999
+350 P
+350 W 80
+350 W 80
+350 W 80
+350 W 80
+350 W 80
+350 W 80
+350 W 28
+350 W 28
+350 W 28
+350 W 80
+350 W 80
+350 W 28
+350 W 28
+350 W 80
+350 W 80
+350 W 80
+350 W 28
+350 D 24
+352 U 24
+505 E

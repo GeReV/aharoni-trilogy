@@ -1,0 +1,26 @@
+# An island lost: nobody has landed when the time for it is over. The result comes into the table.
+island 2
+race 2
+flag 2
+seed 105
+mouse
+1 W 1
+18 S score 5000
+18 S turn 380
+48 P
+58 D 88
+60 U 88
+88 D 88
+90 U 88
+118 D 88
+120 U 88
+148 D 88
+150 U 88
+178 D 88
+180 U 88
+208 D 88
+210 U 88
+238 D 88
+240 U 88
+268 P
+473 E

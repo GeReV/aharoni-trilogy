@@ -14,8 +14,8 @@
 #include "isle/game/object_table.h"
 #include "isle/game/picture.h"
 #include "isle/game/reports.h"
+#include "isle/game/results.h"
 #include "isle/game/scenes.h"
-#include "isle/game/scores.h"
 #include "isle/game/slots.h"
 #include "isle/game/tables.h"
 #include "isle/game/text_input.h"
@@ -24,13 +24,13 @@
 #include "isle/game/window.h"
 
 enum {
-    PATH_SIZE = 1024,
     STARS = 200,
     PICTURE_LEVEL = 90, /* of difficulty, and then of the races */
     PICTURE_RACE = 93,
     PICTURE_FIGHT = 93,
     PICTURE_NAME = 94,
     FIRST_CHOICE = 2,
+    STORY_ENDING = 13,
     MESSAGE_30_YEARS = 55,
     MESSAGE_400_YEARS = 56,
     WARNING_VOLUME = 100
@@ -69,25 +69,6 @@ static int choose(game_t *g, int count)
     } while (choice < FIRST_CHOICE || choice >= FIRST_CHOICE + count);
 
     return choice - FIRST_CHOICE;
-}
-
-/* ---- scores ---- */
-
-static void find_scores(const game_t *g, char path[PATH_SIZE])
-{
-    snprintf(path, PATH_SIZE, "%s/score.dat", g->folder);
-}
-
-static void load_scores(game_t *g)
-{
-    char path[PATH_SIZE];
-
-    find_scores(g, path);
-
-    if (scores_load(&g->scores, path, (language_t)g->language) == SCORES_FOREIGN) {
-        g->scores_locked = true;
-        notice_set(&g->notice, "SCORE FILE IS FOREIGN", host_time_ms());
-    }
 }
 
 /* ---- a new game ---- */
@@ -394,6 +375,35 @@ static bool begin_game(game_t *g, bool from_file)
     return slots_load(g, true);
 }
 
+/* One island after another, until the player gives up, or loses one, or has won them all. */
+static void play_islands(game_t *g, bool loaded)
+{
+    while (true) {
+        play_island(g, loaded);
+        loaded = false;
+        g->island++;
+
+        if (g->island_result == RESULT_WON && g->island == LAST_ISLAND) {
+            scene_clear(g);
+            scene_ending(g, TUNE_SCORES, STORY_ENDING);
+            return;
+        }
+
+        /* The original looks for an island 11, which only a cheat can lead to. */
+        if (g->island_result == RESULT_QUIT || (g->island > LAST_ISLAND && g->island_result != RESULT_LOST)) {
+            return;
+        }
+
+        if (g->island_result != RESULT_SKIPPED) {
+            results_end_island(g);
+        }
+
+        if (g->island_result == RESULT_LOST) {
+            return;
+        }
+    }
+}
+
 /* PlayGame, ISLE 1000:bb85 */
 static void play_game(game_t *g, bool from_file)
 {
@@ -413,7 +423,8 @@ static void play_game(game_t *g, bool from_file)
 
     scene_clear(g);
     colors_set_game(&g->colors);
-    play_island(g, from_file);
+    play_islands(g, from_file);
+    results_enter_score(g);
 }
 
 /* ---- the main menu ---- */
@@ -605,7 +616,7 @@ static void start(game_t *g, const assets_t *assets, const game_options_t *optio
     sound_init(&g->sound, options->speaker ? DEVICE_SPEAKER : DEVICE_ADLIB);
     g->sound.effects_on = true;
     set_language(g, options->hebrew ? HEBREW : ENGLISH);
-    load_scores(g);
+    results_load_scores(g);
 }
 
 int game_run(const assets_t *assets, const game_options_t *options)

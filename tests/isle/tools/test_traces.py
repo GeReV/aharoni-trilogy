@@ -214,7 +214,7 @@ def score_table():
     return b"".join(rows)
 
 
-START_FILES = {"menu_hebrew.txt": {"SCORE.DAT": score_table()}}
+START_FILES = {name: {"SCORE.DAT": score_table()} for name in ("menu_hebrew.txt", "win_all.txt", "lose.txt", "quit.txt")}
 # Saved games of the original's players; the slots left out are the empty ones.
 START_SLOTS = {"load_menu.txt": (1, 2, 3, 5), "load_play.txt": (4, 5)}
 
@@ -253,3 +253,15 @@ def test_trace_matches(script, tmp_path, assets):
     if script in NOT_YET:
         pytest.skip(f"the C game cannot play {NOT_YET[script]} yet")
     compare_with_original(TRACES / script, tmp_path, assets, start_files(script))
+
+
+def test_after_the_last_island_the_game_ends(tmp_path, assets):
+    """Only a cheat leads there, and the original looks for an island 11."""
+    script = "island 10\nseed 1\n10 D 8\n11 U 8\n300 E\n"
+    compiled = tmp_path / "script.txt"
+    compiled.write_text(tf.compile_script(script))
+    result = subprocess.run([built.program("isle_trace_main"), compiled, assets, tmp_path], capture_output=True, text=True,
+                            timeout=60)
+    assert result.returncode == 0, result.stderr
+    records = tf.records(tmp_path / "STATE.BIN")
+    assert len(records) < 30

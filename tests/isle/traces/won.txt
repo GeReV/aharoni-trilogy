@@ -1,0 +1,60 @@
+# An island won as it should be: nothing of the other side is left. Then the way to the next one.
+island 1
+seed 110
+fast
+20 S hp 1 0
+20 S hp 5 0
+20 S hp 8 0
+20 S hp 11 0
+20 S hp 14 0
+20 S hp 17 0
+20 S score 77
+21 S hp 2 0
+21 S hp 6 0
+21 S hp 9 0
+21 S hp 12 0
+21 S hp 15 0
+21 S hp 18 0
+22 S hp 3 0
+22 S hp 7 0
+22 S hp 10 0
+22 S hp 13 0
+22 S hp 16 0
+200 S hp 1 0
+201 S hp 2 0
+202 S hp 3 0
+203 S hp 5 0
+204 S hp 6 0
+205 S hp 7 0
+206 S hp 8 0
+207 S hp 9 0
+208 S hp 10 0
+209 S hp 11 0
+210 S hp 12 0
+211 S hp 13 0
+212 S hp 14 0
+213 S hp 15 0
+214 S hp 16 0
+215 S hp 17 0
+216 S hp 18 0
+300 D 88
+300 U 88
+360 D 88
+360 U 88
+420 D 88
+420 U 88
+480 D 88
+480 U 88
+540 D 88
+540 U 88
+600 D 88
+600 U 88
+660 D 88
+660 U 88
+720 D 88
+720 U 88
+780 D 88
+780 U 88
+840 D 88
+840 U 88
+900 E

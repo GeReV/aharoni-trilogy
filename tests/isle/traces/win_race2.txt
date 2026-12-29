@@ -1,0 +1,78 @@
+# Islands won by the cheat key with fights won and lost before, and the bonus for them; race 2.
+island 3
+race 2
+flag 3
+seed 103
+fast
+hebrew
+card speaker
+1 W 1
+30 S fights 3 1
+30 S years 120
+30 S score 1234
+40 W 1
+40 W 28
+40 D 9
+42 U 9
+43 P
+140 P
+540 W 1
+540 D 88
+542 U 88
+580 D 88
+582 U 88
+620 D 88
+622 U 88
+660 D 88
+662 U 88
+700 D 88
+702 U 88
+740 D 88
+742 U 88
+780 S fights 14 0
+780 S years 200
+790 W 1
+790 W 28
+790 D 9
+792 U 9
+810 D 88
+812 U 88
+819 D 88
+821 U 88
+828 D 88
+830 U 88
+837 D 88
+839 U 88
+846 D 88
+848 U 88
+855 D 88
+857 U 88
+864 D 88
+866 U 88
+873 D 88
+875 U 88
+882 D 88
+884 U 88
+891 D 88
+893 U 88
+920 P
+1040 S fights 0 5
+1040 S years 150
+1050 W 1
+1050 W 28
+1050 D 9
+1052 U 9
+1070 D 88
+1072 U 88
+1140 D 88
+1142 U 88
+1210 D 88
+1212 U 88
+1280 D 88
+1282 U 88
+1350 D 88
+1352 U 88
+1420 D 88
+1422 U 88
+1490 P
+1495 E

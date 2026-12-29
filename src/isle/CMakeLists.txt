@@ -27,6 +27,10 @@ games_add_executable(isle_test_saves isle_game tests/isle/c/test_saves.c src/hos
   src/host/headless/host_headless.c)
 add_test(NAME isle_test_saves COMMAND isle_test_saves ${CMAKE_CURRENT_BINARY_DIR}/isle_test_saves.dir)
 
+games_add_executable(isle_test_results isle_game tests/isle/c/test_results.c src/host/files.c
+  src/host/headless/host_headless.c)
+add_test(NAME isle_test_results COMMAND isle_test_results ${CMAKE_CURRENT_BINARY_DIR}/isle_test_results.dir)
+
 games_add_test(isle_test_render isle_game tests/isle/c/test_render.c)
 games_add_test(isle_test_objects isle_game tests/isle/c/test_objects.c)
 

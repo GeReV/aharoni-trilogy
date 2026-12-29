@@ -1,0 +1,23 @@
+# The island given up in the options, at first not really. The result comes into the table.
+island 1
+seed 106
+mouse
+1 W 1
+18 S score 7000
+18 C 150 143
+18 C 178 105
+18 D 24
+19 U 24
+48 C 150 143
+48 C 118 105
+48 D 24
+49 U 24
+78 D 88
+80 U 88
+108 D 88
+110 U 88
+138 D 88
+140 U 88
+168 D 88
+170 U 88
+303 E
