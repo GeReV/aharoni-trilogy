@@ -1,0 +1,33 @@
+# The dragon by mouse: it follows the pointer, which cannot leave its surroundings.
+island 3
+mouse
+seed 34
+still
+1 W 1
+12 M 60 0
+14 M 200 90
+20 P
+30 M -300 -90
+40 P
+50 M 5 3
+60 M 300 0
+61 M 300 0
+62 M 300 0
+63 M 300 0
+64 M 300 0
+65 M 300 0
+66 M 300 0
+80 P
+90 M 0 99
+91 M 0 99
+92 M 0 99
+93 M 0 99
+94 M 0 99
+95 M 0 99
+120 P
+140 M -300 -99
+141 M -300 -99
+142 M -300 -99
+143 M -300 -99
+160 P
+200 E

@@ -1,0 +1,54 @@
+# Every kind of building, set up and falling: shot down, not paid for, and as a site that nobody builds on.
+island 6
+race 1
+seed 32
+peaceful
+1 W 1
+10 S dragon 0 400 700
+20 N 27 0 300 700
+20 N 28 0 340 700
+20 N 29 0 380 700
+20 N 30 0 420 700
+20 N 31 0 460 700
+20 N 32 0 300 760
+20 N 33 0 340 760
+20 N 34 0 380 760
+20 N 35 0 420 760
+20 N 36 0 460 760
+20 N 39 0 300 640
+20 N 40 0 380 640
+40 P
+45 N 18 0 460 640
+50 N 18 0 500 640
+60 P
+62 S hp 89 0
+62 S hp 95 0
+64 P
+66 S hp 90 0
+66 S hp 99 0
+68 P
+70 S hp 91 0
+70 S hp 96 0
+70 S hp 97 0
+74 S hp 98 0
+74 S hp 92 0
+74 S hp 19 0
+76 P
+78 S hp 93 0
+78 S hp 94 0
+78 S hp 23 0
+100 S money 0 0
+110 P
+130 P
+200 S money 0 3000
+201 N 28 1 340 700
+201 N 33 1 400 700
+201 N 39 1 440 700
+230 P
+240 S place 87 700 700
+241 N 18 0 700 700
+250 P
+260 S hp 87 0
+262 P
+300 S hp 88 0
+700 E

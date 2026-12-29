@@ -17,7 +17,7 @@ var
   ReadPos, WritePos: Byte;
   { the script's settings }
   Seed: LongInt;
-  Speaker, Hebrew, UseMouse, Detail, Fast, Intro, StartIsland, Race, Flag, Still, Peaceful: Byte;
+  Speaker, InHebrew, UseMouse, Detail, Fast, Intro, StartIsland, Race, Flag, Still, Peaceful: Byte;
   { called wherever the game would wait; Place: 0 to 2 for the clock, 3 for a choice of the player }
   StepHook: procedure(Place: Byte);
   Step: LongInt;
@@ -384,6 +384,6 @@ begin
   Unanswered := 0;
   Assign(Script, 'SCRIPT.TXT');
   Reset(Script);
-  ReadLn(Script, Seed, Speaker, Hebrew, UseMouse, Detail, Fast, Intro, StartIsland, Race, Flag, Still, Peaceful);
+  ReadLn(Script, Seed, Speaker, InHebrew, UseMouse, Detail, Fast, Intro, StartIsland, Race, Flag, Still, Peaceful);
   Fetch;
 end.

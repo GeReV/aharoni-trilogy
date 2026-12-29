@@ -1,4 +1,5 @@
 """The trace tools, and the C game compared with the original Pascal, step by step."""
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -13,7 +14,8 @@ import built  # noqa: E402
 import trace_format as tf  # noqa: E402
 
 # Scripts that go further than the C game does yet, and what is missing.
-NOT_YET = {"idle1.txt": "islands", "idle8.txt": "islands", "intro.txt": "the landing", "intro_keys.txt": "the landing"}
+NOT_YET = {"idle1.txt": "soldiers", "idle8.txt": "soldiers", "intro.txt": "the landing",
+           "intro_keys.txt": "the landing"}
 
 
 def run_tool(name, *args, timeout=600):
@@ -163,6 +165,21 @@ def reference_tools_missing():
 
 
 needs_reference = pytest.mark.skipif(bool(reference_tools_missing()), reason=f"no reference: {reference_tools_missing()}")
+
+
+@needs_reference
+def test_tracer_hides_no_name():
+    """Pascal ignores case, and the scripted Kbd unit is used last: its settings must not hide another unit's names."""
+    import decomp
+    text = (TOOLS / "pascal_ref" / "KBD.PAS").read_text(encoding="latin-1").split("implementation")[0]
+    added = re.findall(r"\w+", " ".join(re.findall(r"^  ([\w, ]+): (?:Byte|LongInt|file)", text, re.M)))
+    assert {"Seed", "Peaceful"} <= set(added)
+    for unit in ("LANG", "SOUND", "MOUSE", "VGA", "ENGINE", "SCREENS"):
+        source = (decomp.DECOMP / "src" / f"{unit}.PAS").read_text(encoding="latin-1").split("implementation")[0]
+        names = {n.lower() for n in re.findall(r"\b(\w+)\s*=\s*[-$\d]", source)}
+        names |= {n.lower() for n in re.findall(r"^(?:procedure|function) (\w+)", source, re.M)}
+        names |= {n.lower() for n in re.findall(r"^  (\w+)(?:, \w+)*:", source, re.M)}
+        assert names & {n.lower() for n in added} == set(), unit
 
 
 @needs_reference

@@ -19,4 +19,7 @@ typedef struct game_options {
  * entry, ISLE 1000:c193 */
 int game_run(const assets_t *assets, const game_options_t *options);
 
+/* Until g->island_result says how it ended. loaded: the island comes from a saved game. PlayIsland, ISLE 1000:b564 */
+void play_island(game_t *g, bool loaded);
+
 #endif

@@ -1,0 +1,10 @@
+# Island 7 as it begins: its map window, the ships that come in, and nothing else that moves.
+island 7
+race 1
+flag 2
+seed 27
+still
+1 W 1
+8 P
+30 P
+60 E

@@ -31,7 +31,7 @@ Then lines of `STEP COMMAND NUMBERS`, in the order of the steps:
 | `M dx dy` | the mouse moves, in the driver's units: 640 by 200 to a screen |
 | `B n`, `R n` | a button goes down, up: 0 left, 1 right |
 | `W k`, `C x y`, `X` | an answer for the next choice: a key, a click at a place of the picture, the right button |
-| `N kind owner x y` | a new unit (18 to 26), or a finished building (27 to 40) |
+| `N kind owner x y` | a new unit (18 to 26), or a finished building (27 to 36, 39, 40; fountains, 37 and 38, are never made so) |
 | `S money P N`, `S level N`, `S turn N`, `S attack N`, `S years N`, `S score N`, `S fights WON LOST` | sets the player's money, ... |
 | `S place OBJ X Y`, `S hp OBJ N`, `S strength OBJ N`, `S dragon P X Y` | sets something of an object or a dragon |
 | `P` | writes both pages and the palette down |

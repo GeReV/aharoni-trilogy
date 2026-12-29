@@ -1,0 +1,10 @@
+# Island 5 as it begins: its map window, the ships that come in, and nothing else that moves.
+island 5
+race 2
+flag 0
+seed 25
+still
+1 W 1
+8 P
+30 P
+60 E

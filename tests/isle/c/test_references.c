@@ -1,0 +1,184 @@
+/* Objects keep numbers of other objects, and what is left in their unused bytes may be read as one. Whatever stands there, an
+ * island plays on; and an edited picture changes no rule. */
+#include "isle/game/object_table.h"
+#include "isle/game/play.h"
+#include "tests/isle/c/small_game.h"
+
+enum {
+    TURNS = 200,
+    WIDTH = 60,
+    HEIGHT = 50,
+    LARGE = 4
+};
+
+static const object_kind_t kinds[] = {
+    KIND_GONE,    KIND_HIDDEN, KIND_UNCLAIMED, KIND_RUBBLE,    KIND_DYING,   KIND_SHIP,    KIND_SITE,
+    KIND_PEASANT, KIND_HOME,   KIND_MONASTERY, KIND_KNIGHTS,   KIND_ARCHERS, KIND_SECRET,  KIND_STABLES,
+    KIND_TOWER,   KIND_STATUE, KIND_TEMPLE,    KIND_WIND_MILL, KIND_OIL,     KIND_HEALING,
+};
+
+static const object_order_t orders[] = {ORDER_NONE, ORDER_WORK, ORDER_GO, ORDER_GO_TO, ORDER_GO_SETTLE, ORDER_BUILD};
+
+static const object_mode_t modes[] = {MODE_READY,    MODE_DUCH,    MODE_FIGHTING, MODE_BUILDING, MODE_HARVEST,
+                                      MODE_OBSTACLE, MODE_LANDING, MODE_SAIL_OUT, MODE_SAIL_IN,  MODE_SHIP_REAR};
+
+enum {
+    KINDS = sizeof kinds / sizeof kinds[0],
+    ORDERS = sizeof orders / sizeof orders[0],
+    MODES = sizeof modes / sizeof modes[0]
+};
+
+/* In place of the clock: closes the windows, and ends the island after so many turns. */
+static void step(game_t *game, game_place_t place, void *context)
+{
+    int *turns = context;
+
+    if (place == PLACE_CHOICE) {
+        keys_press(&game->keys, SC_ESC);
+        keys_release(&game->keys, SC_ESC);
+    } else if (place == PLACE_SPEED && ++*turns >= TURNS) {
+        game->island_result = RESULT_QUIT;
+    }
+}
+
+static void start(void)
+{
+    small_game_start(true);
+    small_assets.tiles.count = MAX_TILES;
+
+    for (int i = 0; i < EXTRA_COUNT; i++) {
+        g.images.extra[i].view = small_square(i, 16, 16);
+    }
+
+    for (int i = 0; i < MAX_TILES; i++) {
+        small_assets.tiles.tiles[i] = small_square(i, TILE_SIZE, TILE_SIZE);
+        small_assets.tiles.infos[i].terrain = (int8_t)(i % 7 == 0 ? 0 : 4);
+    }
+
+    g.map.width = WIDTH;
+    g.map.height = HEIGHT;
+
+    for (int i = 0; i < WIDTH * HEIGHT; i++) {
+        g.map.cells[i] = (uint8_t)(i % 13 == 0 ? 7 : 2);
+
+        if (i % 11 == 0) {
+            g.map.cells[i] = 0xCF; /* ripe */
+        }
+    }
+
+    g.random_seed = 5;
+    g.detail_level = 3;
+    g.island = 3;
+    g.hooks.step = step;
+
+    for (int side = 0; side < SIDES; side++) {
+        g.players[side].money = 5000 * DOLLAR;
+        g.sides[side].grow_limit = 40;
+        g.dragons[side].x = (int16_t)(200 + side * 300);
+        g.dragons[side].y = 300;
+    }
+}
+
+static void play(void)
+{
+    static int turns;
+
+    turns = 0;
+    g.hooks.context = &turns;
+    play_island(&g, true);
+    CHECK(turns == TURNS);
+}
+
+static void add_object(int number, int value)
+{
+    object_t *o = &g.objects[number];
+
+    memset(o, 0, sizeof *o);
+    o->kind = (int8_t)kinds[number % KINDS];
+    o->owner = (uint8_t)(number / KINDS % 2);
+    o->order = (int8_t)orders[number / 3 % ORDERS];
+    o->mode = (uint8_t)modes[number % MODES];
+    o->building = o->kind == KIND_SITE || o->kind >= KIND_HOME || o->kind == KIND_UNCLAIMED;
+    o->x = (int16_t)(40 + number * 37 % 800);
+    o->y = (int16_t)(40 + number * 53 % 700);
+    o->dest_x = 300;
+    o->dest_y = 300;
+    o->image = 20;
+    o->hp = o->full_hp = (int16_t)(number % 5 == 0 ? 0 : 40);
+
+    for (int i = 0; i + 1 < OBJECT_EXTRA_SIZE; i += 2) {
+        o->extra.bytes[i] = (uint8_t)(value & 0xFF);
+        o->extra.bytes[i + 1] = (uint8_t)(value >> 8 & 0xFF);
+    }
+}
+
+static void any_reference_is_survived(void)
+{
+    static const int values[] = {-1, 500, 501, 32767, -32768, 0};
+
+    for (size_t i = 0; i < sizeof values / sizeof values[0]; i++) {
+        start();
+        g.object_count = 3 * KINDS;
+
+        for (int number = 1; number <= g.object_count; number++) {
+            add_object(number, values[i]);
+        }
+
+        play();
+        CHECK(values[i] != 32767 || g.outside_lookups > 0);
+    }
+}
+
+static void add_people(void)
+{
+    for (int side = 0; side < SIDES; side++) {
+        for (int i = 0; i < 4; i++) {
+            object_t *o = unit_new(&g, 250 + side * 200 + i * 20, 300 + i * 20, 118, KIND_PEASANT, ORDER_WORK, side);
+
+            o->extra.unit.post_x = o->x;
+            o->extra.unit.post_y = o->y;
+        }
+
+        building_new(&g, 300 + side * 200, 420, KIND_HOME, side);
+        building_new(&g, 340 + side * 200, 420, KIND_WIND_MILL, side)->hp = 0;
+    }
+}
+
+static void a_larger_picture_changes_no_rule(void)
+{
+    static object_t objects[MAX_OBJECTS + 1];
+    uint32_t seed = 0;
+    int count = 0;
+
+    for (int pass = 0; pass < 2; pass++) {
+        start();
+
+        for (int i = 0; pass == 1 && i < IMAGE_COUNT; i++) {
+            g.images.map[i].view = small_square(i % 200 + 20, 16 * LARGE, 16 * LARGE);
+        }
+
+        add_people();
+        play();
+
+        if (pass == 0) {
+            memcpy(objects, g.objects, sizeof objects);
+            seed = g.random_seed;
+            count = g.object_count;
+        }
+    }
+
+    CHECK(count > 12 && count == g.object_count && seed == g.random_seed);
+
+    for (int i = 1; i <= count; i++) {
+        const object_t *a = &objects[i], *b = &g.objects[i];
+
+        CHECK(a->kind == b->kind && a->x == b->x && a->y == b->y && a->hp == b->hp && a->mode == b->mode);
+    }
+}
+
+int main(void)
+{
+    any_reference_is_survived();
+    a_larger_picture_changes_no_rule();
+    return check_result();
+}

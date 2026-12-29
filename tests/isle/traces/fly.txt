@@ -1,0 +1,25 @@
+# The dragon by keys, in every direction and to all four edges of the map.
+island 3
+seed 33
+still
+1 W 1
+12 D 72
+40 D 73
+70 U 73
+70 D 77
+100 P
+160 U 77
+160 D 81
+180 P
+200 U 81
+200 D 80
+260 P
+290 U 80
+290 D 79
+330 U 79
+330 D 75
+345 U 75
+345 D 71
+365 P
+375 U 71
+380 E

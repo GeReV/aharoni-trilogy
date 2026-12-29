@@ -1,0 +1,17 @@
+# Peasants on island 1: they land, sow and harvest, homes grow at all three levels, upkeep is paid, soldiers stand still.
+island 1
+race 0
+seed 31
+peaceful
+fast
+1 W 1
+40 N 18 0 500 560
+41 N 18 0 520 560
+42 N 27 0 560 560
+43 N 36 0 620 600
+44 N 36 1 640 420
+200 P
+400 S money 1 900
+500 P
+900 P
+1500 E
