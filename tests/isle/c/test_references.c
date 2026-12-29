@@ -8,19 +8,25 @@ enum {
     TURNS = 200,
     WIDTH = 60,
     HEIGHT = 50,
-    LARGE = 4
+    LARGE = 4,
+    ROUNDS = 3,
+    RUNS = 42
 };
 
 static const object_kind_t kinds[] = {
-    KIND_GONE,    KIND_HIDDEN, KIND_UNCLAIMED, KIND_RUBBLE,    KIND_DYING,   KIND_SHIP,    KIND_SITE,
-    KIND_PEASANT, KIND_HOME,   KIND_MONASTERY, KIND_KNIGHTS,   KIND_ARCHERS, KIND_SECRET,  KIND_STABLES,
-    KIND_TOWER,   KIND_STATUE, KIND_TEMPLE,    KIND_WIND_MILL, KIND_OIL,     KIND_HEALING,
+    KIND_GONE,    KIND_HIDDEN,    KIND_UNCLAIMED, KIND_RUBBLE,    KIND_DYING,   KIND_MOVING,   KIND_PARTICLE,
+    KIND_MISSILE, KIND_FIRE_BALL, KIND_TIMED,     KIND_BLAST,     KIND_SHIP,    KIND_SITE,     KIND_PEASANT,
+    KIND_MONK,    KIND_SWORDSMEN, KIND_CAVALRY,   KIND_ARCHER,    KIND_NINJA,   KIND_ELEPHANT, KIND_RAM,
+    KIND_SPY,     KIND_HOME,      KIND_MONASTERY, KIND_KNIGHTS,   KIND_ARCHERS, KIND_SECRET,   KIND_STABLES,
+    KIND_TOWER,   KIND_STATUE,    KIND_TEMPLE,    KIND_WIND_MILL, KIND_OIL,     KIND_HEALING,
 };
 
-static const object_order_t orders[] = {ORDER_NONE, ORDER_WORK, ORDER_GO, ORDER_GO_TO, ORDER_GO_SETTLE, ORDER_BUILD};
+static const object_order_t orders[] = {ORDER_NONE,   ORDER_WORK,  ORDER_GO,     ORDER_GO_TO, ORDER_GO_SETTLE,
+                                        ORDER_ATTACK, ORDER_TRAIN, ORDER_DEFEND, ORDER_BUILD, ORDER_WAIT_ATTACK};
 
-static const object_mode_t modes[] = {MODE_READY,    MODE_DUCH,    MODE_FIGHTING, MODE_BUILDING, MODE_HARVEST,
-                                      MODE_OBSTACLE, MODE_LANDING, MODE_SAIL_OUT, MODE_SAIL_IN,  MODE_SHIP_REAR};
+static const object_mode_t modes[] = {MODE_READY,    MODE_DUCH,    MODE_FIGHTING, MODE_BUILDING,  MODE_HARVEST,
+                                      MODE_OBSTACLE, MODE_LANDING, MODE_SAIL_OUT, MODE_SAIL_IN,   MODE_SHIP_REAR,
+                                      MODE_SHOOTING, MODE_INSIDE,  MODE_STRIKING, MODE_ORDER_DONE};
 
 enum {
     KINDS = sizeof kinds / sizeof kinds[0],
@@ -73,7 +79,7 @@ static void start(void)
 
     for (int side = 0; side < SIDES; side++) {
         g.players[side].money = 5000 * DOLLAR;
-        g.sides[side].grow_limit = 40;
+        g.sides[side].grow_limit = 150;
         g.dragons[side].x = (int16_t)(200 + side * 300);
         g.dragons[side].y = 300;
     }
@@ -89,15 +95,16 @@ static void play(void)
     CHECK(turns == TURNS);
 }
 
-static void add_object(int number, int value)
+/* shift: other orders and modes for each kind */
+static void add_object(int number, int value, int shift)
 {
     object_t *o = &g.objects[number];
 
     memset(o, 0, sizeof *o);
     o->kind = (int8_t)kinds[number % KINDS];
     o->owner = (uint8_t)(number / KINDS % 2);
-    o->order = (int8_t)orders[number / 3 % ORDERS];
-    o->mode = (uint8_t)modes[number % MODES];
+    o->order = (int8_t)orders[(number / 3 + shift) % ORDERS];
+    o->mode = (uint8_t)modes[(number + shift) % MODES];
     o->building = o->kind == KIND_SITE || o->kind >= KIND_HOME || o->kind == KIND_UNCLAIMED;
     o->x = (int16_t)(40 + number * 37 % 800);
     o->y = (int16_t)(40 + number * 53 % 700);
@@ -116,16 +123,18 @@ static void any_reference_is_survived(void)
 {
     static const int values[] = {-1, 500, 501, 32767, -32768, 0};
 
-    for (size_t i = 0; i < sizeof values / sizeof values[0]; i++) {
+    for (int run = 0; run < RUNS; run++) {
+        int value = values[run % (int)(sizeof values / sizeof values[0])];
+
         start();
-        g.object_count = 3 * KINDS;
+        g.object_count = ROUNDS * KINDS;
 
         for (int number = 1; number <= g.object_count; number++) {
-            add_object(number, values[i]);
+            add_object(number, value, run);
         }
 
         play();
-        CHECK(values[i] != 32767 || g.outside_lookups > 0);
+        CHECK(value != 32767 || g.outside_lookups > 0);
     }
 }
 

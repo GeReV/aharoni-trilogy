@@ -1,0 +1,63 @@
+# The computer trains people, and its archers go into its towers; then ninjas and rams come, and towers fall.
+island 8
+race 0
+seed 45
+fast
+1 W 1
+6 N 27 0 168 296
+8 S turn 2000
+8 S attack 700
+9 S money 1 700
+49 S money 1 700
+76 N 18 0 216 424
+89 S money 1 700
+100 P
+129 S money 1 700
+146 N 27 0 264 552
+169 S money 1 700
+200 N 23 0 772 362
+209 S money 1 700
+216 N 18 0 280 680
+240 N 25 0 804 298
+249 S money 1 700
+280 N 23 0 948 442
+286 N 27 0 312 808
+289 S money 1 700
+320 N 20 0 884 666
+329 S money 1 700
+356 N 18 0 392 216
+360 N 23 0 772 362
+369 S money 1 700
+400 P
+400 N 25 0 804 298
+409 S money 1 700
+426 N 27 0 392 936
+440 N 23 0 948 442
+449 S money 1 700
+480 N 20 0 884 666
+489 S money 1 700
+496 N 18 0 440 344
+520 N 23 0 772 362
+529 S money 1 700
+560 N 25 0 804 298
+566 N 27 0 728 856
+569 S money 1 700
+600 N 23 0 948 442
+609 S money 1 700
+636 N 18 0 952 792
+640 N 20 0 884 666
+649 S money 1 700
+680 N 23 0 772 362
+689 S money 1 700
+706 N 27 0 168 296
+720 N 25 0 804 298
+729 S money 1 700
+760 N 23 0 948 442
+769 S money 1 700
+776 N 18 0 216 424
+800 N 20 0 884 666
+809 S money 1 700
+846 N 27 0 264 552
+849 S money 1 700
+889 S money 1 700
+900 E

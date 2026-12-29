@@ -444,6 +444,94 @@ static void main_menu(game_t *g)
 
 /* ---- the opening ---- */
 
+/* The dragons are kept off the map. */
+static void begin_landing(game_t *g)
+{
+    static const int16_t ships[][2] = {{-70, 200}, {0, 210}, {-40, 230}, {-20, 250}};
+
+    g->island = LAST_ISLAND;
+    images_color_side(&g->images, SET_PLAYER, 4);
+    images_color_side(&g->images, SET_COMPUTER, 3);
+    images_color_dragon(&g->images, OWNER_PLAYER, 4);
+    colors_set_side(&g->colors, OWNER_PLAYER, 0);
+    colors_set_side(&g->colors, OWNER_COMPUTER, 1);
+    island_load(g, LAST_ISLAND);
+
+    for (size_t i = 0; i < sizeof ships / sizeof ships[0]; i++) {
+        ship_new(g, ships[i][0], ships[i][1], OWNER_PLAYER);
+    }
+
+    keys_flush(&g->keys);
+    g->dragons[OWNER_PLAYER].x = 4000;
+    g->dragons[OWNER_COMPUTER].x = 4000;
+    g->view_x = 0;
+    g->view_y = 140;
+    g->turn = 0;
+    memset(g->players, 0, sizeof g->players);
+    memset(&g->plan, 0, sizeof g->plan);
+}
+
+static void show_landing_turn(game_t *g)
+{
+    enum {
+        STILL_TURNS = 60,
+        LAST_VIEW_X = 32
+    };
+
+    g->players[OWNER_COMPUTER].money = 5000;
+    g->players[OWNER_PLAYER].money = 5000;
+    g->turn++;
+    g->blink = !g->blink;
+    g->turn_mod24 = (int16_t)(g->turn % TURN_PERIOD);
+    g->turn_mod4 = (int16_t)(g->turn % 4);
+    begin_hidden(g);
+    picture_draw_map(g);
+    land_grow_crops(g);
+    picture_animate_tiles(g);
+    picture_draw(g);
+
+    for (int i = 1, count = g->object_count; i <= count; i++) {
+        turn_object(g, i);
+    }
+
+    render_show_page(&g->renderer, g->renderer.draw_page);
+    wait_speed(g);
+
+    if (g->turn > STILL_TURNS && g->view_x < LAST_VIEW_X) {
+        g->view_x++;
+    }
+}
+
+/* The fleet lands on the last island: the game plays itself, until a key or for a while. Then the story begins. */
+static void show_landing(game_t *g)
+{
+    enum {
+        TURNS = 350,
+        STORY_ROUNDS = 90
+    };
+
+    begin_landing(g);
+    begin_hidden(g);
+    scene_draw_story(g, 216, 3);
+    picture_draw_map(g);
+    picture_draw(g);
+    reveal(g);
+    bar_clear_messages(g);
+
+    do {
+        show_landing_turn(g);
+    } while (!keys_waiting(&g->keys) && g->turn <= TURNS);
+
+    begin_hidden(g);
+    render_fill(&g->renderer, 0, 0, SCREEN_W - 1, SCREEN_H - 1, 0);
+    scene_draw_window(g, 40, 60, 280, 180);
+    scene_draw_story(g, 120, 1);
+    colors_set_scheme(&g->colors, 2);
+    reveal(g);
+    wait_key_rounds(g, STORY_ROUNDS);
+    sound_stop_tune(g);
+}
+
 /* Intro, ISLE 1000:be7d */
 static void intro(game_t *g)
 {
@@ -457,6 +545,7 @@ static void intro(game_t *g)
     scene_sail(g, 4, 0, false);
     scene_clear(g);
     colors_set_game(&g->colors);
+    show_landing(g);
 }
 
 /* ---- the program ---- */

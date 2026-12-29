@@ -1,0 +1,47 @@
+# Attackers on a long way: they tire, and some fall dead before they arrive.
+island 7
+race 0
+seed 46
+fast
+1 W 1
+6 N 27 0 216 360
+8 S turn 2000
+9 S money 1 700
+49 S money 1 700
+76 N 18 0 440 280
+89 S money 1 700
+129 S money 1 700
+146 N 27 0 440 408
+169 S money 1 700
+209 S money 1 700
+216 N 18 0 584 536
+249 S money 1 700
+286 N 27 0 216 360
+289 S money 1 700
+300 S attack 2
+329 S money 1 700
+330 P
+356 N 18 0 440 280
+369 S money 1 700
+409 S money 1 700
+426 N 27 0 440 408
+449 S money 1 700
+450 S attack 2
+480 P
+489 S money 1 700
+496 N 18 0 584 536
+529 S money 1 700
+566 N 27 0 216 360
+569 S money 1 700
+600 S attack 2
+609 S money 1 700
+636 N 18 0 440 280
+649 S money 1 700
+689 S money 1 700
+706 N 27 0 440 408
+750 S attack 2
+776 N 18 0 584 536
+846 N 27 0 216 360
+916 N 18 0 440 280
+986 N 27 0 440 408
+1000 E

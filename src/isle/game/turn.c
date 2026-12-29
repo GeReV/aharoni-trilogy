@@ -1,12 +1,10 @@
 #include "isle/game/turn.h"
 
-#include <assert.h>
-#include <stdio.h>
-
 #include "isle/game/buildings.h"
 #include "isle/game/effects.h"
 #include "isle/game/object_table.h"
 #include "isle/game/ships.h"
+#include "isle/game/soldiers.h"
 #include "isle/game/units.h"
 
 static void turn_kind(game_t *g, int number)
@@ -62,19 +60,36 @@ static void turn_kind(game_t *g, int number)
         turn_fountain(g, number);
         break;
     case KIND_MOVING:
+        turn_moving(o);
+        break;
     case KIND_MISSILE:
+        turn_missile(g, number);
+        break;
     case KIND_FIRE_BALL:
+        turn_fire_ball(o);
+        break;
     case KIND_TIMED:
+        turn_timed(o);
+        break;
     case KIND_MONK:
+        turn_monk(g, number);
+        break;
     case KIND_SWORDSMEN:
-    case KIND_CAVALRY:
-    case KIND_ARCHER:
-    case KIND_NINJA:
     case KIND_ELEPHANT:
-    case KIND_RAM:
+        turn_soldier(g, number, 2, 1);
+        break;
+    case KIND_CAVALRY:
+        turn_soldier(g, number, 6, 3);
+        break;
+    case KIND_NINJA:
     case KIND_SPY:
-        fprintf(stderr, "kind %d has no turn yet\n", o->kind);
-        assert(!"a kind without a turn");
+        turn_soldier(g, number, 4, 2);
+        break;
+    case KIND_ARCHER:
+        turn_archer(g, number);
+        break;
+    case KIND_RAM:
+        turn_ram(g, number);
         break;
     default:
         break;

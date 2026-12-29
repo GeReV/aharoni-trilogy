@@ -1,0 +1,47 @@
+# The computer's dragon comes with the attacks and spits fire, among many people.
+island 9
+race 0
+seed 47
+fast
+1 W 1
+9 S attack 2
+10 N 20 0 168 232
+13 N 21 0 286 360
+16 N 22 0 308 680
+19 N 23 0 410 168
+20 N 27 0 520 568
+22 N 24 0 528 296
+24 N 28 0 616 168
+25 N 25 0 198 232
+28 N 20 0 316 360
+28 N 29 0 712 424
+31 N 21 0 338 680
+32 N 30 0 744 552
+34 N 22 0 440 168
+36 N 31 0 936 344
+37 N 23 0 558 296
+40 N 24 0 228 232
+43 N 25 0 346 360
+46 N 20 0 368 680
+49 N 21 0 470 168
+52 N 22 0 588 296
+139 S attack 2
+200 P
+269 S attack 2
+399 S attack 2
+529 S attack 2
+600 P
+659 S attack 2
+789 S attack 2
+919 S attack 2
+1000 P
+1049 S attack 2
+1179 S attack 2
+1309 S attack 2
+1400 P
+1439 S attack 2
+1569 S attack 2
+1699 S attack 2
+1800 P
+1829 S attack 2
+1900 E

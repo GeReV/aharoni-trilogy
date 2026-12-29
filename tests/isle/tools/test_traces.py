@@ -14,8 +14,7 @@ import built  # noqa: E402
 import trace_format as tf  # noqa: E402
 
 # Scripts that go further than the C game does yet, and what is missing.
-NOT_YET = {"idle1.txt": "soldiers", "idle8.txt": "soldiers", "intro.txt": "the landing",
-           "intro_keys.txt": "the landing"}
+NOT_YET = {}
 
 
 def run_tool(name, *args, timeout=600):
