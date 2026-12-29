@@ -111,15 +111,11 @@ typedef struct pointer {
     int x, y;
 } pointer_t;
 
-/* The original's rectangle, or a larger one for a larger picture. */
+/* A row less than the pointer has: where its last row is over a frame, the frame's line stays. */
 static void remove_pointer(game_t *g, uint8_t page, pointer_t at)
 {
-    const image_view_t *view = &g->images.map[IMAGE_POINTER].view;
-    int width = view->width + 4 > POINTER_W ? view->width + 4 : POINTER_W;
-    int height = view->height > POINTER_H ? view->height : POINTER_H;
-
-    render_copy_rect(&g->renderer, page, (uint8_t)(1 - page), (at.x - POINTER_HALF) / 4 * 4, at.y - POINTER_HALF, width,
-                     height);
+    render_copy_rect(&g->renderer, page, (uint8_t)(1 - page), (at.x - POINTER_HALF) / 4 * 4, at.y - POINTER_HALF,
+                     POINTER_W, POINTER_H);
 }
 
 static void move_pointer(game_t *g, uint8_t page, pointer_t *at)

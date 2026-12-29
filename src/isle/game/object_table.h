@@ -22,6 +22,9 @@ dragon_t *dragon_of(game_t *g, const object_t *object);
 /* How many of a kind a side has. For kinds without a count, the unused slot's. */
 int16_t *side_count(game_t *g, int owner, int kind);
 
+/* Its fighting units: all but peasants and monks. ArmySize, ISLE 1000:0af9 */
+int side_army(game_t *g, int owner);
+
 /* What an object starts with. */
 typedef struct object_model {
     object_kind_t kind;

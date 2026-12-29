@@ -372,6 +372,10 @@ void play_island(game_t *g, bool loaded)
 
         show_turn(g);
 
+        if (g->debug_mode && g->any_reserve) {
+            window_text(g, 0, 0, "waitattack");
+        }
+
         if (!g->keys.down[SC_RSHIFT]) {
             take_turn(g);
         }

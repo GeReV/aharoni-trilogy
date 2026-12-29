@@ -6,6 +6,8 @@
 static void start(bool with_mouse)
 {
     small_game_start(with_mouse);
+    g.images.map[IMAGE_POINTER].view.width = 12;
+    g.images.map[IMAGE_POINTER].view.height = 11;
     choice_clear(&g);
     choice_add(&g, 50, 50, 89, 59, SC_A);
     choice_add(&g, 50, 100, 89, 109, SC_B);

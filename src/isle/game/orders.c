@@ -250,6 +250,12 @@ void order_first(game_t *g, int number)
     o->mode = MODE_READY;
 }
 
+void unit_mark(game_t *g, int number)
+{
+    g->mark_kind = 1;
+    g->marked_unit = (int16_t)number;
+}
+
 void unit_leave_building(game_t *g, int number)
 {
     object_t *o = object_at(g, number);

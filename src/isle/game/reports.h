@@ -8,4 +8,11 @@
  * ISLE 1000:203a */
 void report_island(game_t *g);
 
+/* Where homes and other buildings may stand, until a key or a click. ShowLandUse, ISLE 1000:244a */
+void report_land_use(game_t *g);
+
+/* The people of a side, and its income and expenses, with buttons for the land, the options and the map. ReportScreen,
+ * ISLE 1000:5811 */
+void report_run(game_t *g, int player);
+
 #endif

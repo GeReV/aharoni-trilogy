@@ -55,6 +55,17 @@ int16_t *side_count(game_t *g, int owner, int kind)
     return &g->sides[slot_of(owner)].count[kind - KIND_PEASANT];
 }
 
+int side_army(game_t *g, int owner)
+{
+    int army = 0;
+
+    for (int kind = KIND_SWORDSMEN; kind <= KIND_SPY; kind++) {
+        army += *side_count(g, owner, kind);
+    }
+
+    return army;
+}
+
 void object_init(game_t *g, int number, const object_model_t *model)
 {
     object_t *o = object_at(g, number);

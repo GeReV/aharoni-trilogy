@@ -39,3 +39,5 @@ Then lines of `STEP COMMAND NUMBERS`, in the order of the steps:
 
 Answers wait in a queue, so they can be given long before. A choice without an answer gets Esc; after 60 of those the trace
 stops with an error. Both pages are written down at every choice.
+A click that hits no button leaves its press waiting, and the window stays open; an answer that no window takes goes to the
+next one.

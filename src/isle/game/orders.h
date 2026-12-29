@@ -35,6 +35,9 @@ void order_from_group(game_t *g, int number);
 /* The computer's to a new unit. FirstOrder, ISLE 1000:7e29 */
 void order_first(game_t *g, int number);
 
+/* The next click sends it. MarkUnit, ISLE 1000:5ce5 */
+void unit_mark(game_t *g, int number);
+
 /* Out of the building that it is in. LeaveBuilding, ISLE 1000:61a9 */
 void unit_leave_building(game_t *g, int number);
 
