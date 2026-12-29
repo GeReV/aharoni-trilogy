@@ -16,6 +16,7 @@
 #include "isle/game/reports.h"
 #include "isle/game/scenes.h"
 #include "isle/game/scores.h"
+#include "isle/game/slots.h"
 #include "isle/game/tables.h"
 #include "isle/game/text_input.h"
 #include "isle/game/turn.h"
@@ -382,21 +383,37 @@ void play_island(game_t *g, bool loaded)
     }
 }
 
+/* A new one, or one that was saved. False if the player chose none. */
+static bool begin_game(game_t *g, bool from_file)
+{
+    if (!from_file) {
+        begin_new_game(g);
+        return true;
+    }
+
+    return slots_load(g, true);
+}
+
 /* PlayGame, ISLE 1000:bb85 */
-static void play_game(game_t *g)
+static void play_game(game_t *g, bool from_file)
 {
     bar_clear_messages(g);
-    begin_new_game(g);
+
+    if (!begin_game(g, from_file)) {
+        g->island_result = RESULT_QUIT;
+        return;
+    }
+
     images_load_extra(&g->images, g->assets, EXTRA_ISLAND);
 
-    if (g->hooks.at_game_start == NULL) {
+    if (!from_file && g->hooks.at_game_start == NULL) {
         scene_clear(g);
         scene_island_intro(g, g->island, false);
     }
 
     scene_clear(g);
     colors_set_game(&g->colors);
-    play_island(g, false);
+    play_island(g, from_file);
 }
 
 /* ---- the main menu ---- */
@@ -433,9 +450,10 @@ static void main_menu(game_t *g)
 
         switch ((menu_choice_t)(choose(g, 4) + FIRST_CHOICE)) {
         case MENU_NEW:
-            play_game(g);
+            play_game(g, false);
             break;
         case MENU_LOAD:
+            play_game(g, true);
             break;
         case MENU_HISTORY:
             scene_history(g);
@@ -608,7 +626,7 @@ int game_run(const assets_t *assets, const game_options_t *options)
     }
 
     if (g->hooks.at_game_start != NULL) {
-        play_game(g);
+        play_game(g, false);
     } else {
         main_menu(g);
     }

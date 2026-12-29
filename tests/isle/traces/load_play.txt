@@ -1,0 +1,21 @@
+# Empty slots chosen on an island, then saved games of the original.
+island 1
+mouse
+hebrew
+seed 94
+1 W 1
+24 C 150 35
+24 C 160 68
+24 D 24
+25 U 24
+44 C 150 35
+44 C 160 110
+44 D 24
+45 U 24
+354 P
+354 C 150 35
+354 C 160 124
+354 D 24
+355 U 24
+664 P
+669 E

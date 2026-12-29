@@ -213,20 +213,13 @@ static bool load_extra(const loader_t *loader, const cJSON *json, const char *pa
     return true;
 }
 
-/* The numbers of kinds and modes have gaps. */
-static bool
-is_known(const loader_t *loader, const char *parent, const char *name, int value, const int *gaps, int count)
+static bool does_not_exist(const loader_t *loader, const char *parent, const char *name, int value)
 {
-    for (int i = 0; i < count; i++) {
-        if (value == gaps[i]) {
-            char field[MANIFEST_MAX_FIELD], problem[MANIFEST_MAX_FIELD];
-            snprintf(field, sizeof field, "%s.%s", parent, name);
-            snprintf(problem, sizeof problem, "is %d, which does not exist", value);
-            return manifest_fail_field(loader->manifest, field, problem);
-        }
-    }
+    char field[MANIFEST_MAX_FIELD], problem[MANIFEST_MAX_FIELD];
 
-    return true;
+    snprintf(field, sizeof field, "%s.%s", parent, name);
+    snprintf(problem, sizeof problem, "is %d, which does not exist", value);
+    return manifest_fail_field(loader->manifest, field, problem);
 }
 
 static bool load_owner(const loader_t *loader, const cJSON *json, const char *parent, object_t *object)
@@ -237,8 +230,7 @@ static bool load_owner(const loader_t *loader, const cJSON *json, const char *pa
         return false;
     }
 
-    /* Ships, sites, units and buildings are always one side's, and are drawn with its flag or fight for it. */
-    if (owner > OWNER_COMPUTER && (owner != OWNER_NOBODY || object->kind >= KIND_SHIP)) {
+    if (!object_owner_fits(object->kind, owner)) {
         char field[MANIFEST_MAX_FIELD];
         snprintf(field, sizeof field, "%s.owner", parent);
         return manifest_fail_field(
@@ -257,17 +249,12 @@ static bool load_picture(const loader_t *loader, const cJSON *json, const char *
         return false;
     }
 
-    /* A unit is also drawn highlighted, with the picture so many further on. */
-    bool is_unit = object->kind >= KIND_PEASANT && object->kind <= KIND_SPY;
-    int limit = is_unit ? IMAGE_COUNT - SET_HIGHLIGHTED * SIDE_IMAGES : IMAGE_COUNT;
-    int number = object->image + object->frame;
-
-    /* The other kinds are not drawn, and hold leftovers. */
-    if (object->kind > KIND_FREE && (number < 0 || number >= limit)) {
+    if (!object_picture_fits(object->kind, object->image + object->frame)) {
+        bool is_unit = object->kind >= KIND_PEASANT && object->kind <= KIND_SPY;
         char field[MANIFEST_MAX_FIELD], problem[MANIFEST_MAX_FIELD];
         snprintf(field, sizeof field, "%s.image", parent);
-        snprintf(problem, sizeof problem, "plus frame must be a picture's number, from 0 to %d%s", limit - 1,
-                 is_unit ? " for a unit" : "");
+        snprintf(problem, sizeof problem, "plus frame must be a picture's number, from 0 to %d%s",
+                 object_picture_limit(object->kind) - 1, is_unit ? " for a unit" : "");
         return manifest_fail_field(loader->manifest, field, problem);
     }
 
@@ -276,7 +263,6 @@ static bool load_picture(const loader_t *loader, const cJSON *json, const char *
 
 static bool load_object(const loader_t *loader, const cJSON *json, const char *parent, object_t *object)
 {
-    static const int no_kinds[] = {1, 12, 15, 16}, no_modes[] = {1, 10};
     const manifest_t *manifest = loader->manifest;
     const tile_map_t *map = &loader->island->map;
     int x, y, kind, order, mode, building, facing;
@@ -287,10 +273,16 @@ static bool load_object(const loader_t *loader, const cJSON *json, const char *p
         !manifest_int(manifest, json, parent, "order", 0, ORDER_WAIT_ATTACK, &order) ||
         !manifest_int(manifest, json, parent, "mode", 0, MODE_OBSTACLE, &mode) ||
         !manifest_int(manifest, json, parent, "building", 0, 1, &building) ||
-        !manifest_int(manifest, json, parent, "facing", -1, 0, &facing) ||
-        !is_known(loader, parent, "kind", kind, no_kinds, sizeof no_kinds / sizeof no_kinds[0]) ||
-        !is_known(loader, parent, "mode", mode, no_modes, sizeof no_modes / sizeof no_modes[0])) {
+        !manifest_int(manifest, json, parent, "facing", -1, 0, &facing)) {
         return false;
+    }
+
+    if (!object_kind_exists(kind)) {
+        return does_not_exist(loader, parent, "kind", kind);
+    }
+
+    if (!object_mode_exists(mode)) {
+        return does_not_exist(loader, parent, "mode", mode);
     }
 
     object->x = (int16_t)x;

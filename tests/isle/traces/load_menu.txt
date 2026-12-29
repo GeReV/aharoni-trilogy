@@ -1,0 +1,33 @@
+# A saved game from the main menu, first an empty slot and none at all; then others from the options. With the original's own files.
+intro
+mouse
+fast
+seed 93
+1 W 80
+1 W 80
+1 W 80
+1 W 28
+1 C 160 128
+1 W 1
+1 C 160 128
+1 C 160 110
+1 C 160 128
+1 C 160 68
+30 D 57
+60 D 57
+70 D 57
+80 D 30
+100 D 57
+150 D 28
+500 P
+500 C 150 35
+500 C 160 82
+500 D 24
+501 U 24
+810 P
+810 C 150 35
+810 C 160 96
+810 D 24
+811 U 24
+1120 P
+1125 E

@@ -1,6 +1,8 @@
 #include "isle/game/options.h"
 
+#include "isle/game/bar.h"
 #include "isle/game/choice.h"
+#include "isle/game/slots.h"
 #include "isle/game/window.h"
 
 /* The buttons, by their keys. */
@@ -81,6 +83,13 @@ static option_t choose(game_t *g)
 void options_run(game_t *g)
 {
     switch (choose(g)) {
+    case OPTION_LOAD:
+        slots_load(g, false);
+        bar_show_year(g);
+        break;
+    case OPTION_SAVE:
+        slots_save(g);
+        break;
     case OPTION_EFFECTS:
         g->sound.effects_on = !g->sound.effects_on;
         break;

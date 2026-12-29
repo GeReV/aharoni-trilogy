@@ -121,6 +121,19 @@ typedef union object_extra {
 
 typedef char object_extra_is_16_bytes_t[sizeof(object_extra_t) == OBJECT_EXTRA_SIZE ? 1 : -1];
 
+/* What the game can go on with, in an island's file and in a saved game. The numbers of kinds and modes have gaps. */
+bool object_kind_exists(int kind);
+bool object_mode_exists(int mode);
+
+/* Ships, sites, units and buildings are always one side's, and are drawn with its flag or fight for it. */
+bool object_owner_fits(int kind, int owner);
+
+/* How many pictures there are for this kind to choose from. */
+int object_picture_limit(int kind);
+
+/* Kinds that are not drawn hold leftovers, and any picture fits them. */
+bool object_picture_fits(int kind, int picture);
+
 int16_t extra_word(const uint8_t bytes[2]);
 void extra_set_word(uint8_t bytes[2], int16_t value);
 

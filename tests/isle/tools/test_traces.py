@@ -11,6 +11,7 @@ TOOLS = ROOT / "tools" / "isle"
 TRACES = ROOT / "tests" / "isle" / "traces"
 sys.path.insert(0, str(TOOLS))
 import built  # noqa: E402
+import decomp  # noqa: E402
 import trace_format as tf  # noqa: E402
 
 # Scripts that go further than the C game does yet, and what is missing.
@@ -214,6 +215,18 @@ def score_table():
 
 
 START_FILES = {"menu_hebrew.txt": {"SCORE.DAT": score_table()}}
+# Saved games of the original's players; the slots left out are the empty ones.
+START_SLOTS = {"load_menu.txt": (1, 2, 3, 5), "load_play.txt": (4, 5)}
+
+
+def start_files(script):
+    files = dict(START_FILES.get(script, {}))
+    for slot in START_SLOTS.get(script, ()):
+        path = decomp.DECOMP / "orig" / f"SLOT{slot}.SAV"
+        if not path.is_file():
+            pytest.skip(f"{path} not found")
+        files[path.name] = path.read_bytes()
+    return files
 
 
 def compare_with_original(script, tmp_path, assets, files=None):
@@ -239,4 +252,4 @@ def compare_with_original(script, tmp_path, assets, files=None):
 def test_trace_matches(script, tmp_path, assets):
     if script in NOT_YET:
         pytest.skip(f"the C game cannot play {NOT_YET[script]} yet")
-    compare_with_original(TRACES / script, tmp_path, assets, START_FILES.get(script))
+    compare_with_original(TRACES / script, tmp_path, assets, start_files(script))

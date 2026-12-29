@@ -23,6 +23,10 @@ endforeach()
 games_add_executable(isle_test_scores isle_game tests/isle/c/test_scores.c src/host/headless/host_headless.c)
 add_test(NAME isle_test_scores COMMAND isle_test_scores ${CMAKE_CURRENT_BINARY_DIR})
 
+games_add_executable(isle_test_saves isle_game tests/isle/c/test_saves.c src/host/files.c
+  src/host/headless/host_headless.c)
+add_test(NAME isle_test_saves COMMAND isle_test_saves ${CMAKE_CURRENT_BINARY_DIR}/isle_test_saves.dir)
+
 games_add_test(isle_test_render isle_game tests/isle/c/test_render.c)
 games_add_test(isle_test_objects isle_game tests/isle/c/test_objects.c)
 

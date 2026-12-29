@@ -78,11 +78,17 @@ void render_copy_rect(renderer_t *r, uint8_t from, uint8_t to, int x, int y, int
 
 /* ---- maps ---- */
 
-/* The part of a tile that is in the view, its corner at x, y of the screen. All its colours are drawn, 0 too. */
+/* The part of a tile that is in the view, its corner at x, y of the screen. All its colours are drawn, 0 too. A tile without
+ * a picture is black; the original shows what is in the memory there. */
 static void draw_tile(renderer_t *r, const image_view_t *tile, int x, int y)
 {
     int left = larger(0, -x), right = smaller(TILE_SIZE, SCREEN_W - x);
     int top = larger(0, -y), bottom = smaller(TILE_SIZE, VIEW_H - y);
+
+    if (tile->pixels == NULL) {
+        render_fill(r, x + left, y + top, x + right - 1, y + bottom - 1, 0);
+        return;
+    }
 
     for (int row = top; row < bottom; row++) {
         memcpy(page_at(r, x + left, y + row), tile->pixels + (ptrdiff_t)row * tile->stride + left,

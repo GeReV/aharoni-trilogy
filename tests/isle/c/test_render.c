@@ -248,6 +248,20 @@ static void shows_the_map(void)
     }
 }
 
+/* As the animation of the first tiles leaves it, once the turn is below 0. */
+static void a_tile_without_picture_is_black(void)
+{
+    camera_t corner = {0, 0};
+    uint8_t cell = map->cells[1];
+
+    map->cells[1] = 255;
+    start();
+    render_map(&r, &tiles, map, corner);
+    CHECK(r.pages[0][(size_t)TILE_SIZE * SCREEN_W] == 0 &&
+          r.pages[0][(size_t)(2 * TILE_SIZE - 1) * SCREEN_W + 15] == 0);
+    map->cells[1] = cell;
+}
+
 /* Tile 1 is animated: tiles 1 to 3. The cells that change are those of these columns and rows. */
 static void animates(int column, int row, int turn, int tile, int last_column, int last_row)
 {
@@ -399,6 +413,7 @@ int main(void)
     centered();
     make_map();
     shows_the_map();
+    a_tile_without_picture_is_black();
     animate();
     free(map);
     fill();

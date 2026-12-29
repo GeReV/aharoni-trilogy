@@ -41,3 +41,7 @@ Answers wait in a queue, so they can be given long before. A choice without an a
 stops with an error. Both pages are written down at every choice.
 A click that hits no button leaves its press waiting, and the window stays open; an answer that no window takes goes to the
 next one.
+
+Without `intro` the original has not read its tiles yet, which it needs to load a game from the main menu; so such a script
+plays the opening. `load_menu` and `load_play` begin with saved games of the original's players, from
+`dragonisles-decomp/orig` (`START_SLOTS` in `tests/isle/tools/test_traces.py`).
