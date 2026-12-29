@@ -49,3 +49,5 @@ endif()
 
 games_add_program(isle_view isle_game src/isle/viewer/main.c src/isle/viewer/viewer.c src/isle/app/find_assets.c
   src/isle/app/extract_command.c)
+
+games_add_program(isle isle_game src/isle/app/main.c src/isle/app/find_assets.c src/isle/app/extract_command.c)

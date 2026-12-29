@@ -11,8 +11,9 @@ GAME_SETTINGS += ISLE_DECOMP ISLE_DATA
 ISLE_ASSETS := build/assets/isle
 ISLE_DOS_DIR := $(DOS)/isle
 ISLE_DOS_GAME := $(call dos_objects,$(wildcard src/isle/render/*.c src/isle/extract/*.c src/isle/game/*.c))
-ISLE_DOS_APP := $(call dos_objects,$(wildcard src/isle/app/*.c))
+ISLE_DOS_APP := $(call dos_objects,src/isle/app/find_assets.c src/isle/app/extract_command.c)
 ISLE_DOS_VIEWER := $(call dos_objects,$(wildcard src/isle/viewer/*.c))
+ISLE_DOS_MAIN := $(call dos_objects,src/isle/app/main.c)
 
 .PHONY: isle-test isle-test-asan isle-assets isle-view isle-dos isle-dos-check isle-dos-test isle-dos-dist
 
@@ -32,17 +33,23 @@ isle-view: build
 	@[ -f $(ISLE_ASSETS)/manifest.jsn ] || $(MAKE) isle-assets
 	build/isle_view --assets $(ISLE_ASSETS)
 
-isle-dos: $(ISLE_DOS_DIR)/isleview.exe
+isle-dos: $(ISLE_DOS_DIR)/isleview.exe $(ISLE_DOS_DIR)/isle.exe
 
-isle-dos-check: $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_VIEWER)
+# Links the game too: that finds what the DOS host lacks.
+isle-dos-check: $(ISLE_DOS_VIEWER) $(ISLE_DOS_DIR)/isle.exe
 
-isle-dos-test: build $(ISLE_DOS_DIR)/isleview.exe $(DOS_TOOLS)
+isle-dos-test: build $(ISLE_DOS_DIR)/isleview.exe $(ISLE_DOS_DIR)/isle.exe $(DOS_TOOLS)
 	ISLE_DOS="$(CURDIR)/$(ISLE_DOS_DIR)" $(PYTEST) tests/isle/tools/test_dos.py -q -s -p no:cacheprovider
 
-# Nothing to pass on yet: there is no game.
+# Nothing to pass on yet: under DOS the game shows only a message.
 isle-dos-dist:
 
 $(ISLE_DOS_DIR)/isleview.exe: $(DOS_COMMON) $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_VIEWER) $(DOS_FILES) $(DOS_HOST)
+	@mkdir -p $(@D)
+	@echo "wlink $@"
+	@$(DOS_LINK)
+
+$(ISLE_DOS_DIR)/isle.exe: $(DOS_COMMON) $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_MAIN) $(DOS_FILES) $(DOS_HOST)
 	@mkdir -p $(@D)
 	@echo "wlink $@"
 	@$(DOS_LINK)
