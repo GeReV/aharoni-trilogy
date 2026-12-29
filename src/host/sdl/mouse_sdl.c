@@ -2,13 +2,17 @@
 
 #include "host/sdl/scaling.h"
 
+enum {
+    MOTION_PER_PIXEL = 2
+};
+
 static SDL_Window *mouse_window;
 static int lines;
 static bool full_screen;
 static bool has_focus;
 
 static host_mouse_mode_t mode;
-static float moved_x, moved_y; /* since the last question */
+static float moved_x, moved_y; /* since the last question, in the window's units */
 static int place_x, place_y; /* in the picture */
 static bool over_picture;
 
@@ -114,10 +118,14 @@ void host_set_mouse_mode(host_mouse_mode_t new_mode)
 
 void host_take_mouse_motion(int *dx, int *dy)
 {
-    *dx = (int)moved_x;
-    *dy = (int)moved_y;
-    moved_x -= (float)*dx;
-    moved_y -= (float)*dy;
+    float density;
+    picture_fit_t fit = fit_of_window(&density);
+    float step = (float)fit.w / ((float)(SHOWN_W * MOTION_PER_PIXEL) * density);
+
+    *dx = (int)(moved_x / step);
+    *dy = (int)(moved_y / step);
+    moved_x -= (float)*dx * step;
+    moved_y -= (float)*dy * step;
 }
 
 void host_mouse_place(int *x, int *y)

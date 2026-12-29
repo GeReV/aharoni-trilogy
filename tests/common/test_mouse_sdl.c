@@ -136,17 +136,18 @@ static void test_motion(void)
     host_set_mouse_mode(HOST_MOUSE_MOTION);
     CHECK(SDL_GetWindowRelativeMouseMode(window));
 
-    take_motion_event(0, 0, 3, -2);
-    take_motion_event(0, 0, 4, -5);
-    CHECK(has_moved(7, -7));
+    /* three of the window's pixels are one of the picture's */
+    take_motion_event(0, 0, 5, -2);
+    take_motion_event(0, 0, 4, -7);
+    CHECK(has_moved(6, -6));
     CHECK(has_moved(0, 0));
 
-    for (int i = 0; i < 3; i++) {
-        take_motion_event(0, 0, 0.25f, -0.25f);
+    for (int i = 0; i < 2; i++) {
+        take_motion_event(0, 0, 0.5f, -0.5f);
         CHECK(has_moved(0, 0));
     }
 
-    take_motion_event(0, 0, 0.25f, -0.25f);
+    take_motion_event(0, 0, 0.5f, -0.5f);
     CHECK(has_moved(1, -1));
 
     take_motion_event(0, 0, 50, 50);
@@ -155,6 +156,24 @@ static void test_motion(void)
     host_set_mouse_mode(HOST_MOUSE_MOTION);
     CHECK(has_moved(0, 0));
     close_mouse();
+}
+
+/* The same way over the picture counts the same, however large the window is. */
+static void test_motion_in_any_size(void)
+{
+    static const int factors[] = {1, 2, 3, 4, 6};
+
+    for (size_t i = 0; i < sizeof factors / sizeof factors[0]; i++) {
+        int factor = factors[i];
+
+        open_mouse();
+        CHECK(SDL_SetWindowSize(window, 320 * factor + 2 * BORDER, 240 * factor));
+        CHECK(SDL_SyncWindow(window));
+        host_set_mouse_mode(HOST_MOUSE_MOTION);
+        take_motion_event(0, 0, (float)(50 * factor), (float)(-20 * factor));
+        CHECK(has_moved(100, -40));
+        close_mouse();
+    }
 }
 
 static void test_focus(void)
@@ -201,6 +220,7 @@ int main(void)
     test_off();
     test_place();
     test_motion();
+    test_motion_in_any_size();
     test_focus();
     test_full_screen();
     return check_result();

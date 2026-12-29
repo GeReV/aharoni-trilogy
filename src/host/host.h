@@ -86,7 +86,8 @@ bool host_has_mouse(void);
 /* The same mode again does nothing. */
 void host_set_mouse_mode(host_mouse_mode_t mode);
 
-/* How far the mouse moved since the last question, as of the last event taken; both ways in the same unit. */
+/* How far the mouse moved since the last question, as of the last event taken. Both ways it counts half pixels of a
+ * 320x240 picture, however large that is shown: the way that takes a free pointer across the picture is 640. */
 void host_take_mouse_motion(int *dx, int *dy);
 
 /* Where the pointer is, in pixels of the picture and never outside it, as of the last event taken. */
