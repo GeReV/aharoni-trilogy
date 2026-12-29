@@ -270,6 +270,14 @@ static void fetch(void)
 
 /* ---- commands ---- */
 
+/* As far from the right and lower edges as the Pascal's script keeps it. ShiftMouse */
+static void shift_mouse(mouse_t *m, int dx, int dy)
+{
+    int x = m->x + dx, y = m->y + dy;
+
+    mouse_put(m, x > 620 ? 620 : x, y > 192 ? 192 : y);
+}
+
 /* The keyboard's and the mouse's own. InputCommands */
 static void input_commands(game_t *g)
 {
@@ -284,7 +292,7 @@ static void input_commands(game_t *g)
             keys_release(&g->keys, (uint8_t)c->a);
             break;
         case 'M':
-            mouse_shift(&g->mouse, (int)c->a, (int)c->b);
+            shift_mouse(&g->mouse, (int)c->a, (int)c->b);
             break;
         case 'B':
             mouse_press(&g->mouse, c->a == 0 ? MOUSE_LEFT : MOUSE_RIGHT);

@@ -216,6 +216,19 @@ begin
   Down[ScanCode] := False;
 end;
 
+{ A script's mouse stays so far from the right and lower edges that the pointer's picture fits: what does not fit, the
+  original draws on the next row, or on the next page, and the C game leaves out. }
+procedure ShiftMouse(X, Y: Integer);
+begin
+  if X > 620 then
+    X := 620;
+
+  if Y > 192 then
+    Y := 192;
+
+  MoveMouse(X, Y);
+end;
+
 { The keyboard's and the mouse's own commands. }
 procedure InputCommands;
 begin
@@ -224,7 +237,7 @@ begin
     case NextCmd of
       'D': Press(Arg[1]);
       'U': Down[Arg[1]] := False;
-      'M': MoveMouse(MouseX + Arg[1], MouseY + Arg[2]);
+      'M': ShiftMouse(MouseX + Arg[1], MouseY + Arg[2]);
       'B': PressButton(Arg[1]);
       'R': Buttons := Buttons and not (1 shl Arg[1]);
       'W', 'C', 'X':

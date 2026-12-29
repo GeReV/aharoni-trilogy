@@ -1,5 +1,6 @@
 """The trace tools, and the C game compared with the original Pascal, step by step."""
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -245,6 +246,8 @@ def compare_with_original(script, tmp_path, assets, files=None):
     assert result.returncode == 0, result.stderr
     result = run_tool("trace_compare", ref, ours)
     assert result.returncode == 0, result.stdout + result.stderr
+    shutil.rmtree(ref)  # pytest keeps a test's folder, and all of these together are gigabytes
+    shutil.rmtree(ours)
 
 
 @needs_reference

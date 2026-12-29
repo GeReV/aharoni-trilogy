@@ -1,0 +1,43 @@
+# The computer lost all that trains its units: it builds that again, and trains monks and spies.
+island 4
+race 0
+seed 121
+fast
+1 W 1
+6 N 27 0 120 600
+8 S turn 2000
+9 S score 0
+26 S hp 2 0
+26 S hp 12 0
+26 S hp 16 0
+26 S hp 20 0
+26 S hp 44 0
+30 S money 1 3000
+50 S money 1 3000
+60 N 18 1 184 92
+70 S money 1 3000
+90 S money 1 3000
+110 N 18 1 194 92
+110 S money 1 3000
+130 S money 1 3000
+150 S money 1 3000
+160 N 18 1 204 92
+170 S money 1 3000
+190 S money 1 3000
+200 P
+210 N 18 1 214 92
+210 S money 1 3000
+230 S money 1 3000
+250 S money 1 3000
+260 N 18 1 224 92
+270 S money 1 3000
+290 S money 1 3000
+310 N 18 1 234 92
+310 S money 1 3000
+330 S money 1 3000
+350 S money 1 3000
+370 S money 1 3000
+390 S money 1 3000
+400 P
+410 S money 1 3000
+430 E

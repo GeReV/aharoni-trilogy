@@ -1,0 +1,42 @@
+# The computer lost all that trains its units: it builds that again, and trains elephants, ninjas and rams.
+island 7
+race 0
+seed 122
+fast
+1 W 1
+6 N 27 0 120 300
+8 S turn 2000
+9 S score 0
+26 S hp 13 0
+26 S hp 17 0
+26 S hp 18 0
+26 S hp 33 0
+30 S money 1 3000
+50 S money 1 3000
+60 N 18 1 872 380
+70 S money 1 3000
+90 S money 1 3000
+110 N 18 1 882 380
+110 S money 1 3000
+130 S money 1 3000
+150 S money 1 3000
+160 N 18 1 892 380
+170 S money 1 3000
+190 S money 1 3000
+200 P
+210 N 18 1 902 380
+210 S money 1 3000
+230 S money 1 3000
+250 S money 1 3000
+260 N 18 1 912 380
+270 S money 1 3000
+290 S money 1 3000
+310 N 18 1 922 380
+310 S money 1 3000
+330 S money 1 3000
+350 S money 1 3000
+370 S money 1 3000
+390 S money 1 3000
+400 P
+410 S money 1 3000
+430 E

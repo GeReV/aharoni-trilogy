@@ -28,7 +28,7 @@ Then lines of `STEP COMMAND NUMBERS`, in the order of the steps:
 | command | what happens at that step |
 |---|---|
 | `D k`, `U k` | a key goes down, up; `k` is its scan code (`KBD.PAS`) |
-| `M dx dy` | the mouse moves, in the driver's units: 640 by 200 to a screen |
+| `M dx dy` | the mouse moves, in the driver's units: 640 by 200 to a screen, but not to its right and lower edges |
 | `B n`, `R n` | a button goes down, up: 0 left, 1 right |
 | `W k`, `C x y`, `X` | an answer for the next choice: a key, a click at a place of the picture, the right button |
 | `N kind owner x y` | a new unit (18 to 26), or a finished building (27 to 36, 39, 40; fountains, 37 and 38, are never made so) |

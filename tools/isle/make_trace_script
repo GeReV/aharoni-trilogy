@@ -1,0 +1,293 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+# make_trace_script: print a trace script in which a made-up player does random things on an island of Dragon Isles.
+#
+# Why it exists: a script written by hand tries what its writer thought of. This one flies about, opens what is under the
+# pointer and takes any button, buys, builds, gives orders, fights, spits fire, saves and loads, in long games that nobody
+# would write down. The same arguments give the same script.
+#
+# Usage: tools/isle/make_trace_script --seed N --island N --turns N [--race N] [--mouse] [--hebrew] [--speaker]
+#   tools/isle/make_trace_script --seed 7 --island 3 --turns 3000 --mouse > /some/folder/random.txt
+# Exit codes: 0 printed, 2 usage.
+import argparse
+import random
+
+SIZES = ((50, 50), (69, 45), (62, 57), (78, 57), (76, 67), (78, 57), (74, 45), (76, 67), (76, 67), (37, 27))  # in tiles
+UNITS = range(18, 27)
+BUILDINGS = (27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 39, 40)
+ESC, SPACE, ENTER, CTRL = 1, 57, 28, 29
+UP, LEFT, RIGHT, DOWN = 72, 75, 77, 80
+BLOW, GUARD, SPIT = SPACE, ENTER, 48
+WINDOW_KEYS = (38, 24, 50)  # land use, options, map
+GROUP_KEYS = (33, 32, 31, 30)
+QUIT = 6  # the row of that button in the options
+CROWD = 14  # new units and buildings of each side, at most: 25 units are an army, and 500 objects an island
+
+
+class Player:
+    def __init__(self, args: argparse.Namespace):
+        self.rng = random.Random(f"{args.seed} {args.island} {args.race}")
+        self.mouse = args.mouse
+        self.end = args.turns
+        self.step = 1
+        self.lines: list[tuple[int, str]] = []
+        self.width, self.height = (16 * n for n in SIZES[args.island - 1])
+        self.x = self.y = 0
+        self.saved: set[int] = set()
+        self.made = [0, 0]
+        self.homes: list[tuple[int, int]] = []  # where the dragon was when a building came under the pointer
+
+    def at(self, command: str, after: int = 0) -> None:
+        self.lines.append((self.step + after, command))
+
+    def tap(self, key: int, hold: int = 1) -> None:
+        self.at(f"D {key}")
+        self.at(f"U {key}", hold)
+
+    def place(self) -> tuple[int, int]:
+        return self.rng.randrange(180, self.width - 180), self.rng.randrange(140, self.height - 110)
+
+    def look_at(self) -> tuple[int, int]:
+        """A place near the pointer: beside the dragon with the mouse, under it with the keys."""
+        dx, dy = (100, 64) if self.mouse else (0, 0)
+        return self.x + dx + self.rng.randrange(-6, 7), self.y + dy + self.rng.randrange(0, 12)
+
+    # what is given as answers in windows
+
+    def any_button(self) -> str:
+        if not self.mouse:
+            return f"W {self.rng.choice((UP, DOWN, LEFT, RIGHT, ENTER, ENTER, ESC))}"
+        places = ((70, 132), (130, 132), (190, 132), (250, 132), (70, 147), (230, 147), (230, 122), (230, 136), (230, 150),
+                  (80, 135), (160, 135), (46, 38), (136, 38), (226, 38), (46, 72), (136, 72), (226, 72), (46, 106),
+                  (136, 106), (226, 106), (46, 140), (136, 140), (99, 136), (115, 136), (131, 136))
+        x, y = self.rng.choice(places)
+        return f"C {x} {y}"
+
+    def answers(self, most: int) -> None:
+        for _ in range(self.rng.randint(1, most)):
+            self.at(self.any_button())
+        self.at(f"W {ESC}")
+        self.at(f"W {ESC}")
+
+    def slot(self, option: int, slot: int) -> None:
+        """The first or second of the options, then one of the five slots."""
+        if self.mouse:
+            self.at(f"C 150 {35 + 18 * option}")
+            self.at(f"C 160 {54 + 14 * slot}")
+            return
+        for _ in range(option):
+            self.at(f"W {DOWN}")
+        self.at(f"W {ENTER}")
+        for _ in range(slot - 1):
+            self.at(f"W {DOWN}")
+        self.at(f"W {ENTER}")
+
+    # what the player does
+
+    def fly(self) -> None:
+        if self.mouse and self.rng.random() < 0.8:
+            for _ in range(self.rng.randint(1, 6)):
+                self.at(f"M {self.rng.randrange(-300, 301)} {self.rng.randrange(-90, 91)}")
+                self.step += self.rng.randint(1, 8)
+        else:
+            self.tap(self.rng.choice((UP, DOWN, LEFT, RIGHT)), self.rng.randint(1, 30))
+            self.step += self.rng.randint(1, 30)
+
+    def hover(self) -> None:
+        """The dragon goes to its place, and with the mouse the pointer to the end of its way."""
+        for i in range(3):
+            self.at(f"S dragon 0 {self.x} {self.y}", i)
+            if self.mouse:
+                self.at("M 300 99", i)
+        self.step += 4
+
+    def go_somewhere(self) -> None:
+        self.x, self.y = self.place()
+        self.hover()
+        self.step += 20
+
+    def leave(self) -> None:
+        """A click beside every button blocks the answers after it, until a key ends the window."""
+        for _ in range(2):
+            self.step += 5
+            self.tap(ESC)
+        self.step += 4
+
+    def open_something(self) -> None:
+        """Whatever there is, or anything of either side that is put there."""
+        self.hover()
+        x, y = self.look_at()
+        if self.rng.random() < 0.7:
+            self.at(f"S place {self.rng.randrange(1, 90)} {x} {y}")
+        self.open_it()
+
+    def open_new(self) -> None:
+        """Something of the player's own, first a new one and later one of these."""
+        if self.homes and self.rng.random() < 0.6:
+            self.x, self.y = self.rng.choice(self.homes)
+            self.hover()
+        elif self.made[0] < CROWD:
+            self.go_somewhere()
+            self.hover()
+            self.made[0] += 1
+            x, y = self.look_at()
+            building = self.rng.random() < 0.7
+            self.at(f"N {self.rng.choice(BUILDINGS if building else UNITS)} 0 {x} {y}")
+            self.step += 1
+            if building:
+                self.homes.append((self.x, self.y))
+        self.open_it()
+
+    def open_it(self) -> None:
+        self.answers(4)
+        if self.mouse:
+            self.at("B 0")
+            self.at("R 0", 1)
+        else:
+            self.tap(SPACE)
+        self.step += self.rng.randint(4, 14)
+        self.leave()
+
+    def open_report(self) -> None:
+        self.answers(3)
+        if self.mouse:
+            self.at("B 1")
+            self.at("R 1", 1)
+        else:
+            self.tap(ENTER)
+        self.step += self.rng.randint(4, 14)
+        self.leave()
+
+    def open_by_key(self) -> None:
+        self.at(f"W {ESC}")
+        self.tap(self.rng.choice(WINDOW_KEYS))
+        self.step += 6
+
+    def change_option(self) -> None:
+        row = self.rng.randrange(2, QUIT)
+        if self.mouse:
+            self.at(f"C 150 {35 + 18 * row}")
+        else:
+            for _ in range(row):
+                self.at(f"W {DOWN}")
+            self.at(f"W {ENTER}")
+        self.tap(24)
+        self.step += 6
+        self.leave()
+
+    def save(self) -> None:
+        slot = self.rng.randint(1, 5)
+        self.slot(1, slot)
+        for _ in range(self.rng.randint(1, 8)):
+            self.at(f"W {self.rng.randrange(30, 39)}")
+        self.at(f"W {ENTER}")
+        self.saved.add(slot)
+        self.tap(24)
+        self.step += 34
+        self.leave()
+
+    def load(self) -> None:
+        if not self.saved:
+            return
+        self.slot(0, self.rng.choice(sorted(self.saved)))
+        self.tap(24)
+        self.step += 24
+        self.leave()
+
+    def give_order(self) -> None:
+        if self.rng.random() < 0.3:
+            self.tap(34)  # marks the unit under the pointer
+        else:
+            self.tap(self.rng.choice(GROUP_KEYS))
+        self.step += 4
+
+    def change_speed(self) -> None:
+        self.at(f"D {CTRL}")
+        self.tap(self.rng.choice((20, 21, 32)))
+        self.at(f"U {CTRL}", 1)
+        self.step += 4
+
+    def fight(self) -> None:
+        self.at(f"S dragon 1 {self.x + 60} {self.y}")
+        for _ in range(self.rng.randint(4, 14)):
+            self.step += self.rng.randint(4, 12)
+            self.tap(self.rng.choice((BLOW, BLOW, GUARD, UP, DOWN)))
+        self.at(f"W {ESC}")
+        self.step += 6
+
+    def spit(self) -> None:
+        self.tap(SPIT)
+        self.step += self.rng.randint(6, 20)
+
+    # what happens to the player
+
+    def get_money(self) -> None:
+        self.at(f"S money {self.rng.randrange(2)} {self.rng.choice((0, 60, 400, 1500, 4000))}")
+
+    def get_something(self) -> None:
+        side = self.rng.randrange(2)
+        if self.made[side] >= CROWD:
+            return
+        self.made[side] += 1
+        x, y = self.place()
+        if self.rng.random() < 0.5:
+            x, y = self.x + self.rng.randrange(-120, 121), self.y + self.rng.randrange(-60, 61)
+        kinds = UNITS if self.rng.random() < 0.6 else BUILDINGS
+        self.at(f"N {self.rng.choice(kinds)} {side} {max(24, x)} {max(24, y)}")
+        self.step += 1
+
+    def suffer(self) -> None:
+        self.at(f"S hp {self.rng.randrange(1, 90)} {self.rng.choice((0, 1, 20, 60))}")
+
+    def be_attacked(self) -> None:
+        self.at("S attack 5")
+        self.step += 20
+
+    def picture(self) -> None:
+        self.at("P")
+
+    def play(self) -> str:
+        actions = ((self.fly, 14), (self.go_somewhere, 8), (self.open_something, 6), (self.open_new, 20), (self.open_report, 3),
+                   (self.open_by_key, 3), (self.change_option, 2), (self.save, 1), (self.load, 1), (self.give_order, 6),
+                   (self.change_speed, 2), (self.fight, 2), (self.spit, 3), (self.get_money, 4), (self.get_something, 5),
+                   (self.suffer, 3), (self.be_attacked, 1), (self.picture, 3))
+        self.at(f"W {ESC}")  # the island's map
+        self.step = 5
+        self.go_somewhere()
+        while self.step < self.end - 60:
+            action, = self.rng.choices([a for a, _ in actions], [weight for _, weight in actions])
+            action()
+            self.step += self.rng.randint(0, 12)
+        self.lines.append((max(self.step, self.end), "P"))
+        self.lines.append((max(self.step, self.end), "E"))
+        order = sorted(self.lines, key=lambda line: line[0])
+        return "".join(f"{step} {command}\n" for step, command in order)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="make_trace_script",
+                                 description="Prints a trace script of a made-up player of Dragon Isles.",
+                                 epilog="example: tools/isle/make_trace_script --seed 7 --island 3 --turns 3000 --mouse")
+    ap.add_argument("--seed", type=int, required=True, help="another number gives another game")
+    ap.add_argument("--island", type=int, required=True, choices=range(1, 10), metavar="N", help="1 to 9")
+    ap.add_argument("--turns", type=int, required=True, help="how long: the script's steps, windows included")
+    ap.add_argument("--race", type=int, default=1, choices=range(3), metavar="N", help="0 to 2 (1)")
+    ap.add_argument("--mouse", action="store_true", help="play with the mouse (keys only)")
+    ap.add_argument("--hebrew", action="store_true")
+    ap.add_argument("--speaker", action="store_true")
+    args = ap.parse_args()
+    words = [f"--seed {args.seed} --island {args.island} --turns {args.turns} --race {args.race}"]
+    words += [f"--{name}" for name in ("mouse", "hebrew", "speaker") if getattr(args, name)]
+    print(f"# Made by tools/isle/make_trace_script {' '.join(words)}")
+    settings = [f"island {args.island}", f"race {args.race}", f"flag {args.seed % 5}", f"seed {args.seed}"]
+    settings += ["mouse"] * args.mouse + ["hebrew"] * args.hebrew + ["card speaker"] * args.speaker
+    print("\n".join(settings))
+    print(Player(args).play(), end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
