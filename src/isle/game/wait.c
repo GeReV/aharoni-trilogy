@@ -10,8 +10,7 @@
 #include "isle/game/pointer.h"
 
 enum {
-    POLL_MS = 5,
-    PRESENT_EVERY_MS = 20
+    POLL_MS = 5
 };
 
 /* The PC's clock: CLOCK_HZ / 65536 ticks a second. */
@@ -195,48 +194,36 @@ static uint32_t end_of_wait(const game_t *g, int ticks)
     return (uint32_t)((tick * CLOCKS_PER_TICK_MS + CLOCK_HZ - 1) / CLOCK_HZ);
 }
 
-static void wait_ticks(game_t *g, int ticks)
+/* Between two turns on an island (in_turn) the pointer's rule says what the mouse reports; else it has a place. */
+static void begin_wait(game_t *g, uint32_t until_ms)
 {
-    uint32_t presented_at_ms;
-
-    use_mouse(g, HOST_MOUSE_PLACE);
-    motion_present_page(g);
-    presented_at_ms = host_time_ms();
-    take_events(g, true, false);
-
-    while (!is_over(g, tick_now(), ticks)) {
-        host_sleep_ms(POLL_MS);
-        take_events(g, true, false);
-
-        if (host_time_ms() - presented_at_ms >= PRESENT_EVERY_MS) {
-            motion_present_page(g);
-            presented_at_ms = host_time_ms();
-        }
+    if (g->in_turn) {
+        use_mouse(g, pointer_mouse_mode(g));
+        motion_turn_begins(g, until_ms);
+    } else {
+        use_mouse(g, HOST_MOUSE_PLACE);
+        motion_wait_begins(g, until_ms);
     }
-
-    g->last_tick = tick_now();
 }
 
-/* The events of a turn's wait. A key may switch the mode in the middle of it. */
-static void take_turn_events(game_t *g, uint32_t until_ms)
+/* A key may switch the mode in the middle of a wait. */
+static void take_events_of_wait(game_t *g, uint32_t until_ms)
 {
     modes_t before = g->modes;
 
-    take_events(g, pointer_mouse_mode(g) == HOST_MOUSE_PLACE, false);
+    take_events(g, !g->in_turn || pointer_mouse_mode(g) == HOST_MOUSE_PLACE, false);
 
     if (before.original != g->modes.original || before.smooth != g->modes.smooth) {
-        use_mouse(g, pointer_mouse_mode(g));
-        motion_turn_begins(g, until_ms);
+        begin_wait(g, until_ms);
     }
 }
 
-static void wait_ticks_of_turn(game_t *g, int ticks)
+static void wait_ticks(game_t *g, int ticks)
 {
     uint32_t until_ms = end_of_wait(g, ticks);
 
-    use_mouse(g, pointer_mouse_mode(g));
-    motion_turn_begins(g, until_ms);
-    take_turn_events(g, until_ms);
+    begin_wait(g, until_ms);
+    take_events_of_wait(g, until_ms);
 
     /* A slide that goes on keeps the rhythm of its rounds, or a picture would come late. */
     bool has_picture = !g->motion.composed;
@@ -247,12 +234,12 @@ static void wait_ticks_of_turn(game_t *g, int ticks)
 
     while (!is_over(g, tick_now(), ticks) || !has_picture) {
         host_sleep_ms(motion_sleep_ms(g));
-        take_turn_events(g, until_ms);
+        take_events_of_wait(g, until_ms);
         motion_round(g);
         has_picture = true;
     }
 
-    take_turn_events(g, until_ms);
+    take_events_of_wait(g, until_ms);
     g->last_tick = tick_now();
 }
 
@@ -268,7 +255,7 @@ void wait_turn(game_t *g)
     g->in_turn = true;
 
     if (!is_traced(g, PLACE_SPEED)) {
-        wait_ticks_of_turn(g, g->game_speed + 1);
+        wait_ticks(g, g->game_speed + 1);
     }
 
     g->in_turn = false;

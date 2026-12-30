@@ -433,6 +433,7 @@ static void show_landing_turn(game_t *g)
     g->turn_mod4 = (int16_t)(g->turn % 4);
     begin_hidden(g);
     picture_draw_map(g);
+    motion_landing(g); /* before the turns below, which the page does not show yet */
     land_grow_crops(g);
     picture_animate_tiles(g);
     picture_draw(g);

@@ -159,13 +159,22 @@ typedef struct pointer_live {
     bool active;
 } pointer_live_t;
 
+/* What the pictures show while the game waits. */
+typedef enum motion_kind {
+    MOTION_PAGES, /* the shown page, and nothing in between */
+    MOTION_ISLAND, /* a turn */
+    MOTION_LANDING, /* a turn without a player */
+    MOTION_SCENE
+} motion_kind_t;
+
 /* Smooth motion: see motion.h. The rules never read it. */
 typedef struct motion {
     pacer_t pacer;
-    bool island; /* its pictures are drawn between the turns, not only the pages shown */
-    bool slides; /* the next turn is known */
+    motion_kind_t kind; /* of this wait */
+    motion_kind_t announced; /* of the next one, if no turn waits */
+    motion_kind_t shown; /* of the last picture presented */
+    bool slides; /* it is known from where to where */
     bool composed; /* there is a picture of this wait */
-    bool shown; /* the last picture presented was one of the island's */
     uint32_t start_ms, end_ms; /* of the slide */
     uint32_t presented_ms;
     map_place_t pointer; /* where it was presented */

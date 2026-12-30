@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "isle/game/motion.h"
 #include "isle/game/tables.h"
 #include "isle/game/texts.h"
 #include "isle/game/wait.h"
@@ -278,14 +279,35 @@ static void fade_step(game_t *g, fading_t *f)
 
 /* ---- the ships ---- */
 
+/* Draws the moving things of a picture on the draw page, whose rows here are wiped, and says so for smooth motion. */
+static void draw_moving(game_t *g, int wiped_y, int wiped_height, const moving_sprite_t *sprites, int count)
+{
+    copy_clean_rows(g, wiped_y, wiped_height);
+
+    for (int i = 0; i < count; i++) {
+        render_on_screen(&g->renderer, sprites[i].sprite, sprites[i].x, sprites[i].y);
+    }
+
+    motion_scene(g, wiped_y, wiped_height, sprites, count);
+}
+
+static void set_sprite(game_t *g, moving_sprite_t *sprite, int picture, int x, int y)
+{
+    sprite->sprite = &g->images.extra[picture];
+    sprite->x = (int16_t)x;
+    sprite->y = (int16_t)y;
+}
+
 static void draw_ships(game_t *g, int ship_x[MAX_SHIPS], int ships)
 {
-    copy_clean_rows(g, SHIP_Y, 20);
+    moving_sprite_t sprites[MAX_SHIPS];
 
     for (int i = 0; i < ships; i++) {
-        render_on_screen(&g->renderer, &g->images.extra[PICTURE_SHIP], ship_x[i], SHIP_Y);
+        set_sprite(g, &sprites[i], PICTURE_SHIP, ship_x[i], SHIP_Y);
         ship_x[i] += 2;
     }
+
+    draw_moving(g, SHIP_Y, 20, sprites, ships);
 }
 
 /* The four lines about the invasion, 50 pictures each. */
@@ -476,22 +498,26 @@ static int wave(int place)
     return wave_heights[at < 0 ? at + WAVE_LENGTH : at];
 }
 
-static void draw_part(game_t *g, part_t part, int picture, int wave_place)
-{
-    render_on_screen(&g->renderer, &g->images.extra[picture], part.x, part.y + wave(wave_place));
-}
-
 static void draw_dragon(game_t *g, const part_t parts[PARTS], int countdown)
 {
-    begin_hidden(g);
-    render_copy_page(&g->renderer, PAGE_CLEAN, g->renderer.draw_page);
-    draw_part(g, parts[PARTS - 1], PICTURE_TAIL, countdown + 1);
+    moving_sprite_t sprites[PARTS];
 
-    for (int i = PARTS - 2; i >= 1; i--) {
-        draw_part(g, parts[i], PICTURE_BODY, countdown + i + 1);
+    begin_hidden(g);
+
+    for (int i = PARTS - 1; i >= 0; i--) { /* the tail first */
+        int picture = PICTURE_BODY, place = countdown + i + 1;
+
+        if (i == PARTS - 1) {
+            picture = PICTURE_TAIL;
+            place = countdown + 1;
+        } else if (i == 0) {
+            picture = PICTURE_RIDER;
+        }
+
+        set_sprite(g, &sprites[PARTS - 1 - i], picture, parts[i].x, parts[i].y + wave(place));
     }
 
-    draw_part(g, parts[0], PICTURE_RIDER, countdown + 1);
+    draw_moving(g, 0, SCREEN_H, sprites, PARTS);
 }
 
 /* It rises, hovers, and flies off. */
@@ -510,9 +536,11 @@ static void move_dragon(part_t parts[PARTS], int countdown)
 /* One of the two heads that fly past. */
 static void draw_head(game_t *g, int picture, int x, int y, int wiped_y, int wiped_height)
 {
+    moving_sprite_t head;
+
     begin_hidden(g);
-    copy_clean_rows(g, wiped_y, wiped_height);
-    render_on_screen(&g->renderer, &g->images.extra[picture], x, y);
+    set_sprite(g, &head, picture, x, y);
+    draw_moving(g, wiped_y, wiped_height, &head, 1);
     show(g);
     wait_speed(g);
 }
