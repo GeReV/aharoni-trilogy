@@ -21,8 +21,8 @@ scores_state_t scores_load(score_table_t *table, const char *path, language_t la
 /* False if the file cannot be written. scr_SaveScores, ISLE 1c2a:0b83 */
 bool scores_save(const score_table_t *table, const char *path);
 
-/* Enters a result. False if it does not beat the last. One that beats all ten is lost, as in the original: the search goes
- * on into the variables before the table, and those become the first line. The first half of scr_AddScore,
+/* Enters a result. False if it does not beat the last. In the original one that beats all ten is lost: the search
+ * goes on into the variables before the table, and those become the first line. The first half of scr_AddScore,
  * ISLE 1c2a:11d0 */
 bool scores_add(game_t *g, int32_t points, const uint8_t *name);
 

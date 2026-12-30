@@ -14,6 +14,7 @@
 #include "isle/game/motion.h"
 #include "isle/game/object_table.h"
 #include "isle/game/picture.h"
+#include "isle/game/repairs.h"
 #include "isle/game/reports.h"
 #include "isle/game/results.h"
 #include "isle/game/scenes.h"
@@ -126,8 +127,8 @@ static void ask_race(game_t *g)
     colors_set_side(&g->colors, 0, g->players[0].race);
 }
 
-/* The answer is not kept: the original is the same at every level. */
-static void ask_difficulty(game_t *g)
+/* Returns 0 to 2. */
+static int ask_difficulty(game_t *g)
 {
     window_text_aligned(g, 160, 180, message(g, 37), ALIGN_MIDDLE);
     choice_clear(g);
@@ -139,11 +140,11 @@ static void ask_difficulty(game_t *g)
         window_extra(g, x + 16, 210, PICTURE_LEVEL + i);
     }
 
-    choose(g, 3);
+    return choose(g, 3);
 }
 
-/* NewGameScreen, ISLE 1000:b82f */
-static void new_game_screen(game_t *g)
+/* Returns the difficulty. NewGameScreen, ISLE 1000:b82f */
+static int new_game_screen(game_t *g)
 {
     sound_play_track(g, TRACK_NEW_GAME, true, true);
     scene_clear(g);
@@ -156,7 +157,7 @@ static void new_game_screen(game_t *g)
     ask_name(g);
     ask_flag(g);
     ask_race(g);
-    ask_difficulty(g);
+    return ask_difficulty(g);
 }
 
 /* Deals the flags that the player did not take to the peoples. ShufflePeoples */
@@ -176,8 +177,10 @@ static void shuffle_peoples(game_t *g)
 
 static void begin_new_game(game_t *g)
 {
+    int difficulty = 0;
+
     if (g->hooks.at_game_start == NULL) {
-        new_game_screen(g);
+        difficulty = new_game_screen(g);
     }
 
     /* The original's order: the trace runner's values come in place of the screen, but the island's number after. */
@@ -189,7 +192,8 @@ static void begin_new_game(game_t *g)
 
     shuffle_peoples(g);
     g->settings.game_years = 0;
-    g->settings.difficulty = 0;
+    /* The original drops the answer, and is the same at every level (defect 1). */
+    g->settings.difficulty = (int16_t)(repair_is_on(g, REPAIR_DIFFICULTY) ? difficulty : 0);
     g->settings.score = 0;
     images_color_side(&g->images, SET_PLAYER, g->players[0].color);
     images_color_dragon(&g->images, 0, g->players[0].color);

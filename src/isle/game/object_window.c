@@ -11,6 +11,7 @@
 #include "isle/game/object_table.h"
 #include "isle/game/orders.h"
 #include "isle/game/pick.h"
+#include "isle/game/repairs.h"
 #include "isle/game/tables.h"
 #include "isle/game/window.h"
 
@@ -97,12 +98,23 @@ static uint8_t run_stranger(game_t *g, const object_t *o)
 
 /* ---- the menu of buildings ---- */
 
-/* Returns the kind chosen, or KIND_GONE. Level 10 offers only homes, and does not build them. ChooseBuilding,
- * ISLE 1000:4ba5 */
-static object_kind_t choose_building(game_t *g, int owner, bool home_fits)
+/* Level 10, which only the first race reaches, has no menu in the original: it shows a home that cannot be built
+ * (defect 5). */
+static int menu_size(const game_t *g)
 {
     int level = g->settings.level;
-    int count = level >= 1 && level <= MENU_LEVELS ? menu_sizes[level - 1] : 0;
+
+    if (level == MENU_LEVELS && repair_is_on(g, REPAIR_LAST_MENU)) {
+        level--;
+    }
+
+    return level >= 1 && level <= MENU_LEVELS ? menu_sizes[level - 1] : 0;
+}
+
+/* Returns the kind chosen, or KIND_GONE. ChooseBuilding, ISLE 1000:4ba5 */
+static object_kind_t choose_building(game_t *g, int owner, bool home_fits)
+{
+    int count = menu_size(g);
     int half = (count + 2) / MENU_COLUMNS * MENU_ROW_H / 2, top = 96 - half;
     int money = g->players[owner].money / DOLLAR;
 

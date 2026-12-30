@@ -4,6 +4,7 @@
 
 #include "isle/game/fight.h"
 #include "isle/game/object_table.h"
+#include "isle/game/repairs.h"
 
 enum {
     LAST_BLAST_FRAME = 5,
@@ -98,14 +99,19 @@ void turn_timed(object_t *o)
 
 /* ---- arrows ---- */
 
-/* A spy or a ninja often gets away. When the computer's race is agile, one shot in three misses, also its own. */
+/* A spy or a ninja often gets away, and one shot in three misses the agile race. The original goes by the shooter's owner,
+ * but every missile belongs to the player: so it is the computer's race that counts, for its own shots too (defect 6). */
 static bool misses(game_t *g, const object_t *arrow, const object_t *target)
 {
-    const player_t *other = &g->players[arrow->owner == OWNER_PLAYER ? OWNER_COMPUTER : OWNER_PLAYER];
+    const player_t *shot_at = &g->players[arrow->owner == OWNER_PLAYER ? OWNER_COMPUTER : OWNER_PLAYER];
+
+    if (repair_is_on(g, REPAIR_AGILE_RACE)) {
+        shot_at = player_of(g, target);
+    }
 
     return (target->kind == KIND_SPY && game_random(g, 4) > 0) ||
            (target->kind == KIND_NINJA && game_random(g, 6) > 0) ||
-           (other->race == RACE_AGILE && game_random(g, 3) == 0);
+           (shot_at->race == RACE_AGILE && game_random(g, 3) == 0);
 }
 
 static void hit(object_t *arrow, object_t *target)

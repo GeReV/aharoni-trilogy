@@ -46,7 +46,7 @@ static void note_picture(void)
 
     p->time = host_time_ms();
     p->left = left_of(pixels);
-    p->page = memcmp(pixels, render_shown_pixels(&g.renderer), SCREEN_W * SCREEN_H) == 0;
+    p->page = memcmp(pixels, render_shown_pixels(&g.renderer), (size_t)SCREEN_W * SCREEN_H) == 0;
     p->text = 0;
 
     for (int x = 0; x < SCREEN_W; x++) {

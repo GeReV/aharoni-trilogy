@@ -7,6 +7,7 @@
 #include "isle/game/land.h"
 #include "isle/game/object_table.h"
 #include "isle/game/orders.h"
+#include "isle/game/repairs.h"
 #include "isle/game/tables.h"
 #include "isle/game/units.h"
 
@@ -320,6 +321,18 @@ static void train_for_computer(game_t *g, object_t *o)
     plan->want_unit = 0;
 }
 
+/* Units of the player's trained race, and the computer's on the later islands, do not begin as recruits. */
+static void give_training(const game_t *g, object_t *unit, object_kind_t kind)
+{
+    if (unit->owner == OWNER_PLAYER && g->players[OWNER_PLAYER].race == RACE_TRAINED) {
+        unit->strength = (int16_t)unit_half_strength(kind);
+    } else if (unit->owner == OWNER_COMPUTER && g->island >= 8) {
+        unit->strength = (int16_t)best_strength_of(kind);
+    } else if (unit->owner == OWNER_COMPUTER && g->island >= 5) {
+        unit->strength = (int16_t)unit_half_strength(kind);
+    }
+}
+
 void turn_training_building(game_t *g, int number)
 {
     if (!building_stands(g, number)) {
@@ -345,16 +358,12 @@ void turn_training_building(game_t *g, int number)
 
     o->extra.training.to_train = 0;
 
-    /* This also takes the extra strength of a long bow away again. */
-    if (o->owner == OWNER_PLAYER && g->players[OWNER_PLAYER].race == RACE_TRAINED) {
-        unit->strength = (int16_t)unit_half_strength(kind);
-    } else if (o->owner == OWNER_COMPUTER) {
-        if (g->island >= 8) {
-            unit->strength = (int16_t)best_strength_of(kind);
-        } else if (g->island >= 5) {
-            unit->strength = (int16_t)unit_half_strength(kind);
-        }
+    /* In the original this takes the extra strength of a Long Bow away again (defect 8). */
+    if (trained != KIND_LONG_BOW || !repair_is_on(g, REPAIR_LONG_BOW)) {
+        give_training(g, unit, kind);
+    }
 
+    if (o->owner == OWNER_COMPUTER) {
         order_first(g, g->last_created);
     }
 }

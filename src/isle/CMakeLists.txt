@@ -16,7 +16,8 @@ games_add_executable(isle_trace_main isle_game tests/isle/c/trace_main.c tests/i
   src/host/headless/host_headless.c)
 
 # With a host for each, as the game quits and waits through it.
-foreach(name keys mouse land object_table references sound wait choice window input view ahead pointer motion pick scenes)
+foreach(name keys mouse land object_table references sound wait choice window input view ahead pointer motion pick scenes
+    repairs)
   games_add_test(isle_test_${name} isle_game tests/isle/c/test_${name}.c src/host/headless/host_headless.c)
 endforeach()
 
@@ -42,6 +43,10 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(isle_test_assets PROPERTIES FIXTURES_REQUIRED isle_asset_fixtures)
   games_add_test(isle_test_images isle_game tests/isle/c/test_images.c)
   set_tests_properties(isle_test_images PROPERTIES FIXTURES_REQUIRED isle_asset_fixtures)
+  games_add_executable(isle_test_new_game isle_game tests/isle/c/test_new_game.c src/host/files.c
+    src/host/headless/host_headless.c)
+  add_test(NAME isle_test_new_game COMMAND isle_test_new_game ${CMAKE_CURRENT_BINARY_DIR}/isle_test_new_game.dir)
+  set_tests_properties(isle_test_new_game PROPERTIES FIXTURES_REQUIRED isle_asset_fixtures)
   games_add_test(isle_test_viewer isle_game tests/isle/c/test_viewer.c src/isle/viewer/viewer.c
     src/host/headless/host_headless.c)
   set_tests_properties(isle_test_viewer PROPERTIES FIXTURES_REQUIRED isle_asset_fixtures)

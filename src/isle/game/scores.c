@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "isle/game/repairs.h"
+
 enum {
     POINTS_SIZE = 4,
     ENTRY_SIZE = POINTS_SIZE + SCORE_NAME_SIZE
@@ -160,11 +162,12 @@ bool scores_add(game_t *g, int32_t points, const uint8_t *name)
 {
     score_t lines[SCORE_ENTRIES + 1]; /* from 1 on the table's, 0 what is before it */
     int place = SCORE_ENTRIES;
+    int first = repair_is_on(g, REPAIR_BEST_SCORE) ? 1 : 0; /* the original does not stop at the table's (defect 3) */
 
     get_line_before(g, &lines[0]);
     memcpy(&lines[1], g->scores.entries, sizeof g->scores.entries);
 
-    while (place >= 0 && lines[place].points < points) {
+    while (place >= first && lines[place].points < points) {
         place--;
     }
 
