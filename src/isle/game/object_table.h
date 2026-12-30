@@ -38,6 +38,9 @@ typedef struct object_model {
 /* InitObject, ISLE 1000:06d2 */
 void object_init(game_t *g, int number, const object_model_t *model);
 
+/* Every object counts as another one from now on: a game was loaded. */
+void objects_renew(game_t *g);
+
 /* In the first free slot, or behind the last object; its number is in g->last_created. Ends the program if all 500 are in
  * use. NewObject, ISLE 1000:07bf */
 object_t *object_new(game_t *g, const object_model_t *model);

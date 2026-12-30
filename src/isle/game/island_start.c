@@ -81,6 +81,7 @@ void island_load(game_t *g, int number)
     memcpy(g->map.cells, island->map.cells, (size_t)island->map.width * (size_t)island->map.height);
     g->object_count = (int16_t)island->object_count;
     memcpy(&g->objects[1], &island->objects[1], (size_t)island->object_count * sizeof g->objects[0]);
+    objects_renew(g);
     memcpy(g->sides, island->sides, sizeof island->sides);
     land_rebuild(g);
 }

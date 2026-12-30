@@ -6,6 +6,7 @@
 #include "isle/game/dragons.h"
 #include "isle/game/island_start.h"
 #include "isle/game/land.h"
+#include "isle/game/object_table.h"
 
 enum {
     PATH_SIZE = 1024,
@@ -362,6 +363,7 @@ static void put_into_game(game_t *g, const saved_game_t *saved)
     memcpy(g->players, saved->players, sizeof saved->players);
     g->settings = saved->settings;
     g->turn = saved->turn;
+    objects_renew(g);
 }
 
 static void go_on(game_t *g, const saved_game_t *saved)

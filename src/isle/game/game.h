@@ -214,6 +214,8 @@ struct game {
     int16_t view_x; /* in half tiles */
     int16_t view_y; /* in pixels */
     object_t objects[MAX_OBJECTS + 1];
+    uint32_t serials[MAX_OBJECTS + 1]; /* not the original's: a slot that is used again gets another one */
+    uint32_t next_serial;
     int16_t island;
     int16_t last_created; /* object */
     int16_t object_count;

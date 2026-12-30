@@ -140,7 +140,9 @@ static void a_game_comes_back(void)
     start(false);
     CHECK(saves_describe(&g, 1, described) == SAVE_READ && memcmp(described, title, sizeof title) == 0);
     g.mark_kind = 1;
+    uint32_t serial = g.next_serial;
     CHECK(saves_read(&g, 1) == SAVE_READ);
+    CHECK(g.serials[1] > serial && g.serials[2] > g.serials[1]); /* nothing slides from the game before to this one */
     CHECK(g.island == 3 && g.turn == 1234 && g.object_count == OBJECTS && g.players[0].money == -70000);
     CHECK(g.objects[2].kind == KIND_CAVALRY && g.objects[2].order == ORDER_DEFEND && g.settings.score == 0x01020304);
     CHECK(g.mark_kind == 0 && g.side_names[0][0] == 4 && g.side_names[0][4] == 'E');

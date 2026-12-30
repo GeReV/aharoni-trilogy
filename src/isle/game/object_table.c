@@ -66,6 +66,20 @@ int side_army(game_t *g, int owner)
     return army;
 }
 
+static void renew(game_t *g, int number)
+{
+    if (number >= 0 && number <= MAX_OBJECTS) {
+        g->serials[number] = ++g->next_serial;
+    }
+}
+
+void objects_renew(game_t *g)
+{
+    for (int i = 1; i <= MAX_OBJECTS; i++) {
+        renew(g, i);
+    }
+}
+
 void object_init(game_t *g, int number, const object_model_t *model)
 {
     object_t *o = object_at(g, number);
@@ -83,6 +97,7 @@ void object_init(game_t *g, int number, const object_model_t *model)
     o->facing = 0;
     o->hp = (int16_t)model->hp;
     o->strength = (int16_t)model->strength;
+    renew(g, number);
 }
 
 object_t *object_new(game_t *g, const object_model_t *model)
