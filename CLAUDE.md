@@ -8,7 +8,7 @@ game's reconstruction; treat those repositories as **read-only**.
 |---|---|---|
 | Super Kof (1991) | `superkof` | `../superkof-decomp/src` |
 | The Skateboard Kid (1992) | `skate` | `../skate-decomp/src`; the whole game, original and improved, with sound |
-| Dragon Isles (1993) | `isle` | `../dragonisles-decomp/src`; in work: stages 1 and 2, the original game without sound |
+| Dragon Isles (1993) | `isle` | `../dragonisles-decomp/src`; in work: stages 1 to 3, original and improved, without sound |
 
 - Designs: `docs/superpowers/specs/` (the port: `2026-12-12-superkof-c-port-design.md`; this layout:
   `2026-12-21-multi-game-layout-design.md`). Plans: `docs/superpowers/plans/`. Both are kept out of git.

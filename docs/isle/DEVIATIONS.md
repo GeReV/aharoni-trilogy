@@ -1,9 +1,10 @@
 # Where this game differs from the original on purpose
 
-Everything else is meant to be the same, the defects a player can meet included (section 10 of the reconstruction's
-`docs/PROGRAM.md` numbers them), and so are the cheat keys that were left open. `tests/isle/traces` compares both games
-step by step: every variable, both pages of the screen, every call of the sound unit, and the files of scores and saved
-games. If a new trace differs, the cause is either in this list or a mistake in the C.
+The first two tables hold in both modes. In the original one (F9, or `--original`) everything else is meant to be the same,
+the defects a player can meet included (section 14 of the reconstruction's `docs/PROGRAM.md` numbers them), and so are the
+cheat keys that were left open. `tests/isle/traces` compares both games step by step: every variable, both pages of the
+screen, every call of the sound unit, and the files of scores and saved games. If a new trace differs, the cause is either
+in this list or a mistake in the C.
 
 There is no sound yet: the rules ask for it as the original's do, and nothing is heard.
 
@@ -47,3 +48,39 @@ money than it ever earns can bring that about.
 
 The window for its makers (W, then P) shows "Memory:0", and 0 where the original read the word beside a table. Ctrl+F2, which
 wrote the island into a file for them, does nothing.
+
+## Only in the improved game
+
+It has the original's rules, turn by turn: `tests/isle/traces` are also played in it with the repairs off, and every variable
+must be the same.
+
+| original | improved | where |
+|---|---|---|
+| 9 pictures a second, one for each turn, or 18 in turbo time. | Everything slides from one turn's place to the next, 30 times a second (F6, `--fps`); what is shown is one turn behind. F8 switches it off. | `src/isle/game/ahead.c`, `view.c`, `motion.c` |
+| Ships, the title's dragon and the landing move a few pixels at a time. | They slide too. | `motion_scene`, `motion_landing` |
+| The pointer moves once a turn. | It moves at once, and stays at its place on the map while the view goes on. | `src/isle/game/pointer.c` |
+| A click opens what is under the pointer when the next turn begins. | It opens what was seen there at the press. | `src/isle/game/pick.c` |
+| A key that is pressed and released between two turns does nothing (25). | It counts. | `keys_release_after_turn` |
+
+## Fixed in the improved game
+
+`repair_is_on` in `src/isle/game/repairs.c` answers for all of them: they are on in the improved game unless F5 or `--no-fixes`
+has switched them off. The [README](README.md#fixed-in-the-improved-game) says what a player sees.
+
+| no. | repair | where |
+|---|---|---|
+| 1 | The difficulty chosen is kept, also in saved games, where the original has a field for it. | `begin_new_game` |
+| 3 | The search for a score's line stops at the first. | `scores_add` |
+| 4 | The product is not cut to 16 bits. | `results_bonuses` |
+| 5 | Level 10 has the menu of level 9. | `menu_size` in `src/isle/game/object_window.c` |
+| 6 | The race of the target's owner counts. | `misses` in `src/isle/game/effects.c` |
+| 7 | Oil is not taken off the crops, and is added to the totals. | `draw_report` |
+| 8 | Training does not replace a Long Bow's strength. | `turn_training_building` |
+| 9 | A ram looks after its tower as an archer does. | `turn_ram` |
+| 11 | The music counts as on for the speaker until the player switches it. | `is_music_on` in `src/isle/game/sound.c` |
+| 13 | At turn 32000 the count goes back by 300 years. The years shown go on. | `end_year` |
+| 14 | Message and building go by the years on the island, which are saved, and not by the turn. | `is_after_400_years`, `may_build` |
+| 15 | Fountains are left out when the closed land is counted again. | `land_rebuild` |
+| 16 | Both sides' skin colours are set. | `load` in `src/isle/game/options.c` |
+| 18 | The message comes only for the player's buildings. | `turn_upkeep` |
+| 24 | Space returns itself. | `choice_wait` |

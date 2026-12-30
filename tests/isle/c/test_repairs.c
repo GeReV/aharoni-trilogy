@@ -240,7 +240,7 @@ static void many_fights_bring_a_whole_bonus(way_t way)
 /* The number before the first dollar sign of the text there. A letter is a square in the colour of its code. */
 static int read_dollars(int x, int y)
 {
-    char text[SCREEN_W / 8 + 1];
+    char text[SCREEN_W / 8 + 1] = {0};
     int length = 0;
 
     for (int at = x + 4; at < SCREEN_W; at += 8) {
@@ -257,7 +257,7 @@ static int read_dollars(int x, int y)
         length--;
     }
 
-    return atoi(&text[length]);
+    return (int)strtol(&text[length], NULL, 10);
 }
 
 static void add_fountain(int x, int y, int owner)

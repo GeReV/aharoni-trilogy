@@ -3,8 +3,12 @@
 A reimplementation in C of **Dragon Isles**, a 1993 MS-DOS game by Udi and Yuval Aharoni. You fly a dragon over ten
 islands, settle them with your people, and drive out those who took them.
 
-**In work, and not released yet.** It can be played from the first island to the ending, but without sound, and only as
-the original was: no smooth motion and no repairs. Under DOS only `isle --extract` and the viewer work.
+**In work, and not released yet.** It can be played from the first island to the ending, but without sound. Under DOS only
+`isle --extract` and the viewer work.
+
+It starts in an **improved** mode: everything moves smoothly, the pointer goes with the hand, a click hits what was seen
+under it, and [fifteen mistakes in the rules](#fixed-in-the-improved-game) are repaired. F9 switches to the **original**, which
+has the same rules, random numbers, pictures and pace as the game of 1993, and back at any time.
 
 It follows the byte-exact Pascal reconstruction of the game,
 [dragonisles-decomp](https://github.com/GeReV/dragonisles-decomp). No game files are included: the art comes from your
@@ -18,6 +22,9 @@ Put `IMAGES.RSC`, `IMAGE2.RSC`, `EARTH.RSC`, `TERA.RSC`, `GSMALL.FNT` and `MUSIC
 files are accepted. Give each game a folder of its own: all call their art `assets/`.
 
 ```sh
+isle --original             # start without improvements
+isle --no-fixes             # improved, but with the original's rules
+isle --fps 60               # pictures a second of smooth motion, 10 to 500; 30 unless given
 isle --hebrew               # start in Hebrew
 isle --speaker              # as with the PC speaker instead of the AdLib card
 isle --keyboard             # fly with the arrows, even if there is a mouse
@@ -30,7 +37,7 @@ isle --extract [DATA]       # extract the art from the folder DATA again, then e
 
 `isle_view` shows the islands and pictures; `isle_view --help` tells its keys.
 
-The dragon follows the pointer. Without a mouse, or with `--keyboard`, the arrows or the number pad fly it, and what is
+The dragon follows the pointer, which stays at its place on the map while the view moves. Without a mouse, or with `--keyboard`, the arrows or the number pad fly it, and what is
 below it counts as pointed at.
 
 | mouse or key | effect |
@@ -47,8 +54,14 @@ below it counts as pointed at.
 | Ctrl+D | change the detail |
 | Ctrl+K | fly with the keyboard or with the mouse |
 | Tab | English or Hebrew |
+| F9 | the original or the improved game |
+| F8 | smooth motion on and off |
+| F6 | 30 or 60 pictures a second |
+| F5 | the repairs of the rules on and off |
 | F11, or Alt+Enter | full screen on and off |
 | F12 | the next size of the window |
+
+F5, F6 and F8 are for the improved game. A sign says for a moment what is on now.
 
 In windows and menus click a button; with the keyboard, the arrows move, Enter or Space chooses and Esc closes. With the
 mouse in use, Esc closes and Space goes on to the next object.
@@ -58,6 +71,38 @@ A few cheat keys were left open in the original, and are here too: W, P, 1, 7, 8
 A saved game is a file `slot1.sav` to `slot5.sav`, and the best scores are in `score.dat`, both in the folder you start
 the game from. They are the original's: a game saved in one can be loaded in the other. On Linux, give the original's files
 names in lower case.
+
+## Fixed in the improved game
+
+These are mistakes of the original's program. Each number is the one in the reconstruction's
+[list of defects](https://github.com/GeReV/dragonisles-decomp/blob/main/docs/PROGRAM.md#14-defects-and-oddities). **F5, or
+`--no-fixes` at the start, switches all of them off**, and the improved game then has exactly the original's rules. In the
+original game they are always off. What was decided before a switch stays: a unit keeps its strength, and a game its difficulty.
+
+| no. | in the original | in the improved game |
+|---|---|---|
+| 1 | The difficulty that you choose does not matter. | A harder game gives the computer $20 or $40 more a year, and you a larger bonus for each island. |
+| 3 | A score better than all ten is lost: the first line has no name and no points. | It becomes the first line. |
+| 4 | With 14 fights won on an island or more, the bonus for swordplay is too small, or even below 0. | It is right for any number. |
+| 5 | The first race can build nothing on island 9. | It has the whole menu there. |
+| 6 | The third race, which one missile in three should miss, protects only the computer, and from its own missiles too. | It protects whoever is of that race. |
+| 7 | The report shows $4 too little for each oil fountain, in crops, total income and profits. | The oil is counted. |
+| 8 | A Long Bow costs $120, but for the second race, and for the computer on islands 7 to 9, he shoots like an ordinary archer. | He keeps his strength. |
+| 9 | A ram in a tower that is ruined or falls is never seen again, but still counts as one of your 25 units. | It comes out of a ruined tower, and is lost with one that falls, like other units. |
+| 11 | With the PC speaker there are no tunes until you choose "Music On/Off". | They play from the start. |
+| 13 | After 512 years on one island the count of turns overflows, and the rules break. | An island can last for ever. |
+| 14 | After 400 years the computer builds no more, but in a loaded game it does again. | It builds no more there either. |
+| 15 | After loading a game, the land around your fountains stays closed to buildings, even when the fountain is gone. | Fountains close no land. |
+| 16 | A game loaded from the options has the skin colours of the game before. | It has its own. |
+| 18 | "Money is running out" is also said when it is the computer's. | Only when it is yours. |
+| 24 | With the keyboard, Space in a window without buttons does not go on to the next object. | It does. |
+
+**Islands 7 to 9 get harder by this.** The computer's Long Bows are really strong there, and its missiles no longer miss your
+units one time in three, unless you are of the third race. Yours still miss the computer's, which is of that race there.
+
+Some oddities are left as they are in both: the cheat keys, the map that shows fountains nobody has found yet, a computer
+that does not make the best of its units, a bonus for humanity that is always 0, one picture of the dragon in its old
+colours, and the misprints.
 
 ## License
 

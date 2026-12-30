@@ -28,7 +28,6 @@ def test_the_code_has_them():
     assert {int(n) for n in re.findall(r"\[REPAIR_\w+\] = \{(\d+),", code)} == REPAIRED
 
 
-@pytest.mark.xfail(strict=True, reason="the documents of the improved game are not written yet")
 @pytest.mark.parametrize("name", ["README.md", "DEVIATIONS.md"])
 def test_the_documents_have_them(name):
     assert defects(section(name, "Fixed in the improved game")) == REPAIRED
