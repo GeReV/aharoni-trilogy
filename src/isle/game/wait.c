@@ -6,6 +6,7 @@
 #include "isle/game/ahead.h"
 #include "isle/game/modes.h"
 #include "isle/game/motion.h"
+#include "isle/game/pick.h"
 #include "isle/game/pointer.h"
 
 enum {
@@ -43,62 +44,6 @@ static void use_mouse(const game_t *g, host_mouse_mode_t mode)
     host_set_mouse_mode(g->mouse.key_control ? HOST_MOUSE_OFF : mode);
 }
 
-static void repeat_held_key(game_t *g)
-{
-    uint32_t now = host_time_ms();
-
-    if (g->repeat_key == SC_NONE || (int32_t)(now - g->repeat_at_ms) < 0) {
-        return;
-    }
-
-    keys_press(&g->keys, g->repeat_key);
-    g->repeat_at_ms += REPEAT_INTERVAL_MS;
-
-    if ((int32_t)(now - g->repeat_at_ms) >= 0) {
-        g->repeat_at_ms = now + REPEAT_INTERVAL_MS; /* far behind: no burst */
-    }
-}
-
-static void take_key(game_t *g, const host_event_t *event)
-{
-    /* F5 to F9 are for the modes, and the game knows no codes above 100. */
-    if (modes_take_key(g, event) || event->scan_code > LAST_SCAN_CODE) {
-        return;
-    }
-
-    if (event->type == HOST_EVENT_KEY_UP) {
-        keys_release(&g->keys, event->scan_code);
-
-        if (g->repeat_key == event->scan_code) {
-            g->repeat_key = SC_NONE;
-        }
-
-        return;
-    }
-
-    keys_press(&g->keys, event->scan_code);
-
-    if (g->key_repeat) {
-        g->repeat_key = event->scan_code;
-        g->repeat_at_ms = host_time_ms() + REPEAT_DELAY_MS;
-    }
-}
-
-static void take_button(game_t *g, const host_event_t *event, bool has_place)
-{
-    mouse_button_t button = event->button == HOST_BUTTON_LEFT ? MOUSE_LEFT : MOUSE_RIGHT;
-
-    if (has_place) {
-        mouse_put_in_picture(&g->mouse, event->x, event->y);
-    }
-
-    if (event->type == HOST_EVENT_BUTTON_DOWN) {
-        mouse_press(&g->mouse, button);
-    } else {
-        mouse_release(&g->mouse, button);
-    }
-}
-
 /* Where the mouse went, as of the last event taken. */
 static void follow_mouse(game_t *g, bool has_place)
 {
@@ -119,6 +64,83 @@ static void follow_mouse(game_t *g, bool has_place)
         } else {
             mouse_move(&g->mouse, x, y);
         }
+    }
+}
+
+/* What is under the pointer now is meant, also if the hand moved it since the last picture. */
+static void take_pick(game_t *g)
+{
+    if (g->in_turn) {
+        follow_mouse(g, pointer_mouse_mode(g) == HOST_MOUSE_PLACE);
+        pick_take(g);
+    }
+}
+
+static void repeat_held_key(game_t *g)
+{
+    uint32_t now = host_time_ms();
+
+    if (g->repeat_key == SC_NONE || (int32_t)(now - g->repeat_at_ms) < 0) {
+        return;
+    }
+
+    keys_repeat(&g->keys, g->repeat_key);
+    g->repeat_at_ms += REPEAT_INTERVAL_MS;
+
+    if ((int32_t)(now - g->repeat_at_ms) >= 0) {
+        g->repeat_at_ms = now + REPEAT_INTERVAL_MS; /* far behind: no burst */
+    }
+}
+
+static void take_key(game_t *g, const host_event_t *event)
+{
+    /* F5 to F9 are for the modes, and the game knows no codes above 100. */
+    if (modes_take_key(g, event) || event->scan_code > LAST_SCAN_CODE) {
+        return;
+    }
+
+    if (event->type == HOST_EVENT_KEY_UP) {
+        if (g->in_turn && modes_is_improved(g)) {
+            keys_release_after_turn(&g->keys, event->scan_code);
+        } else {
+            keys_release(&g->keys, event->scan_code);
+        }
+
+        if (g->repeat_key == event->scan_code) {
+            g->repeat_key = SC_NONE;
+        }
+
+        return;
+    }
+
+    keys_press(&g->keys, event->scan_code);
+
+    if (event->scan_code == SC_SPACE || event->scan_code == SC_G) {
+        take_pick(g);
+    }
+
+    if (g->key_repeat) {
+        g->repeat_key = event->scan_code;
+        g->repeat_at_ms = host_time_ms() + REPEAT_DELAY_MS;
+    }
+}
+
+static void take_button(game_t *g, const host_event_t *event, bool has_place)
+{
+    mouse_button_t button = event->button == HOST_BUTTON_LEFT ? MOUSE_LEFT : MOUSE_RIGHT;
+
+    if (has_place) {
+        mouse_put_in_picture(&g->mouse, event->x, event->y);
+    }
+
+    if (event->type == HOST_EVENT_BUTTON_DOWN) {
+        mouse_press(&g->mouse, button);
+
+        if (button == MOUSE_LEFT) {
+            take_pick(g);
+        }
+    } else {
+        mouse_release(&g->mouse, button);
     }
 }
 

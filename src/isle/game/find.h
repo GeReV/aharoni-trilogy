@@ -18,6 +18,12 @@ void find_enemy_in_range(game_t *g, int number);
 /* The nth object whose picture is at a point of the map, or 0: buildings first. ObjectAtPoint, ISLE 1000:278e */
 int find_at_point(const game_t *g, int x, int y, int nth);
 
+/* The same among other objects, as those of a picture. */
+int find_among(const game_t *g, const object_t *objects, int count, int x, int y, int nth);
+
+/* Whether find_at_point can find it at all. */
+bool find_can_be_seen(const object_t *o);
+
 /* IsLiveTarget, ISLE 1000:2a6b, and IsTarget, ISLE 1000:2aa9, which takes those inside a building too */
 bool find_is_live_target(game_t *g, int number);
 bool find_is_target(game_t *g, int number);

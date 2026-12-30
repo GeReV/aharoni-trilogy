@@ -123,8 +123,26 @@ static void the_map_of_an_island_without_homes(void)
     CHECK(g.window.x1 == MENU_X1 && g.sides[0].count[KIND_HOME - KIND_PEASANT] == 0);
 }
 
+/* Whether the dragon spits when B is down for 20 ms between two turns. */
+static bool spits_after_a_short_press(bool original)
+{
+    start(true, KIND_PEASANT);
+    g.modes.original = original;
+    headless_push(HOST_EVENT_KEY_DOWN, SC_B, 30);
+    headless_push(HOST_EVENT_KEY_UP, SC_B, 50);
+    a_turn();
+    return g.dragons[OWNER_PLAYER].state == DRAGON_SPITTING;
+}
+
+static void a_short_press_counts(void)
+{
+    CHECK(spits_after_a_short_press(false));
+    CHECK(!spits_after_a_short_press(true));
+}
+
 int main(void)
 {
+    a_short_press_counts();
     a_short_click_opens_one_window();
     two_clicks_in_a_turn_are_one();
     a_click_on_a_button_gives_the_order();

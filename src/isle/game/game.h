@@ -171,6 +171,22 @@ typedef struct motion {
     map_place_t pointer; /* where it was presented */
 } motion_t;
 
+enum {
+    MAX_PICKED = 32
+};
+
+/* What the player pointed at: see pick.h. */
+typedef struct pick {
+    bool from_picture; /* else only the place counts */
+    int16_t x, y;
+    int count;
+
+    struct {
+        int16_t number;
+        uint32_t serial;
+    } hits[MAX_PICKED];
+} pick_t;
+
 typedef struct game_hooks {
     void *context;
     void (*step)(game_t *g, game_place_t place, void *context); /* in place of any waiting; gives keys and mouse */
@@ -195,6 +211,7 @@ struct game {
     modes_t modes;
     motion_t motion;
     pointer_live_t pointer;
+    pick_t pick; /* of a press since the last turn */
     notice_t notice; /* a sign for what the original has no words for */
     uint32_t random_seed;
     bool ahead; /* this is a copy that looks ahead: see ahead.h */
@@ -283,6 +300,8 @@ void game_fail(game_t *g, const char *message);
 
 /* Random(limit) */
 int game_random(game_t *g, int limit);
+
+map_place_t map_place(int x, int y);
 
 /* Where the view is. */
 camera_t game_camera(const game_t *g);

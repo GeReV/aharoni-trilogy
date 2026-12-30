@@ -47,7 +47,7 @@ void keys_init(keys_t *keys)
     keys->write = 1;
 }
 
-void keys_press(keys_t *keys, uint8_t scan_code)
+void keys_repeat(keys_t *keys, uint8_t scan_code)
 {
     if (scan_code == 0 || scan_code > LAST_SCAN_CODE) {
         return;
@@ -67,10 +67,41 @@ void keys_press(keys_t *keys, uint8_t scan_code)
     }
 }
 
+void keys_press(keys_t *keys, uint8_t scan_code)
+{
+    keys_repeat(keys, scan_code);
+
+    if (scan_code != 0 && scan_code <= LAST_SCAN_CODE) {
+        keys->fresh[scan_code] = true;
+        keys->late[scan_code] = false;
+    }
+}
+
 void keys_release(keys_t *keys, uint8_t scan_code)
 {
     if (scan_code <= LAST_SCAN_CODE) {
         keys->down[scan_code] = false;
+        keys->late[scan_code] = false;
+    }
+}
+
+void keys_release_after_turn(keys_t *keys, uint8_t scan_code)
+{
+    if (scan_code <= LAST_SCAN_CODE && keys->fresh[scan_code] && scan_code != SC_RSHIFT) {
+        keys->late[scan_code] = true;
+    } else {
+        keys_release(keys, scan_code);
+    }
+}
+
+void keys_turn_done(keys_t *keys)
+{
+    for (int i = 1; i <= LAST_SCAN_CODE; i++) {
+        keys->fresh[i] = false;
+
+        if (keys->late[i]) {
+            keys_release(keys, (uint8_t)i);
+        }
     }
 }
 

@@ -72,6 +72,8 @@ typedef struct keys {
     bool down[LAST_SCAN_CODE + 1]; /* by scan code, from 1 */
     uint8_t ring[KEY_RING_SIZE + 1]; /* from 1, as in the original; holds one key less than its size */
     uint8_t read, write;
+    bool fresh[LAST_SCAN_CODE + 1]; /* pressed since the last turn, for keys_release_after_turn */
+    bool late[LAST_SCAN_CODE + 1]; /* released, which counts after the next one */
 } keys_t;
 
 /* What each key types, by scan code from 1 on; 0: nothing. */
@@ -84,6 +86,14 @@ void keys_init(keys_t *keys);
  * are held but not queued. When the ring is full, the oldest key is lost. kbd_Int9Handler, ISLE 24ad:0000 */
 void keys_press(keys_t *keys, uint8_t scan_code);
 void keys_release(keys_t *keys, uint8_t scan_code);
+
+/* As a PC's keyboard does it while a key is held. */
+void keys_repeat(keys_t *keys, uint8_t scan_code);
+
+/* For the improved game, whose turns look which keys are down: a key that no turn has seen yet stays down until one has.
+ * Not the right Shift, which halts the game. */
+void keys_release_after_turn(keys_t *keys, uint8_t scan_code);
+void keys_turn_done(keys_t *keys);
 
 /* kbd_KeyWaiting, ISLE 24ad:00aa */
 bool keys_waiting(const keys_t *keys);

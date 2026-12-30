@@ -16,7 +16,7 @@ games_add_executable(isle_trace_main isle_game tests/isle/c/trace_main.c tests/i
   src/host/headless/host_headless.c)
 
 # With a host for each, as the game quits and waits through it.
-foreach(name keys mouse land object_table references sound wait choice window input view ahead pointer motion)
+foreach(name keys mouse land object_table references sound wait choice window input view ahead pointer motion pick)
   games_add_test(isle_test_${name} isle_game tests/isle/c/test_${name}.c src/host/headless/host_headless.c)
 endforeach()
 

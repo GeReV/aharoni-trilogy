@@ -4,6 +4,7 @@
 #include "isle/game/island_start.h"
 #include "isle/game/object_table.h"
 #include "isle/game/object_window.h"
+#include "isle/game/pick.h"
 #include "isle/game/play.h"
 #include "isle/game/window.h"
 #include "tests/isle/c/small_game.h"
@@ -225,6 +226,7 @@ static void a_window_shows_any_unit(void)
         start();
         g.hooks.step = close_window;
 
+        pick_t pick;
         object_t *tower = building_new(&g, 300, 300, KIND_TOWER, OWNER_PLAYER);
         object_t *unit = unit_new(&g, 300, 300, 118, KIND_SWORDSMEN, ORDER_TRAIN, OWNER_PLAYER);
 
@@ -233,7 +235,8 @@ static void a_window_shows_any_unit(void)
         unit->frame = (int16_t)(100 - images[i]);
         unit->strength = strengths[i];
         extra_set_word(tower->extra.building.capacity, 6);
-        object_window_run(&g, 300, 296);
+        pick = pick_place(300, 296);
+        object_window_run(&g, &pick);
         CHECK(g.window.x2 > g.window.x1);
 
         start();
@@ -241,7 +244,8 @@ static void a_window_shows_any_unit(void)
         unit = unit_new(&g, 250, 300, 118, KIND_PEASANT, ORDER_WORK, OWNER_PLAYER);
         unit->image = images[i];
         unit->frame = (int16_t)(100 - images[i]);
-        object_window_run(&g, 251, 303);
+        pick = pick_place(251, 303);
+        object_window_run(&g, &pick);
         CHECK(g.window.x2 > g.window.x1);
     }
 }

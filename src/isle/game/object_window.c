@@ -10,6 +10,7 @@
 #include "isle/game/land.h"
 #include "isle/game/object_table.h"
 #include "isle/game/orders.h"
+#include "isle/game/pick.h"
 #include "isle/game/tables.h"
 #include "isle/game/window.h"
 
@@ -439,7 +440,7 @@ static uint8_t run_building(game_t *g, int number, int *next)
     return key;
 }
 
-void object_window_run(game_t *g, int x, int y)
+void object_window_run(game_t *g, const pick_t *pick)
 {
     int nth = 1, next = 0;
     uint8_t key;
@@ -452,7 +453,7 @@ void object_window_run(game_t *g, int x, int y)
         choice_clear(g);
 
         if (next == 0) {
-            number = find_at_point(g, x, y, nth);
+            number = pick_nth(g, pick, nth);
             nth++;
         } else {
             nth = 100; /* after a unit in a tower comes nothing */

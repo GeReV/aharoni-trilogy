@@ -26,8 +26,8 @@ void order_work(game_t *g, object_t *o);
 /* To build a home in the neighbourhood; without a place it farms. FindHomeSite, ISLE 1000:40af */
 void order_settle(game_t *g, object_t *o);
 
-/* To a point of the map: to the object there, or to the point, or with "spread" near it. OrderUnitTo, ISLE 1000:639f */
-void order_to_point(game_t *g, int number, int x, int y, bool spread);
+/* To what was picked: to the object there, or to the point, or with "spread" near it. OrderUnitTo, ISLE 1000:639f */
+void order_to_point(game_t *g, int number, const pick_t *pick, bool spread);
 
 /* The player's command to all that follow. ObeyGroupCommand, ISLE 1000:8846 */
 void order_from_group(game_t *g, int number);

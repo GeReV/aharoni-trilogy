@@ -30,6 +30,15 @@ int game_random(game_t *g, int limit)
     return random_below(&g->random_seed, (uint16_t)limit);
 }
 
+map_place_t map_place(int x, int y)
+{
+    map_place_t place;
+
+    place.x = (int16_t)x;
+    place.y = (int16_t)y;
+    return place;
+}
+
 camera_t game_camera(const game_t *g)
 {
     camera_t camera;

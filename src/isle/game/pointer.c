@@ -77,34 +77,31 @@ void pointer_moved(game_t *g, int dx, int dy, map_place_t dragon)
 map_place_t pointer_shown(const game_t *g, map_place_t dragon)
 {
     const pointer_live_t *live = &g->pointer;
-    map_place_t place = {g->pointer_x, g->pointer_y};
 
     if (!live->active) {
-        return place;
+        return map_place(g->pointer_x, g->pointer_y);
     }
 
     if (g->mouse.key_control) {
         return dragon;
     }
 
-    place.x = (int16_t)half_of(live->x2);
-    place.y = (int16_t)half_of(live->y2);
+    int x = half_of(live->x2), y = half_of(live->y2);
 
     if (g->dragons[OWNER_PLAYER].state == DRAGON_FLYING) {
-        place.x = (int16_t)within(place.x, dragon.x, REACH_X);
-        place.y = (int16_t)within(place.y, dragon.y, REACH_Y);
+        x = within(x, dragon.x, REACH_X);
+        y = within(y, dragon.y, REACH_Y);
     }
 
-    return place;
+    return map_place(x, y);
 }
 
 void pointer_take_place(game_t *g)
 {
     const dragon_t *d = &g->dragons[OWNER_PLAYER];
-    map_place_t dragon = {d->x, d->y};
 
     if (g->pointer.active && d->state == DRAGON_FLYING && !g->mouse.key_control) {
-        map_place_t place = pointer_shown(g, dragon);
+        map_place_t place = pointer_shown(g, map_place(d->x, d->y));
 
         g->pointer_x = place.x;
         g->pointer_y = place.y;

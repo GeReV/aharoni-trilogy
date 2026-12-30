@@ -85,16 +85,14 @@ const view_t *motion_shown(const game_t *g)
 
 static map_place_t dragon_of_view(const view_t *view)
 {
-    map_place_t place = {view->dragons[OWNER_PLAYER].x[0], view->dragons[OWNER_PLAYER].shadow_y[0]};
-
-    return place;
+    return map_place(view->dragons[OWNER_PLAYER].x[0], view->dragons[OWNER_PLAYER].shadow_y[0]);
 }
 
 map_place_t motion_dragon(const game_t *g)
 {
-    map_place_t place = {g->dragons[OWNER_PLAYER].x, g->dragons[OWNER_PLAYER].y};
+    const dragon_t *d = &g->dragons[OWNER_PLAYER];
 
-    return g->motion.shown ? dragon_of_view(&between) : place;
+    return g->motion.shown ? dragon_of_view(&between) : map_place(d->x, d->y);
 }
 
 void motion_turn_begins(game_t *g, uint32_t until_ms)

@@ -134,11 +134,16 @@ static bool is_visible_unit(const object_t *o)
     return o->kind >= KIND_SITE && !o->building && o->kind <= KIND_HEALING && o->order != ORDER_TRAIN;
 }
 
-int find_at_point(const game_t *g, int x, int y, int nth)
+bool find_can_be_seen(const object_t *o)
+{
+    return is_visible_building(o) || is_visible_unit(o);
+}
+
+int find_among(const game_t *g, const object_t *objects, int count, int x, int y, int nth)
 {
     for (int pass = 0; pass < 2; pass++) {
-        for (int i = 1; i <= g->object_count; i++) {
-            const object_t *o = &g->objects[i];
+        for (int i = 1; i <= count; i++) {
+            const object_t *o = &objects[i];
             bool wanted = pass == 0 ? is_visible_building(o) : is_visible_unit(o);
 
             if (!wanted || !covers(g, o, pass == 0 ? 4 : 2, x, y)) {
@@ -154,6 +159,11 @@ int find_at_point(const game_t *g, int x, int y, int nth)
     }
 
     return 0;
+}
+
+int find_at_point(const game_t *g, int x, int y, int nth)
+{
+    return find_among(g, g->objects, g->object_count, x, y, nth);
 }
 
 bool find_is_near_statue(const game_t *g, int x, int y, int owner)

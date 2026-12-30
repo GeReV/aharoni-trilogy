@@ -3,6 +3,7 @@
 #include "isle/game/find.h"
 #include "isle/game/land.h"
 #include "isle/game/object_table.h"
+#include "isle/game/pick.h"
 #include "isle/game/tables.h"
 #include "isle/game/walk.h"
 
@@ -156,11 +157,11 @@ static void go_to_point(game_t *g, object_t *o, int x, int y, bool spread)
     o->order = ORDER_GO;
 }
 
-void order_to_point(game_t *g, int number, int x, int y, bool spread)
+void order_to_point(game_t *g, int number, const pick_t *pick, bool spread)
 {
     object_t *o = object_at(g, number);
     bool was_inside = o->order == ORDER_TRAIN;
-    int nth = 1, found = find_at_point(g, x, y, nth);
+    int nth = 1, found = pick_nth(g, pick, nth);
 
     while (found != 0) {
         const object_t *target = object_at(g, found);
@@ -171,11 +172,11 @@ void order_to_point(game_t *g, int number, int x, int y, bool spread)
         }
 
         nth++;
-        found = find_at_point(g, x, y, nth);
+        found = pick_nth(g, pick, nth);
     }
 
     if (found == 0) {
-        go_to_point(g, o, x, y, spread);
+        go_to_point(g, o, pick->x, pick->y, spread);
     }
 
     if (was_inside && o->order != ORDER_TRAIN) {
@@ -186,13 +187,14 @@ void order_to_point(game_t *g, int number, int x, int y, bool spread)
 void order_from_group(game_t *g, int number)
 {
     object_t *o = object_at(g, number);
+    pick_t dragon = pick_place(g->dragons[OWNER_PLAYER].x, g->dragons[OWNER_PLAYER].y);
 
     switch (g->group_command) {
     case COMMAND_RELEASE:
         o->extra.unit.resident = 0;
         break;
     case ORDER_GO:
-        order_to_point(g, number, g->dragons[OWNER_PLAYER].x, g->dragons[OWNER_PLAYER].y, true);
+        order_to_point(g, number, &dragon, true);
         break;
     case ORDER_ATTACK:
         if (o->kind != KIND_RAM) {

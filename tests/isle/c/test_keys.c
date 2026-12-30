@@ -69,8 +69,37 @@ static void a_key_counts_once_until_it_repeats(void)
     CHECK(!keys_take(&keys, SC_G) && keys_waiting(&keys));
 }
 
+/* For the improved game: a short press must not be over before a turn has looked. */
+static void a_short_press_lasts_until_the_turn(void)
+{
+    keys_init(&keys);
+    keys_press(&keys, SC_B);
+    keys_release_after_turn(&keys, SC_B);
+    CHECK(keys.down[SC_B]);
+    keys_turn_done(&keys);
+    CHECK(!keys.down[SC_B]);
+
+    keys_press(&keys, SC_B); /* seen by a turn: released at once */
+    keys_turn_done(&keys);
+    CHECK(keys.down[SC_B]);
+    keys_repeat(&keys, SC_B);
+    keys_release_after_turn(&keys, SC_B);
+    CHECK(!keys.down[SC_B]);
+
+    keys_press(&keys, SC_B); /* pressed again before the turn: it is held */
+    keys_release_after_turn(&keys, SC_B);
+    keys_press(&keys, SC_B);
+    keys_turn_done(&keys);
+    CHECK(keys.down[SC_B]);
+
+    keys_press(&keys, SC_RSHIFT); /* it halts the game, which a short press never did */
+    keys_release_after_turn(&keys, SC_RSHIFT);
+    CHECK(!keys.down[SC_RSHIFT]);
+}
+
 int main(void)
 {
+    a_short_press_lasts_until_the_turn();
     the_ring_keeps_the_last_15();
     shift_and_lock_keys_are_not_queued();
     codes_that_no_key_has_change_nothing();

@@ -1,11 +1,11 @@
 #include "isle/game/input.h"
 
 #include "isle/game/bar.h"
-#include "isle/game/find.h"
 #include "isle/game/object_table.h"
 #include "isle/game/object_window.h"
 #include "isle/game/options.h"
 #include "isle/game/orders.h"
+#include "isle/game/pick.h"
 #include "isle/game/pointer.h"
 #include "isle/game/reports.h"
 
@@ -149,12 +149,12 @@ static bool take_cheats(game_t *g)
 /* ---- a turn ---- */
 
 /* The first unit of the player at the pointer. MarkUnitAt, ISLE 1000:5d83 */
-static void mark_unit_at_pointer(game_t *g)
+static void mark_unit_at_pointer(game_t *g, const pick_t *pick)
 {
     int nth = 1, number;
 
     do {
-        number = find_at_point(g, g->pointer_x, g->pointer_y, nth);
+        number = pick_nth(g, pick, nth);
         nth++;
 
         if (number == 0) {
@@ -167,7 +167,7 @@ static void mark_unit_at_pointer(game_t *g)
 
 /* In a fight a blow; otherwise the window of what is under the pointer, or the way for the marked unit. Returns whether
  * the turn's input is over. */
-static bool take_first_button(game_t *g)
+static bool take_first_button(game_t *g, const pick_t *pick)
 {
     const dragon_t *d = &g->dragons[OWNER_PLAYER];
 
@@ -185,10 +185,10 @@ static bool take_first_button(game_t *g)
     }
 
     if (g->mark_kind == 0) {
-        object_window_run(g, g->pointer_x, g->pointer_y);
+        object_window_run(g, pick);
     } else {
         g->mark_kind = 0;
-        order_to_point(g, g->marked_unit, g->pointer_x, g->pointer_y, false);
+        order_to_point(g, g->marked_unit, pick, false);
     }
 
     return true;
@@ -260,9 +260,9 @@ static void take_command(game_t *g)
     }
 }
 
-void input_player(game_t *g)
+static void take_input(game_t *g)
 {
-    pointer_take_place(g);
+    pick_t pick = pick_use(g);
 
     if (g->cheat_level != 2) {
         open_cheats(g);
@@ -276,12 +276,12 @@ void input_player(game_t *g)
         g->mark_kind = 0;
     }
 
-    if (take_first_button(g)) {
+    if (take_first_button(g, &pick)) {
         return;
     }
 
     if (keys_take(&g->keys, SC_G)) {
-        mark_unit_at_pointer(g);
+        mark_unit_at_pointer(g, &pick);
     }
 
     if (keys_take(&g->keys, SC_B)) {
@@ -298,4 +298,11 @@ void input_player(game_t *g)
 
     take_command(g);
     input_steer(g);
+}
+
+void input_player(game_t *g)
+{
+    pointer_take_place(g);
+    take_input(g);
+    keys_turn_done(&g->keys);
 }
