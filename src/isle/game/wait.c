@@ -206,14 +206,19 @@ static void begin_wait(game_t *g, uint32_t until_ms)
     }
 }
 
-/* A key may switch the mode in the middle of a wait. */
+/* A key may switch the mode in the middle of a wait, or halt the turn that is on its way. */
 static void take_events_of_wait(game_t *g, uint32_t until_ms)
 {
     modes_t before = g->modes;
+    bool halted = g->keys.down[SC_RSHIFT];
 
     take_events(g, !g->in_turn || pointer_mouse_mode(g) == HOST_MOUSE_PLACE, false);
 
-    if (before.original != g->modes.original || before.smooth != g->modes.smooth) {
+    bool switched = before.original != g->modes.original || before.smooth != g->modes.smooth;
+
+    if (g->in_turn && (switched || before.fixes != g->modes.fixes || halted != g->keys.down[SC_RSHIFT])) {
+        motion_turn_changes(g, until_ms);
+    } else if (switched) {
         begin_wait(g, until_ms);
     }
 }

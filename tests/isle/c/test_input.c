@@ -140,9 +140,27 @@ static void a_short_press_counts(void)
     CHECK(!spits_after_a_short_press(true));
 }
 
+/* A turn sees it, and then it is up. */
+static void a_tapped_key_does_not_stay_down(void)
+{
+    start(false, KIND_PEASANT);
+    g.modes.original = false;
+    headless_push(HOST_EVENT_KEY_DOWN, SC_LEFT, 30);
+    headless_push(HOST_EVENT_KEY_UP, SC_LEFT, 36);
+    wait_turn(&g);
+    CHECK(g.keys.down[SC_LEFT]);
+    input_player(&g);
+    CHECK(g.dragons[OWNER_PLAYER].dir_x == -1);
+    wait_turn(&g);
+    CHECK(!g.keys.down[SC_LEFT]);
+    input_player(&g);
+    CHECK(g.dragons[OWNER_PLAYER].dir_x == 0);
+}
+
 int main(void)
 {
     a_short_press_counts();
+    a_tapped_key_does_not_stay_down();
     a_short_click_opens_one_window();
     two_clicks_in_a_turn_are_one();
     a_click_on_a_button_gives_the_order();

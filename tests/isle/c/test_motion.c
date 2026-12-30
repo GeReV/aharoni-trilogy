@@ -261,6 +261,63 @@ static uint8_t before_window[SCREEN_W * SCREEN_H];
 static bool window_seen, island_jumped, old_picture;
 
 /* Left of the window and of its rolls nothing may move. */
+static uint8_t before_switch[VIEW_PIXELS];
+
+static void keep_improved_picture(void)
+{
+    note_picture();
+
+    if (!g.modes.original) {
+        memcpy(before_switch, last_picture, sizeof before_switch);
+    }
+}
+
+/* The key comes in the middle of a slide, with everything on its way to the right. */
+static void press_in_a_slide(uint8_t key, int turns)
+{
+    start(false, true, 60, 0);
+    g.modes.fixes = true;
+    headless_push_motion(400, 0, 0);
+    settle();
+    headless_on_present(keep_improved_picture);
+    headless_push(HOST_EVENT_KEY_DOWN, key, 50);
+
+    for (int i = 0; i < turns; i++) {
+        headless_push_motion(100, 0, 0);
+        small_island_turn();
+    }
+}
+
+static void test_switching_in_a_slide(void)
+{
+    static const uint8_t keys[] = {SC_F8, SC_F5};
+
+    for (size_t i = 0; i < sizeof keys; i++) {
+        press_in_a_slide(keys[i], 3);
+
+        for (int j = 1; j < seen_count; j++) {
+            int step = pictures[j].dragon_x - pictures[j - 1].dragon_x;
+
+            CHECK(step >= 0 && step <= 12); /* without smooth motion a turn's 8, and what was left of the slide */
+            CHECK(pictures[j].pointer_x >= pictures[j - 1].pointer_x);
+        }
+    }
+
+    /* The original goes on from the last picture of the improved game. */
+    press_in_a_slide(SC_F9, 1);
+    CHECK(g.modes.original);
+    CHECK(memcmp(render_shown_pixels(&g.renderer), before_switch, sizeof before_switch) == 0);
+
+    /* The right Shift key halts the turn that was on its way: everything slides back, without a leap. */
+    press_in_a_slide(SC_RSHIFT, 3);
+
+    for (int j = 1; j < seen_count; j++) {
+        CHECK(abs(pictures[j].dragon_x - pictures[j - 1].dragon_x) <= 4);
+    }
+
+    CHECK(pictures[seen_count - 1].dragon_x == g.dragons[0].x);
+}
+
 static void watch_window(void)
 {
     bool view = motion_shown(&g) != NULL;
@@ -328,6 +385,7 @@ int main(void)
     test_original();
     test_speed();
     test_switching();
+    test_switching_in_a_slide();
     test_window();
     return check_result();
 }

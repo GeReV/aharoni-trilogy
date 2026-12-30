@@ -136,6 +136,31 @@ void motion_turn_begins(game_t *g, uint32_t until_ms)
     begin_slide(m, until_ms);
 }
 
+void motion_turn_changes(game_t *g, uint32_t until_ms)
+{
+    motion_t *m = &g->motion;
+
+    if (!modes_is_improved(g)) {
+        motion_settle(g);
+        motion_turn_begins(g, until_ms);
+        return;
+    }
+
+    if (m->shown != MOTION_ISLAND || between.look.turn != g->turn) {
+        motion_turn_begins(g, until_ms); /* there is no picture of this turn yet */
+        return;
+    }
+
+    /* What comes in from above is added to the order again. */
+    memcpy(between.order, this_turn.order, sizeof between.order);
+    between.order_count = this_turn.order_count;
+    this_turn = between;
+    m->slides = modes_is_smooth(g) && ahead_view(g, &next_turn);
+    m->start_ms = host_time_ms();
+    m->end_ms = until_ms;
+    m->composed = false;
+}
+
 /* ---- scenes ---- */
 
 void motion_scene(game_t *g, int wiped_y, int wiped_height, const moving_sprite_t *sprites, int count)

@@ -1,6 +1,7 @@
 /* A click means what was drawn under the pointer. */
 #include "isle/game/pick.h"
 
+#include "isle/game/find.h"
 #include "isle/game/modes.h"
 #include "isle/game/object_window.h"
 #include "isle/game/orders.h"
@@ -180,6 +181,91 @@ static void test_space_g_and_the_button(void)
     }
 }
 
+/* ---- in the middle of a slide ---- */
+
+enum {
+    WALKERS = 20,
+    CHASES = 55
+};
+
+static bool is_seen; /* the picture before the press */
+static int16_t seen_x[WALKERS];
+
+static void note_places(void)
+{
+    const view_t *view = motion_shown(&g);
+
+    if (g.pick.from_picture) {
+        return;
+    }
+
+    is_seen = view != NULL;
+
+    for (int i = 0; is_seen && i < WALKERS; i++) {
+        seen_x[i] = view->objects[FIRST + i].x;
+    }
+}
+
+/* The first walker that was drawn at the place, with the 2 pixels around it that count too; 0: none. */
+static int walker_seen_at(int x)
+{
+    for (int i = 0; i < WALKERS; i++) {
+        if (x >= seen_x[i] - 2 && x <= seen_x[i] + 17) {
+            return FIRST + i;
+        }
+    }
+
+    return 0;
+}
+
+/* A row of units walks along below the dragon, and the view goes with it. The picture counts, not the turn. */
+static void test_walkers_in_a_slide(void)
+{
+    int others = 0, stale = 0;
+
+    small_island_start();
+    g.modes.original = false;
+    g.modes.smooth = true;
+    g.modes.fps = 60;
+    motion_set_frame_rate(&g, 60);
+
+    for (int i = 0; i < WALKERS; i++) {
+        object_t *o = small_island_walker(300 + i * 20, 250, 940);
+
+        o->kind = KIND_CAVALRY; /* faster */
+        o->image = (int16_t)picture_of(KIND_CAVALRY);
+    }
+
+    headless_on_present(note_places);
+    small_island_turn();
+
+    for (int i = 0; i < CHASES; i++) {
+        uint32_t delay = (uint32_t)(5 + i * 13 % 70);
+
+        headless_push_motion(60, 0, 0);
+        headless_push(HOST_EVENT_KEY_DOWN, SC_G, delay);
+        headless_push(HOST_EVENT_KEY_UP, SC_G, delay + 6);
+        turn_begin(&g);
+        motion_settle(&g);
+        wait_turn(&g);
+        CHECK(is_seen && g.pick.from_picture);
+
+        int expected = walker_seen_at(g.pick.x);
+
+        CHECK(pick_nth(&g, &g.pick, 1) == expected);
+        stale += find_at_point(&g, g.pick.x, g.pick.y, 1) != expected;
+        turn_finish(&g);
+        others += find_at_point(&g, g.pick.x, g.pick.y, 1) != expected;
+        g.mark_kind = 0;
+        input_player(&g);
+        CHECK((g.mark_kind == 1 ? g.marked_unit : 0) == expected);
+        g.mark_kind = 0;
+    }
+
+    headless_on_present(NULL);
+    CHECK(stale > 0 && others > 0); /* neither this turn's places nor the next one's would do */
+}
+
 int main(void)
 {
     test_what_was_seen();
@@ -190,5 +276,6 @@ int main(void)
     test_a_press_in_a_window_is_none();
     test_a_marked_unit_goes_to_the_place();
     test_space_g_and_the_button();
+    test_walkers_in_a_slide();
     return check_result();
 }

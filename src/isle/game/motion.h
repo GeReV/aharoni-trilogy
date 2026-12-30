@@ -31,8 +31,11 @@ void motion_landing(game_t *g);
 /* A wait other than a turn's begins; or it goes on, but the mode was switched. */
 void motion_wait_begins(game_t *g, uint32_t until_ms);
 
-/* A turn's wait begins, which will end at until_ms; or it goes on, but the mode was switched. */
+/* A turn's wait begins, which will end at until_ms. */
 void motion_turn_begins(game_t *g, uint32_t until_ms);
+
+/* It goes on, but a key has changed the mode or the turn to come: from the last picture, so that nothing leaps back. */
+void motion_turn_changes(game_t *g, uint32_t until_ms);
 
 /* Presents a picture if it is time for one. Call it after the events, and sleep so long after it. */
 void motion_round(game_t *g);

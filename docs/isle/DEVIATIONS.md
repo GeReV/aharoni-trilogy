@@ -21,7 +21,7 @@ There is no sound yet: the rules ask for it as the original's do, and nothing is
 | A game is saved over the old file. | It is written to `slotN.tmp` first, so the old one stays if that fails. | `saves_write` |
 | The island's map divides by zero when no home is left (10). | Both shares are 0%. | `report_island` |
 | After island 10, which only the cheat keys reach, it looks for an island 11 (30). | The game ends as after quitting. | `play_islands`, `src/isle/game/play.c` |
-| F5 to F9, F11 and F12 are keys like any other. | They never reach the game. F11 and F12 change the window. | `is_for_the_game` in `src/isle/game/wait.c` |
+| F5 to F9, F11 and F12 are keys like any other. | They never reach the game. F11 and F12 change the window. | `modes_take_key` in `src/isle/game/modes.c` |
 | Near the bottom of a page the pointer's picture goes on into the other page, and at the right edge into the next row. | It is cut. | `render_put`, `render_copy_rect` |
 | A name longer than 12 characters in the table of scores is drawn with what lies behind it. | It is drawn as 12. | `draw_score_name` in `src/isle/game/scenes.c` |
 | After its fall a dragon may look up a direction beyond the table, until the player steers. | The direction of the fall counts. | `direction_of` in `src/isle/game/dragons.c` |
@@ -56,7 +56,7 @@ must be the same.
 
 | original | improved | where |
 |---|---|---|
-| 9 pictures a second, one for each turn, or 18 in turbo time. | Everything slides from one turn's place to the next, 30 times a second (F6, `--fps`); what is shown is one turn behind. F8 switches it off. | `src/isle/game/ahead.c`, `view.c`, `motion.c` |
+| 9 pictures a second, one for each turn, or 18 in turbo time. | Everything slides from one turn's place to the next, 30 times a second (F6, `--fps`); the next turn is worked out ahead for that. F8 switches it off. | `src/isle/game/ahead.c`, `view.c`, `motion.c` |
 | Ships, the title's dragon and the landing move a few pixels at a time. | They slide too. | `motion_scene`, `motion_landing` |
 | The pointer moves once a turn. | It moves at once, and stays at its place on the map while the view goes on. | `src/isle/game/pointer.c` |
 | A click opens what is under the pointer when the next turn begins. | It opens what was seen there at the press. | `src/isle/game/pick.c` |
