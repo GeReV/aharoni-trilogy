@@ -296,7 +296,7 @@ def main():
 
         if "lint" in groups:
             jobs.append(Job("layout", ["make", "format-check"]))
-            tidy = min(4, cores)
+            tidy = max(min(4, cores), (cores + 1) // 2)  # the longest job
             jobs.append(Job("tidy", ["run-clang-tidy", "-p", "build", "-quiet", "-j", str(tidy),
                                      f"^{ROOT}/(src|tests|tools)/"], tidy, 600))
 
