@@ -13,6 +13,7 @@
 #include <SDL3/SDL_main.h>
 #endif
 
+#include "common/pacer.h"
 #include "host/host.h"
 #include "isle/app/extract_command.h"
 #include "isle/app/find_assets.h"
@@ -34,13 +35,18 @@ typedef struct arguments {
     const char *assets_directory;
     const char *data;
     bool extract, force;
+    bool original, no_fixes;
+    unsigned fps; /* 0: not given */
     bool hebrew, speaker, keyboard;
 } arguments_t;
 
 static void print_usage(FILE *out)
 {
-    fputs("usage: isle [--hebrew] [--speaker] [--keyboard] [--assets DIR]\n"
+    fputs("usage: isle [OPTION ...] [--assets DIR]\n"
           "       isle --extract [DATA] [--force] [--assets DIR]\n"
+          "  --original       the game as it was, without smooth motion and repairs\n"
+          "  --no-fixes       keep the original's mistakes in the improved game\n"
+          "  --fps N          so many pictures a second, 10 to 500; 30 if not given\n"
           "  --hebrew         start in Hebrew; Tab changes the language in the game\n"
           "  --speaker        the PC speaker's sound, not the AdLib card's\n"
           "  --keyboard       fly with the arrows, even if there is a mouse\n"
@@ -51,7 +57,8 @@ static void print_usage(FILE *out)
           "  --help           show this\n",
           out);
     fputs(host_option_help(), out);
-    fputs("The mouse or the arrows lead the dragon. The left button or Space opens what is\n"
+    fputs("F9 original or improved, F8 smooth motion, F6 30 or 60 pictures, F5 repairs.\n"
+          "The mouse or the arrows lead the dragon. The left button or Space opens what is\n"
           "under the pointer, and in a fight hits; the right button or Enter shows the\n"
           "report, and in a fight parries. B spits fire, G gives a unit an order. To the\n"
           "units on command: F follow, D defend, A attack, S go free. O shows the options,\n"
@@ -74,7 +81,15 @@ static bool wants_help(int argc, char **argv)
 static bool parse_arguments(int argc, char **argv, arguments_t *arguments)
 {
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--hebrew") == 0) {
+        if (strcmp(argv[i], "--original") == 0) {
+            arguments->original = true;
+        } else if (strcmp(argv[i], "--no-fixes") == 0) {
+            arguments->no_fixes = true;
+        } else if (strcmp(argv[i], "--fps") == 0 && i + 1 < argc) {
+            if (!pacer_parse_fps(argv[++i], &arguments->fps)) {
+                return false;
+            }
+        } else if (strcmp(argv[i], "--hebrew") == 0) {
             arguments->hebrew = true;
         } else if (strcmp(argv[i], "--speaker") == 0) {
             arguments->speaker = true;
@@ -121,6 +136,9 @@ static int play(const arguments_t *arguments)
     memset(&options, 0, sizeof options);
     options.seed = (uint32_t)time(NULL);
     options.folder = ".";
+    options.original = arguments->original;
+    options.no_fixes = arguments->no_fixes;
+    options.fps = arguments->fps;
     options.hebrew = arguments->hebrew;
     options.speaker = arguments->speaker;
     options.keyboard = arguments->keyboard;

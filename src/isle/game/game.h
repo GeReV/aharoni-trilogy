@@ -139,6 +139,14 @@ typedef enum game_place {
 } game_place_t;
 
 /* For the trace runner; all NULL in the real game. */
+/* Not the original's: see modes.h. */
+typedef struct modes {
+    bool original;
+    bool smooth; /* the rest is for the improved game only */
+    bool fixes;
+    unsigned fps; /* pictures a second of smooth motion */
+} modes_t;
+
 typedef struct game_hooks {
     void *context;
     void (*step)(game_t *g, game_place_t place, void *context); /* in place of any waiting; gives keys and mouse */
@@ -160,6 +168,7 @@ struct game {
     sound_t sound;
     game_hooks_t hooks;
     const char *folder; /* of saved games and scores */
+    modes_t modes;
     notice_t notice; /* a sign for what the original has no words for */
     uint32_t random_seed;
     bool ahead; /* this is a copy that looks ahead: see ahead.h */

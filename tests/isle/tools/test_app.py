@@ -7,7 +7,7 @@ import pytest
 import built
 from conftest import QUIET
 
-USAGE = "usage: isle [--hebrew] [--speaker] [--keyboard] [--assets DIR]"
+USAGE = "usage: isle [OPTION ...] [--assets DIR]"
 
 
 def run(*args, cwd=None, program=None):
@@ -46,7 +46,8 @@ def test_passes_over_another_games_art(tmp_path):
     assert "../assets/manifest.jsn" in result.stderr
 
 
-@pytest.mark.parametrize("options", [[], ["--hebrew", "--speaker"], ["--keyboard"], ["--scale", "2"]])
+@pytest.mark.parametrize("options", [[], ["--hebrew", "--speaker"], ["--keyboard"], ["--scale", "2"], ["--original"],
+                                     ["--no-fixes"], ["--fps", "60"]])
 def test_runs_with_good_art_and_writes_nothing_by_itself(tmp_path, assets, options):
     game = subprocess.Popen([str(built.program("isle")), *options, "--assets", str(assets)], cwd=tmp_path, env=QUIET,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -61,7 +62,8 @@ def test_runs_with_good_art_and_writes_nothing_by_itself(tmp_path, assets, optio
 
 
 @pytest.mark.parametrize("args", [["--nonsense"], ["--assets"], ["--force"], ["3"], ["--hebrew", "yes"], ["--scale"],
-                                  ["--scale", "0"], [""]])
+                                  ["--scale", "0"], [""], ["--fps"], ["--fps", "9"], ["--fps", "501"],
+                                  ["--fps", "60x"]])
 def test_wrong_arguments_show_the_usage(args, tmp_path):
     result = run(*args, cwd=tmp_path)
     assert (result.returncode, result.stdout) == (2, "")
@@ -75,7 +77,8 @@ def test_help_anywhere(args, tmp_path):
     assert result.stdout.startswith(USAGE)
     lines = result.stdout.splitlines()
     assert len(lines) <= 23 and max(map(len, lines)) < 80  # a DOS screen
-    assert [word for word in ("--extract", "--force", "Space", "Enter", "slot1.sav", "score.dat", "--scale N", "F11")
+    assert [word for word in ("--extract", "--force", "Space", "Enter", "slot1.sav", "score.dat", "--scale N", "F11",
+                             "--original", "--no-fixes", "--fps N", "F5", "F6", "F8", "F9")
             if word not in result.stdout] == []
 
 

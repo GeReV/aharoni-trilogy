@@ -3,6 +3,7 @@
 #ifndef ISLE_SMALL_GAME_H
 #define ISLE_SMALL_GAME_H
 
+#include "common/pacer.h"
 #include "host/headless/host_headless.h"
 #include "isle/game/game.h"
 #include "tests/common/check.h"
@@ -45,6 +46,8 @@ static void small_game_start(bool with_mouse)
 
     g.assets = &small_assets;
     g.game_speed = 1;
+    g.modes.original = true; /* a test of the improved game says so */
+    g.modes.fps = DEFAULT_FPS;
     keys_init(&g.keys);
     mouse_init(&g.mouse, with_mouse, false);
     render_init(&g.renderer);

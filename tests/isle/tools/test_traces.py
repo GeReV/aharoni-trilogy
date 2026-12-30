@@ -298,3 +298,12 @@ def test_looking_ahead_changes_nothing(script, tmp_path, assets):
     assert_same_files(plain, ahead, ["*.BIN", "*.DAT", "*.SAV"])
     shutil.rmtree(plain)
     shutil.rmtree(ahead)
+
+
+@pytest.mark.parametrize("script", sorted(p.name for p in TRACES.glob("*.txt")))
+def test_the_improved_game_without_repairs_has_the_originals_rules(script, tmp_path, assets):
+    plain = play(TRACES / script, assets, tmp_path / "plain")
+    improved = play(TRACES / script, assets, tmp_path / "improved", "--improved")
+    assert_same_files(plain, improved, ["STATE.BIN", "CALLS.BIN", "*.DAT", "*.SAV"])
+    shutil.rmtree(plain)
+    shutil.rmtree(improved)

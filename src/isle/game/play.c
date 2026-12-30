@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "common/pacer.h"
 #include "host/host.h"
 #include "isle/game/bar.h"
 #include "isle/game/choice.h"
@@ -519,6 +520,10 @@ static void start(game_t *g, const assets_t *assets, const game_options_t *optio
     g->folder = options->folder;
     g->random_seed = options->seed;
     g->key_repeat = options->key_repeat;
+    g->modes.original = options->original;
+    g->modes.smooth = !options->still_motion;
+    g->modes.fixes = !options->no_fixes;
+    g->modes.fps = options->fps != 0 ? options->fps : DEFAULT_FPS;
     g->game_speed = 1;
     g->detail_level = 3;
     g->cheat_level = 2;

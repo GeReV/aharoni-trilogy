@@ -4,6 +4,7 @@
 #include <stdlib.h>
 
 #include "isle/game/choice.h"
+#include "isle/game/modes.h"
 #include "isle/game/text_input.h"
 #include "isle/game/window.h"
 #include "tests/isle/c/small_game.h"
@@ -88,6 +89,45 @@ static void some_keys_never_reach_the_game(void)
 
     wait_ms(&g, 1000);
     CHECK(memcmp(&before, &g.keys, sizeof before) == 0);
+}
+
+/* Presses a key during a wait. Returns the sign that is shown then. */
+static const char *sign_of(uint8_t key)
+{
+    g.notice.text[0] = '\0';
+    headless_push(HOST_EVENT_KEY_DOWN, key, 0);
+    headless_push(HOST_EVENT_KEY_UP, key, 0);
+    wait_ms(&g, 20);
+    return g.notice.text;
+}
+
+static void keys_change_the_modes(void)
+{
+    small_game_start(false);
+    modes_t improved = {false, true, true, 30};
+    keys_t before = g.keys;
+
+    g.modes = improved;
+    CHECK(modes_is_improved(&g) && modes_is_smooth(&g) && modes_has_repairs(&g));
+    CHECK(strcmp(sign_of(SC_F8), "SMOOTH OFF") == 0 && !modes_is_smooth(&g) && modes_has_repairs(&g));
+    CHECK(strcmp(sign_of(SC_F6), "60 FPS") == 0 && g.modes.fps == 60);
+    CHECK(strcmp(sign_of(SC_F5), "FIXES OFF") == 0 && !modes_has_repairs(&g));
+    CHECK(strcmp(sign_of(SC_F7), "") == 0);
+
+    modes_t changed = g.modes;
+
+    CHECK(strcmp(sign_of(SC_F9), "ORIGINAL") == 0 && !modes_is_improved(&g));
+    CHECK(strcmp(sign_of(SC_F5), "ORIGINAL") == 0 && strcmp(sign_of(SC_F6), "ORIGINAL") == 0);
+    CHECK(strcmp(sign_of(SC_F8), "ORIGINAL") == 0);
+    CHECK(strcmp(sign_of(SC_F9), "IMPROVED") == 0 && modes_is_improved(&g));
+    CHECK(g.modes.smooth == changed.smooth && g.modes.fixes == changed.fixes && g.modes.fps == changed.fps);
+
+    CHECK(strcmp(sign_of(SC_F8), "SMOOTH ON") == 0 && strcmp(sign_of(SC_F5), "FIXES ON") == 0);
+    CHECK(strcmp(sign_of(SC_F6), "30 FPS") == 0);
+    CHECK(memcmp(&before, &g.keys, sizeof before) == 0);
+
+    sign_of(SC_F9);
+    CHECK(!modes_is_smooth(&g) && !modes_has_repairs(&g));
 }
 
 static host_mouse_mode_t seen_mode;
@@ -309,6 +349,7 @@ int main(int argc, char **argv)
     the_pace();
     a_held_key_repeats();
     some_keys_never_reach_the_game();
+    keys_change_the_modes();
     the_mouse_has_the_mode_of_the_wait();
     motion_and_presses_in_a_turn();
     keys_and_clicks();

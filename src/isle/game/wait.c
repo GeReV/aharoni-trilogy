@@ -5,6 +5,7 @@
 
 #include "host/host.h"
 #include "isle/game/ahead.h"
+#include "isle/game/modes.h"
 
 enum {
     POLL_MS = 5,
@@ -82,12 +83,6 @@ static void use_mouse(const game_t *g, host_mouse_mode_t mode)
     host_set_mouse_mode(g->mouse.key_control ? HOST_MOUSE_OFF : mode);
 }
 
-/* F5 to F9 are kept for the player's settings, and the game knows no codes above 100. */
-static bool is_for_the_game(uint8_t scan_code)
-{
-    return scan_code <= LAST_SCAN_CODE && (scan_code < SC_F5 || scan_code > SC_F9);
-}
-
 static void repeat_held_key(game_t *g)
 {
     uint32_t now = host_time_ms();
@@ -106,7 +101,8 @@ static void repeat_held_key(game_t *g)
 
 static void take_key(game_t *g, const host_event_t *event)
 {
-    if (!is_for_the_game(event->scan_code)) {
+    /* F5 to F9 are for the modes, and the game knows no codes above 100. */
+    if (modes_take_key(g, event) || event->scan_code > LAST_SCAN_CODE) {
         return;
     }
 

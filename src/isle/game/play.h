@@ -11,6 +11,10 @@ typedef struct game_options {
     bool hebrew;
     bool keyboard; /* even if there is a mouse */
     bool skip_intro;
+    bool original; /* without any improvement */
+    bool still_motion; /* smooth motion is off at first */
+    bool no_fixes; /* and so are the repairs of the rules */
+    unsigned fps; /* pictures a second of smooth motion; 0: DEFAULT_FPS */
     bool key_repeat; /* a held key counts again and again, as a PC's does; not if the host's own keys repeat */
     game_hooks_t hooks;
 } game_options_t;
