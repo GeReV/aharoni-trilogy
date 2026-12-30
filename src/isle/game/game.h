@@ -142,6 +142,7 @@ typedef enum game_place {
 typedef struct game_hooks {
     void *context;
     void (*step)(game_t *g, game_place_t place, void *context); /* in place of any waiting; gives keys and mouse */
+    void (*before_input)(game_t *g, void *context); /* at each turn on an island */
     void (*call)(game_t *g, sound_call_t call, int a, int b, int c, void *context);
     void (*at_game_start)(game_t *g,
                           void *context); /* in place of the new-game screen, when a trace begins an island */
@@ -161,6 +162,8 @@ struct game {
     const char *folder; /* of saved games and scores */
     notice_t notice; /* a sign for what the original has no words for */
     uint32_t random_seed;
+    bool ahead; /* this is a copy that looks ahead: see ahead.h */
+    bool in_turn; /* an island waits for its next turn */
     bool key_repeat;
     uint8_t repeat_key; /* 0: none */
     uint32_t repeat_at_ms;

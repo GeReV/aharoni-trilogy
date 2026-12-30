@@ -6,7 +6,6 @@
 #include "host/host.h"
 #include "isle/game/bar.h"
 #include "isle/game/choice.h"
-#include "isle/game/computer.h"
 #include "isle/game/dragons.h"
 #include "isle/game/input.h"
 #include "isle/game/island_start.h"
@@ -30,10 +29,7 @@ enum {
     PICTURE_FIGHT = 93,
     PICTURE_NAME = 94,
     FIRST_CHOICE = 2,
-    STORY_ENDING = 13,
-    MESSAGE_30_YEARS = 55,
-    MESSAGE_400_YEARS = 56,
-    WARNING_VOLUME = 100
+    STORY_ENDING = 13
 };
 
 typedef enum menu_choice {
@@ -226,102 +222,23 @@ static void show_island(game_t *g)
     report_island(g);
 }
 
-static void warn(game_t *g, int text)
-{
-    bar_add_numbered_message(g, text);
-    sound_request(g, EFFECT_WARNING, WARNING_VOLUME);
-}
-
-static void end_year(game_t *g)
-{
-    settings_t *s = &g->settings;
-
-    s->island_years++;
-
-    if (g->turn == 30 * YEAR) {
-        warn(g, MESSAGE_30_YEARS);
-    }
-
-    if (g->turn == 400 * YEAR) {
-        g->enemy_builds = 0;
-        warn(g, MESSAGE_400_YEARS);
-    }
-
-    /* The original meant 24 from island 5 on, but never comes to it. */
-    if (g->turn % (100 * YEAR) == 0 && g->island >= 3) {
-        s->enemy_bonus = (int16_t)(s->enemy_bonus + 8);
-    }
-
-    bar_show_year(g);
-    s->game_years++;
-}
-
-static bool is_in_hand(const game_t *g, const object_t *o)
-{
-    return !g->hooks.still && (!g->hooks.peaceful || o->kind < KIND_MONK || o->kind > KIND_SPY);
-}
-
-static void move_everything(game_t *g)
-{
-    land_grow_crops(g);
-
-    if (!g->hooks.still) {
-        computer_turn(g);
-    }
-
-    g->enemy_alive = g->hooks.still;
-    g->any_reserve = 0;
-
-    for (int i = 1, count = g->object_count; i <= count; i++) { /* those made meanwhile wait for the next turn */
-        if (is_in_hand(g, &g->objects[i])) {
-            turn_object(g, i);
-        }
-    }
-
-    dragons_move(g);
-    pay_mill_bonus(g);
-}
-
-static void look_for_end(game_t *g)
-{
-    if (!g->enemy_alive) {
-        g->island_result = RESULT_WON;
-    }
-
-    if (!g->debug_mode && g->turn > 6 * YEAR &&
-        *side_count(g, OWNER_PLAYER, KIND_HOME) + *side_count(g, OWNER_PLAYER, KIND_PEASANT) == 0) {
-        g->island_result = RESULT_LOST;
-    }
-}
-
-static void take_turn(game_t *g)
-{
-    move_everything(g);
-    look_for_end(g);
-
-    if (g->turn % 16 == 0 && g->players[OWNER_PLAYER].money / DOLLAR != g->money_shown) {
-        bar_show_money(g, OWNER_PLAYER);
-    }
-
-    if (g->turn % YEAR == 0) {
-        end_year(g);
-    }
-
-    g->turn++;
-}
-
 static void show_turn(game_t *g)
 {
     begin_hidden(g);
+
+    if (g->hooks.before_input != NULL) {
+        g->hooks.before_input(g, g->hooks.context);
+    }
+
     input_player(g);
     picture_draw_map(g);
     picture_draw(g);
     picture_draw_pointer(g);
     sound_play_request(g);
     render_show_page(&g->renderer, g->renderer.draw_page);
+    g->in_turn = true;
     wait_turn(g);
-    sound_clear_request(g);
-    picture_animate_tiles(g);
+    g->in_turn = false;
 }
 
 /* A turn for each pass. The right Shift key halts the game. */
@@ -344,9 +261,7 @@ void play_island(game_t *g, bool loaded)
     sound_play_track(g, g->settings.song1, false, false);
 
     while (g->island_result == RESULT_NONE) {
-        g->blink = !g->blink;
-        g->turn_mod24 = (int16_t)(g->turn % TURN_PERIOD);
-        g->turn_mod4 = (int16_t)(g->turn % 4);
+        turn_begin(g);
 
         if (g->sound.tick_enabled == 0) {
             sound_play_track(g, g->settings.song1, true, false);
@@ -358,9 +273,7 @@ void play_island(game_t *g, bool loaded)
             window_text(g, 0, 0, "waitattack");
         }
 
-        if (!g->keys.down[SC_RSHIFT]) {
-            take_turn(g);
-        }
+        turn_finish(g);
     }
 }
 

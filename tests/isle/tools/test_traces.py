@@ -268,3 +268,33 @@ def test_after_the_last_island_the_game_ends(tmp_path, assets):
     assert result.returncode == 0, result.stderr
     records = tf.records(tmp_path / "STATE.BIN")
     assert len(records) < 30
+
+
+def play(script, assets, out, *options):
+    """Plays a script on the C game alone. Returns the folder with what it wrote."""
+    out.mkdir()
+    compiled, start = out / "script.txt", out / "start"
+    compiled.write_text(tf.compile_script(script.read_text()))
+    start.mkdir()
+    for name, content in start_files(script.name).items():
+        (start / name).write_bytes(content)
+    result = subprocess.run([built.program("isle_trace_main"), *options, compiled, assets, out, start],
+                            capture_output=True, text=True, timeout=300)
+    assert result.returncode == 0, result.stderr
+    return out
+
+
+def assert_same_files(a, b, patterns):
+    names = {p.name for folder in (a, b) for pattern in patterns for p in folder.glob(pattern)}
+    assert "STATE.BIN" in names
+    for name in sorted(names):
+        assert (a / name).read_bytes() == (b / name).read_bytes(), name
+
+
+@pytest.mark.parametrize("script", sorted(p.name for p in TRACES.glob("*.txt")))
+def test_looking_ahead_changes_nothing(script, tmp_path, assets):
+    plain = play(TRACES / script, assets, tmp_path / "plain")
+    ahead = play(TRACES / script, assets, tmp_path / "ahead", "--ahead")
+    assert_same_files(plain, ahead, ["*.BIN", "*.DAT", "*.SAV"])
+    shutil.rmtree(plain)
+    shutil.rmtree(ahead)

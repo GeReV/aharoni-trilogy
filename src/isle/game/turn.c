@@ -1,11 +1,22 @@
 #include "isle/game/turn.h"
 
+#include "isle/game/bar.h"
 #include "isle/game/buildings.h"
+#include "isle/game/computer.h"
+#include "isle/game/dragons.h"
 #include "isle/game/effects.h"
+#include "isle/game/land.h"
 #include "isle/game/object_table.h"
+#include "isle/game/picture.h"
 #include "isle/game/ships.h"
 #include "isle/game/soldiers.h"
 #include "isle/game/units.h"
+
+enum {
+    MESSAGE_30_YEARS = 55,
+    MESSAGE_400_YEARS = 56,
+    WARNING_VOLUME = 100
+};
 
 static void turn_kind(game_t *g, int number)
 {
@@ -121,4 +132,107 @@ void turn_object(game_t *g, int number)
     }
 
     turn_kind(g, number);
+}
+
+/* ---- the whole island ---- */
+
+static void warn(game_t *g, int text)
+{
+    bar_add_numbered_message(g, text);
+    sound_request(g, EFFECT_WARNING, WARNING_VOLUME);
+}
+
+static void end_year(game_t *g)
+{
+    settings_t *s = &g->settings;
+
+    s->island_years++;
+
+    if (g->turn == 30 * YEAR) {
+        warn(g, MESSAGE_30_YEARS);
+    }
+
+    if (g->turn == 400 * YEAR) {
+        g->enemy_builds = 0;
+        warn(g, MESSAGE_400_YEARS);
+    }
+
+    /* The original meant 24 from island 5 on, but never comes to it. */
+    if (g->turn % (100 * YEAR) == 0 && g->island >= 3) {
+        s->enemy_bonus = (int16_t)(s->enemy_bonus + 8);
+    }
+
+    bar_show_year(g);
+    s->game_years++;
+}
+
+static bool is_in_hand(const game_t *g, const object_t *o)
+{
+    return !g->hooks.still && (!g->hooks.peaceful || o->kind < KIND_MONK || o->kind > KIND_SPY);
+}
+
+static void move_everything(game_t *g)
+{
+    land_grow_crops(g);
+
+    if (!g->hooks.still) {
+        computer_turn(g);
+    }
+
+    g->enemy_alive = g->hooks.still;
+    g->any_reserve = 0;
+
+    for (int i = 1, count = g->object_count; i <= count; i++) { /* those made meanwhile wait for the next turn */
+        if (is_in_hand(g, &g->objects[i])) {
+            turn_object(g, i);
+        }
+    }
+
+    dragons_move(g);
+    pay_mill_bonus(g);
+}
+
+static void look_for_end(game_t *g)
+{
+    if (!g->enemy_alive) {
+        g->island_result = RESULT_WON;
+    }
+
+    if (!g->debug_mode && g->turn > 6 * YEAR &&
+        *side_count(g, OWNER_PLAYER, KIND_HOME) + *side_count(g, OWNER_PLAYER, KIND_PEASANT) == 0) {
+        g->island_result = RESULT_LOST;
+    }
+}
+
+static void take_turn(game_t *g)
+{
+    move_everything(g);
+    look_for_end(g);
+
+    if (g->turn % 16 == 0 && g->players[OWNER_PLAYER].money / DOLLAR != g->money_shown) {
+        bar_show_money(g, OWNER_PLAYER);
+    }
+
+    if (g->turn % YEAR == 0) {
+        end_year(g);
+    }
+
+    g->turn++;
+}
+
+void turn_begin(game_t *g)
+{
+    g->blink = !g->blink;
+    g->turn_mod24 = (int16_t)(g->turn % TURN_PERIOD);
+    g->turn_mod4 = (int16_t)(g->turn % 4);
+}
+
+void turn_finish(game_t *g)
+{
+    sound_clear_request(g);
+    picture_animate_tiles(g);
+
+    if (!g->keys.down[SC_RSHIFT]) {
+        take_turn(g);
+    }
 }

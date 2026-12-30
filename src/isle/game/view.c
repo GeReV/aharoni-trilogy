@@ -64,7 +64,11 @@ static void choose_pictures(const dragon_t *d, view_dragon_t *view)
     bool acts = !view->head_first && d->counter > 0;
 
     view->pictures[0] = (uint8_t)(acts ? PART_ACTION + d->counter : d->trail[d->trail_pos % TRAIL_LENGTH]);
-    view->facing = acts ? d->facing : 0;
+    view->facing = 0;
+
+    if (acts) {
+        view->facing = d->facing;
+    }
 
     for (int i = 1; i < view->count - 2; i++) {
         view->pictures[i] = PART_BODY;

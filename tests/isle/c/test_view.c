@@ -207,14 +207,14 @@ static void test_not_the_same(void)
 static void test_order_is_kept(void)
 {
     start();
-    object_t *a = add(KIND_PEASANT, 200, 260), *b = add(KIND_PEASANT, 204, 260);
+    add(KIND_PEASANT, 200, 260);
+    add(KIND_PEASANT, 204, 260);
 
     add(KIND_PEASANT, 208, 156); /* above the view */
-    a = &g.objects[1];
     view_record(&g, &from);
     CHECK(from.order_count == 2);
-    a->y += 3;
-    b->y -= 3;
+    g.objects[1].y += 3;
+    g.objects[2].y -= 3;
     g.view_y -= 8;
     view_record(&g, &to);
 

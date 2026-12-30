@@ -4,9 +4,11 @@
 
 #include "common/random.h"
 #include "host/host.h"
+#include "isle/game/ahead.h"
 
 void game_quit(game_t *g)
 {
+    ahead_leave(g);
     images_free(&g->images);
     host_set_mouse_mode(HOST_MOUSE_OFF);
     host_shutdown();
@@ -15,6 +17,7 @@ void game_quit(game_t *g)
 
 void game_fail(game_t *g, const char *message)
 {
+    ahead_leave(g);
     images_free(&g->images);
     host_set_mouse_mode(HOST_MOUSE_OFF);
     host_shutdown();

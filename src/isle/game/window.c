@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "isle/game/ahead.h"
 #include "isle/game/choice.h"
 #include "isle/game/island_start.h"
 #include "isle/game/tables.h"
@@ -82,6 +83,7 @@ void window_open(game_t *g, int x1, int y1, int x2, int y2)
     renderer_t *r = &g->renderer;
     int odd = 0;
 
+    ahead_leave(g);
     render_set_draw_page(r, (uint8_t)(1 - r->shown_page));
     render_fill(r, x1, y1, x2 + 4, y2, WINDOW_COLOR);
     g->window.x1 = (int16_t)x1;

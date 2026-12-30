@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "host/host.h"
+#include "isle/game/ahead.h"
 
 enum {
     POLL_MS = 5,
@@ -17,6 +18,8 @@ enum {
 /* Whether the trace runner did the waiting. */
 static bool is_traced(game_t *g, game_place_t place)
 {
+    ahead_leave(g);
+
     if (g->hooks.step == NULL) {
         return false;
     }
@@ -242,6 +245,8 @@ void wait_ms(game_t *g, unsigned ms)
 {
     uint32_t until_ms = host_time_ms() + ms;
     int32_t left;
+
+    ahead_leave(g);
 
     if (g->hooks.step != NULL) {
         return;

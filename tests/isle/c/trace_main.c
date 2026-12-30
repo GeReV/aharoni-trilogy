@@ -1,11 +1,13 @@
 /* isle_trace_main: plays a compiled script on the C game and writes what tools/isle/pascal_trace writes. See print_usage.
  * It follows tools/isle/pascal_ref/KBD.PAS and TRACE.INC step by step.
- * Exit: 0 the script's end or the menu's was reached, 1 error, 2 usage, 4 the game waited for ever. */
+ * Exit: 0 the script's end or the menu's was reached, 1 error, 2 usage, 4 the game waited for ever, 5 a look ahead was
+ * wrong, or there were too few. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "host/headless/host_headless.h"
+#include "isle/game/ahead.h"
 #include "isle/game/object_table.h"
 #include "isle/game/play.h"
 #include "isle/game/tables.h"
@@ -38,6 +40,9 @@ typedef struct runner {
     command_t answers[MAX_ANSWERS]; /* W, C and X */
     int answer_read, answer_write, unanswered;
     unsigned outside_lookups; /* of the game, which must stay 0 */
+    bool look_ahead;
+    bool has_promise;
+    unsigned turns, promises;
     int clicked; /* the button of an answer, which goes up at the next step; -1: none */
 } runner_t;
 
@@ -45,7 +50,8 @@ static runner_t runner;
 
 static void print_usage(FILE *out)
 {
-    fputs("usage: isle_trace_main SCRIPT ASSETS OUT_DIR [FILES_FOLDER]\n"
+    fputs("usage: isle_trace_main [--ahead] SCRIPT ASSETS OUT_DIR [FILES_FOLDER]\n"
+          "  --ahead       also work out each turn ahead, and check that it comes so\n"
           "  SCRIPT        as compile_script in tools/isle/trace_format.py makes it\n"
           "  ASSETS        the folder with the extracted art\n"
           "  OUT_DIR       a folder for STATE.BIN, PIX.BIN, CALLS.BIN, SCORE.DAT and SLOT?.SAV\n"
@@ -138,6 +144,11 @@ static void put_start_files(const char *from)
 
 static void finish(void)
 {
+    if (runner.look_ahead && runner.turns > 200 && runner.promises * 100 < runner.turns * 90) {
+        fprintf(stderr, "isle_trace_main: only %u of %u turns were looked ahead to\n", runner.promises, runner.turns);
+        exit(5);
+    }
+
     if (runner.outside_lookups > 0) {
         fail("the game looked outside of its tables");
     }
@@ -444,6 +455,53 @@ static void set_preferences(game_t *g)
     g->fast_scrolls = (int8_t)runner.settings.fast;
 }
 
+/* ---- looking ahead ---- */
+
+static view_t promise;
+
+static bool same_places(const view_t *a, const view_t *b)
+{
+    if (a->camera.x != b->camera.x || a->camera.y != b->camera.y || a->order_count != b->order_count ||
+        memcmp(a->order, b->order, (size_t)a->order_count * sizeof a->order[0]) != 0) {
+        return false;
+    }
+
+    for (int i = 0; i < a->order_count; i++) {
+        const object_t *first = &a->objects[a->order[i]], *second = &b->objects[a->order[i]];
+
+        if (first->x != second->x || first->y != second->y ||
+            first->image + first->frame != second->image + second->frame) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/* A turn begins: it must look as it was promised. */
+static void before_input(game_t *g, void *context)
+{
+    static view_t view;
+    static renderer_t canvas[2];
+
+    (void)context;
+
+    if (!runner.has_promise) {
+        return;
+    }
+
+    runner.has_promise = false;
+    view_record(g, &view);
+    view_draw(&promise, g->assets, &g->images, &canvas[0]);
+    view_draw(&view, g->assets, &g->images, &canvas[1]);
+
+    if (!same_places(&promise, &view) ||
+        memcmp(canvas[0].pages[0], canvas[1].pages[0], sizeof canvas[0].pages[0]) != 0) {
+        fprintf(stderr, "isle_trace_main: the look ahead to step %ld was wrong\n", runner.step);
+        exit(5);
+    }
+}
+
 /* trace_Step */
 static void step(game_t *g, game_place_t place, void *context)
 {
@@ -479,6 +537,12 @@ static void step(game_t *g, game_place_t place, void *context)
     if (place == PLACE_CHOICE) {
         answer(g);
     }
+
+    if (runner.look_ahead && g->in_turn) {
+        runner.turns++;
+        runner.has_promise = ahead_view(g, &promise);
+        runner.promises += runner.has_promise ? 1 : 0;
+    }
 }
 
 static void at_game_start(game_t *g, void *context)
@@ -506,6 +570,7 @@ static void set_options(game_options_t *options)
     options->skip_intro = s->intro == 0;
     options->hooks.step = step;
     options->hooks.call = write_call;
+    options->hooks.before_input = before_input;
     options->hooks.still = s->still != 0;
     options->hooks.peaceful = s->peaceful != 0;
 
@@ -522,6 +587,12 @@ int main(int argc, char **argv)
     if (argc == 2 && (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0)) {
         print_usage(stdout);
         return 0;
+    }
+
+    if (argc > 1 && strcmp(argv[1], "--ahead") == 0) {
+        runner.look_ahead = true;
+        argv++;
+        argc--;
     }
 
     if (argc < 4 || argc > 5) {
