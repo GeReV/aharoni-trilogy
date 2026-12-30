@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #include "common/notice.h"
+#include "common/pacer.h"
 #include "isle/game/keys.h"
 #include "isle/game/mouse.h"
 #include "isle/game/sound.h"
@@ -147,6 +148,29 @@ typedef struct modes {
     unsigned fps; /* pictures a second of smooth motion */
 } modes_t;
 
+typedef struct map_place {
+    int16_t x, y;
+} map_place_t;
+
+/* The pointer of the improved game between two turns: see pointer.h. */
+typedef struct pointer_live {
+    int32_t x2, y2; /* on the map, in half pixels */
+    int16_t turn_x, turn_y; /* pointer_x and pointer_y when the wait began */
+    bool active;
+} pointer_live_t;
+
+/* Smooth motion: see motion.h. The rules never read it. */
+typedef struct motion {
+    pacer_t pacer;
+    bool island; /* its pictures are drawn between the turns, not only the pages shown */
+    bool slides; /* the next turn is known */
+    bool composed; /* there is a picture of this wait */
+    bool shown; /* the last picture presented was one of the island's */
+    uint32_t start_ms, end_ms; /* of the slide */
+    uint32_t presented_ms;
+    map_place_t pointer; /* where it was presented */
+} motion_t;
+
 typedef struct game_hooks {
     void *context;
     void (*step)(game_t *g, game_place_t place, void *context); /* in place of any waiting; gives keys and mouse */
@@ -169,6 +193,8 @@ struct game {
     game_hooks_t hooks;
     const char *folder; /* of saved games and scores */
     modes_t modes;
+    motion_t motion;
+    pointer_live_t pointer;
     notice_t notice; /* a sign for what the original has no words for */
     uint32_t random_seed;
     bool ahead; /* this is a copy that looks ahead: see ahead.h */

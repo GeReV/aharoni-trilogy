@@ -6,6 +6,7 @@
 #include "common/pacer.h"
 #include "host/headless/host_headless.h"
 #include "isle/game/game.h"
+#include "isle/game/motion.h"
 #include "tests/common/check.h"
 
 static game_t g;
@@ -54,6 +55,8 @@ static void small_game_start(bool with_mouse)
     colors_init(&g.colors);
     sound_init(&g.sound, DEVICE_ADLIB);
     host_set_picture_size(SCREEN_W, SCREEN_H);
+    headless_set_refresh_rate(0);
+    motion_set_frame_rate(&g, DEFAULT_FPS);
     headless_set_mouse(with_mouse);
     host_set_mouse_mode(HOST_MOUSE_OFF);
 

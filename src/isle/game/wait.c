@@ -1,11 +1,12 @@
 #include "isle/game/wait.h"
 
 #include <stdlib.h>
-#include <string.h>
 
 #include "host/host.h"
 #include "isle/game/ahead.h"
 #include "isle/game/modes.h"
+#include "isle/game/motion.h"
+#include "isle/game/pointer.h"
 
 enum {
     POLL_MS = 5,
@@ -33,47 +34,6 @@ static bool is_traced(game_t *g, game_place_t place)
 static uint8_t tick_now(void)
 {
     return (uint8_t)((uint64_t)host_time_ms() * CLOCK_HZ / CLOCKS_PER_TICK_MS);
-}
-
-/* The palette changes from screen to screen: the lightest and the darkest colour of this one. */
-static void find_sign_colors(const colors_t *colors, uint8_t *light, uint8_t *dark)
-{
-    int most = -1, least = 4 * 63;
-
-    for (int i = 0; i < 256; i++) {
-        const uint8_t *part = colors->parts[i];
-        int sum = part[0] + part[1] + part[2];
-
-        if (sum > most) {
-            most = sum;
-            *light = (uint8_t)i;
-        }
-
-        if (sum < least) {
-            least = sum;
-            *dark = (uint8_t)i;
-        }
-    }
-}
-
-static void present(const game_t *g)
-{
-    static uint8_t with_sign[SCREEN_W * SCREEN_H];
-    const uint8_t *pixels = render_shown_pixels(&g->renderer);
-    uint8_t rgb[256][3];
-
-    colors_to_rgb(&g->colors, rgb);
-
-    if (notice_is_shown(&g->notice, host_time_ms())) {
-        uint8_t light = 0, dark = 0;
-
-        find_sign_colors(&g->colors, &light, &dark);
-        memcpy(with_sign, pixels, sizeof with_sign);
-        notice_paint(&g->notice, with_sign, SCREEN_W / 2, light, dark);
-        pixels = with_sign;
-    }
-
-    host_present(pixels, (const uint8_t(*)[3])rgb);
 }
 
 /* ---- events ---- */
@@ -153,7 +113,12 @@ static void follow_mouse(game_t *g, bool has_place)
         mouse_put_in_picture(&g->mouse, x, y);
     } else {
         host_take_mouse_motion(&x, &y);
-        mouse_move(&g->mouse, x, y);
+
+        if (g->in_turn && g->pointer.active) {
+            pointer_moved(g, x, y, motion_dragon(g));
+        } else {
+            mouse_move(&g->mouse, x, y);
+        }
     }
 }
 
@@ -187,21 +152,42 @@ static void take_events(game_t *g, bool has_place, bool one_button)
 /* ---- the clock ---- */
 
 /* The original compares single bytes, so a wait that meets the count's wrap-around ends early. */
-static void wait_ticks(game_t *g, int ticks, host_mouse_mode_t mode)
+static bool is_over(const game_t *g, uint8_t tick, int ticks)
+{
+    return abs((int)tick - (int)g->last_tick) >= ticks;
+}
+
+/* When that will be. */
+static uint32_t end_of_wait(const game_t *g, int ticks)
+{
+    uint64_t tick = (uint64_t)host_time_ms() * CLOCK_HZ / CLOCKS_PER_TICK_MS;
+
+    if (is_over(g, (uint8_t)tick, ticks)) {
+        return host_time_ms();
+    }
+
+    while (!is_over(g, (uint8_t)tick, ticks)) {
+        tick++;
+    }
+
+    return (uint32_t)((tick * CLOCKS_PER_TICK_MS + CLOCK_HZ - 1) / CLOCK_HZ);
+}
+
+static void wait_ticks(game_t *g, int ticks)
 {
     uint32_t presented_at_ms;
 
-    use_mouse(g, mode);
-    present(g);
+    use_mouse(g, HOST_MOUSE_PLACE);
+    motion_present_page(g);
     presented_at_ms = host_time_ms();
-    take_events(g, mode == HOST_MOUSE_PLACE, false);
+    take_events(g, true, false);
 
-    while (abs((int)tick_now() - (int)g->last_tick) < ticks) {
+    while (!is_over(g, tick_now(), ticks)) {
         host_sleep_ms(POLL_MS);
-        take_events(g, mode == HOST_MOUSE_PLACE, false);
+        take_events(g, true, false);
 
         if (host_time_ms() - presented_at_ms >= PRESENT_EVERY_MS) {
-            present(g);
+            motion_present_page(g);
             presented_at_ms = host_time_ms();
         }
     }
@@ -209,31 +195,74 @@ static void wait_ticks(game_t *g, int ticks, host_mouse_mode_t mode)
     g->last_tick = tick_now();
 }
 
+/* The events of a turn's wait. A key may switch the mode in the middle of it. */
+static void take_turn_events(game_t *g, uint32_t until_ms)
+{
+    modes_t before = g->modes;
+
+    take_events(g, pointer_mouse_mode(g) == HOST_MOUSE_PLACE, false);
+
+    if (before.original != g->modes.original || before.smooth != g->modes.smooth) {
+        use_mouse(g, pointer_mouse_mode(g));
+        motion_turn_begins(g, until_ms);
+    }
+}
+
+static void wait_ticks_of_turn(game_t *g, int ticks)
+{
+    uint32_t until_ms = end_of_wait(g, ticks);
+
+    use_mouse(g, pointer_mouse_mode(g));
+    motion_turn_begins(g, until_ms);
+    take_turn_events(g, until_ms);
+
+    /* A slide that goes on keeps the rhythm of its rounds, or a picture would come late. */
+    bool has_picture = !g->motion.composed;
+
+    if (has_picture) {
+        motion_round(g);
+    }
+
+    while (!is_over(g, tick_now(), ticks) || !has_picture) {
+        host_sleep_ms(motion_sleep_ms(g));
+        take_turn_events(g, until_ms);
+        motion_round(g);
+        has_picture = true;
+    }
+
+    take_turn_events(g, until_ms);
+    g->last_tick = tick_now();
+}
+
 void wait_speed(game_t *g)
 {
     if (!is_traced(g, PLACE_SPEED)) {
-        wait_ticks(g, g->game_speed + 1, HOST_MOUSE_PLACE);
+        wait_ticks(g, g->game_speed + 1);
     }
 }
 
 void wait_turn(game_t *g)
 {
+    g->in_turn = true;
+
     if (!is_traced(g, PLACE_SPEED)) {
-        wait_ticks(g, g->game_speed + 1, HOST_MOUSE_MOTION);
+        wait_ticks_of_turn(g, g->game_speed + 1);
     }
+
+    g->in_turn = false;
 }
 
 void wait_two_ticks(game_t *g)
 {
     if (!is_traced(g, PLACE_TWO_TICKS)) {
-        wait_ticks(g, 2, HOST_MOUSE_PLACE);
+        wait_ticks(g, 2);
     }
 }
 
 void wait_tick(game_t *g)
 {
     if (!is_traced(g, PLACE_TICK)) {
-        wait_ticks(g, 1, HOST_MOUSE_PLACE);
+        wait_ticks(g, 1);
     }
 }
 
@@ -249,7 +278,7 @@ void wait_ms(game_t *g, unsigned ms)
     }
 
     /* The place begins with the next choice, which sets the mode. */
-    present(g);
+    motion_present_page(g);
     take_events(g, false, false);
 
     while ((left = (int32_t)(until_ms - host_time_ms())) > 0) {
@@ -267,7 +296,7 @@ void wait_choice(game_t *g)
     }
 
     use_mouse(g, HOST_MOUSE_PLACE);
-    present(g);
+    motion_present_page(g);
     host_sleep_ms(POLL_MS);
     take_events(g, true, true);
 }

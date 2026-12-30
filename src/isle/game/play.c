@@ -11,6 +11,7 @@
 #include "isle/game/input.h"
 #include "isle/game/island_start.h"
 #include "isle/game/land.h"
+#include "isle/game/motion.h"
 #include "isle/game/object_table.h"
 #include "isle/game/picture.h"
 #include "isle/game/reports.h"
@@ -225,6 +226,7 @@ static void show_island(game_t *g)
 
 static void show_turn(game_t *g)
 {
+    motion_settle(g);
     begin_hidden(g);
 
     if (g->hooks.before_input != NULL) {
@@ -237,9 +239,7 @@ static void show_turn(game_t *g)
     picture_draw_pointer(g);
     sound_play_request(g);
     render_show_page(&g->renderer, g->renderer.draw_page);
-    g->in_turn = true;
     wait_turn(g);
-    g->in_turn = false;
 }
 
 /* A turn for each pass. The right Shift key halts the game. */
@@ -531,6 +531,7 @@ static void start(game_t *g, const assets_t *assets, const game_options_t *optio
     mouse_init(&g->mouse, host_has_mouse(), options->keyboard);
     render_init(&g->renderer);
     colors_init(&g->colors);
+    motion_set_frame_rate(g, g->modes.fps);
     sound_init(&g->sound, options->speaker ? DEVICE_SPEAKER : DEVICE_ADLIB);
     g->sound.effects_on = true;
     set_language(g, options->hebrew ? HEBREW : ENGLISH);

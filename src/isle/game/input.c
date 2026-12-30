@@ -6,11 +6,10 @@
 #include "isle/game/object_window.h"
 #include "isle/game/options.h"
 #include "isle/game/orders.h"
+#include "isle/game/pointer.h"
 #include "isle/game/reports.h"
 
 enum {
-    POINTER_REACH_X = 100, /* how far the pointer can be from the dragon */
-    POINTER_REACH_Y = 64,
     FIRE_PRICE = 320 * DOLLAR,
 
     /* the stages of a dragon's rider in a fight */
@@ -46,25 +45,9 @@ static void steer_by_keys(game_t *g, dragon_t *d)
     d->dir_y = (int16_t)direction_by_keys(&g->keys, up, down);
 }
 
-/* Moves the pointer, near the dragon, and returns the direction to it. */
-static int16_t move_pointer(int16_t *pointer, int motion, int dragon, int reach)
-{
-    int place = (int16_t)(*pointer + motion);
-
-    if (place > dragon + reach) {
-        place = dragon + reach;
-    } else if (place < dragon - reach) {
-        place = dragon - reach;
-    }
-
-    *pointer = (int16_t)place;
-    return (int16_t)((place > dragon) - (place < dragon));
-}
-
 void input_steer(game_t *g)
 {
     dragon_t *d = &g->dragons[OWNER_PLAYER];
-    int16_t motion_x, motion_y;
 
     if (d->state != DRAGON_FLYING) {
         return;
@@ -75,9 +58,7 @@ void input_steer(game_t *g)
         return;
     }
 
-    mouse_take_motion(&g->mouse, &motion_x, &motion_y);
-    d->dir_x = move_pointer(&g->pointer_x, motion_x, d->x, POINTER_REACH_X);
-    d->dir_y = move_pointer(&g->pointer_y, motion_y, d->y, POINTER_REACH_Y);
+    pointer_steer(g);
 }
 
 /* ---- the dragon's fight ---- */
@@ -281,6 +262,8 @@ static void take_command(game_t *g)
 
 void input_player(game_t *g)
 {
+    pointer_take_place(g);
+
     if (g->cheat_level != 2) {
         open_cheats(g);
     } else if (take_cheats(g)) {

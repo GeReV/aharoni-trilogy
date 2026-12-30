@@ -1,6 +1,7 @@
 #include "isle/game/modes.h"
 
 #include "common/pacer.h"
+#include "isle/game/motion.h"
 
 bool modes_is_improved(const game_t *g)
 {
@@ -57,6 +58,10 @@ bool modes_take_key(game_t *g, const host_event_t *event)
         sign = "ORIGINAL";
     } else {
         sign = switch_part(&g->modes, event->scan_code);
+    }
+
+    if (g->modes.fps != g->motion.pacer.fps) {
+        motion_set_frame_rate(g, g->modes.fps);
     }
 
     notice_set(&g->notice, sign, host_time_ms());
