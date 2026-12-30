@@ -1,5 +1,7 @@
 #include "isle/game/land.h"
 
+#include "isle/game/repairs.h"
+
 #include <string.h>
 
 typedef struct area_size {
@@ -165,6 +167,11 @@ void land_rebuild(game_t *g)
         const object_t *o = &g->objects[i];
 
         if (!o->building || o->kind < KIND_SITE) {
+            continue;
+        }
+
+        /* Fountains close no land when they are found, and open none when they move on (defect 15). */
+        if (o->kind >= KIND_OIL && repair_is_on(g, REPAIR_FOUNTAIN_LAND)) {
             continue;
         }
 

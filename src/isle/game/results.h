@@ -9,7 +9,7 @@ typedef struct bonuses {
     int32_t time, fight, humanity;
 } bonuses_t;
 
-bonuses_t results_bonuses(const settings_t *settings);
+bonuses_t results_bonuses(const game_t *g);
 
 /* The words for a won or a lost island; after a won one the bonuses are counted up, and the ships sail to g->island.
  * EndOfIsland, ISLE 1000:a7be */

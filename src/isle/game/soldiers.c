@@ -6,6 +6,7 @@
 #include "isle/game/find.h"
 #include "isle/game/object_table.h"
 #include "isle/game/orders.h"
+#include "isle/game/repairs.h"
 #include "isle/game/tables.h"
 #include "isle/game/units.h"
 #include "isle/game/walk.h"
@@ -267,6 +268,20 @@ void turn_monk(game_t *g, int number)
     unit_move(g, number, 2, 1);
 }
 
+/* Archers and rams do not get stronger there. */
+static void stay_in_tower(game_t *g, int number, int dying_frame)
+{
+    object_t *o = object_at(g, number);
+    shelter_t shelter = shelter_of(g, o);
+
+    if (shelter == SHELTER_RUINED) {
+        o->mode = MODE_READY;
+        order_default(o);
+    } else if (shelter == SHELTER_GONE) {
+        unit_kill(g, number, dying_frame);
+    }
+}
+
 /* ---- battering rams ---- */
 
 void turn_ram(game_t *g, int number)
@@ -298,6 +313,8 @@ void turn_ram(game_t *g, int number)
         unit_go(o);
     } else if (o->order == ORDER_GO_TO) {
         unit_go_to_object(g, number);
+    } else if (o->order == ORDER_TRAIN && repair_is_on(g, REPAIR_LOST_RAM)) {
+        stay_in_tower(g, number, FRAME_RAM_BREAKS); /* the original forgets it there (defect 9) */
     }
 
     unit_move(g, number, 2, 1);
@@ -357,20 +374,6 @@ static void draw_bow(game_t *g, object_t *o)
     }
 }
 
-/* It shoots from the tower, but does not get stronger there. */
-static void archer_stays_inside(game_t *g, int number)
-{
-    object_t *o = object_at(g, number);
-    shelter_t shelter = shelter_of(g, o);
-
-    if (shelter == SHELTER_RUINED) {
-        o->mode = MODE_READY;
-        order_default(o);
-    } else if (shelter == SHELTER_GONE) {
-        unit_kill(g, number, FRAME_DIE);
-    }
-}
-
 static void archer_follows_order(game_t *g, int number)
 {
     object_t *o = object_at(g, number);
@@ -387,7 +390,7 @@ static void archer_follows_order(game_t *g, int number)
         walk_hold_post(g, number);
         break;
     case ORDER_TRAIN:
-        archer_stays_inside(g, number);
+        stay_in_tower(g, number, FRAME_DIE); /* where it goes on shooting */
         break;
     case ORDER_ATTACK:
         walk_after_building(g, o);

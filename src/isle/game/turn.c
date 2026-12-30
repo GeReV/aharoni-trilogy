@@ -8,6 +8,7 @@
 #include "isle/game/land.h"
 #include "isle/game/object_table.h"
 #include "isle/game/picture.h"
+#include "isle/game/repairs.h"
 #include "isle/game/ships.h"
 #include "isle/game/soldiers.h"
 #include "isle/game/units.h"
@@ -15,7 +16,10 @@
 enum {
     MESSAGE_30_YEARS = 55,
     MESSAGE_400_YEARS = 56,
-    WARNING_VOLUME = 100
+    WARNING_VOLUME = 100,
+    LAST_TURN = 500 * YEAR, /* where the count goes back; 12 years later it would overflow */
+    TURNS_BACK = 300 * YEAR, /* a multiple of 100 years and of every shorter period */
+    YEARS_OF_BUILDING = 400
 };
 
 static void turn_kind(game_t *g, int number)
@@ -142,6 +146,16 @@ static void warn(game_t *g, int text)
     sound_request(g, EFFECT_WARNING, WARNING_VOLUME);
 }
 
+/* The original goes by the turn, which repair 13 sets back. */
+static bool is_after_400_years(const game_t *g)
+{
+    if (repair_is_on(g, REPAIR_LATE_YEARS)) {
+        return g->settings.island_years == YEARS_OF_BUILDING + 1;
+    }
+
+    return g->turn == YEARS_OF_BUILDING * YEAR;
+}
+
 static void end_year(game_t *g)
 {
     settings_t *s = &g->settings;
@@ -152,7 +166,7 @@ static void end_year(game_t *g)
         warn(g, MESSAGE_30_YEARS);
     }
 
-    if (g->turn == 400 * YEAR) {
+    if (is_after_400_years(g)) {
         g->enemy_builds = 0;
         warn(g, MESSAGE_400_YEARS);
     }
@@ -164,6 +178,11 @@ static void end_year(game_t *g)
 
     bar_show_year(g);
     s->game_years++;
+
+    /* The original's count overflows, and then its rules break (defect 13). */
+    if (g->turn >= LAST_TURN && repair_is_on(g, REPAIR_TURN_COUNT)) {
+        g->turn = (int16_t)(g->turn - TURNS_BACK);
+    }
 }
 
 static bool is_in_hand(const game_t *g, const object_t *o)

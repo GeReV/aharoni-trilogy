@@ -116,7 +116,7 @@ static void bonuses(void)
         g.settings.fights_won = (int16_t)b->won;
         g.settings.fights_lost = (int16_t)b->lost;
         g.settings.humanity = (int16_t)b->humanity;
-        got = results_bonuses(&g.settings);
+        got = results_bonuses(&g);
         CHECK(got.time == b->time && got.fight == b->fight && got.humanity == b->human);
     }
 }

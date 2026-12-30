@@ -7,6 +7,7 @@
 #include "isle/game/object_table.h"
 #include "isle/game/options.h"
 #include "isle/game/picture.h"
+#include "isle/game/repairs.h"
 #include "isle/game/wait.h"
 #include "isle/game/window.h"
 
@@ -193,13 +194,20 @@ static int oil_income(const game_t *g, int player)
     return income;
 }
 
-/* The income never includes the oil: crops and totals show too little by that much. DrawReport, ISLE 1000:194f */
+/* The income never includes the oil, but the original takes it off the crops, and leaves it out of the totals (defect 7).
+ * DrawReport, ISLE 1000:194f */
 static void draw_report(game_t *g, int player)
 {
     const player_t *p = &g->players[player];
     language_t language = (language_t)g->language;
     int oil = oil_income(g, player);
+    int crops = p->income - p->mill_bonus - oil, total = p->income;
     int left = 44, right = 144;
+
+    if (repair_is_on(g, REPAIR_OIL_REPORT)) {
+        crops += oil;
+        total += oil;
+    }
 
     render_panel(&g->renderer, 122, 31, 148, 28);
     window_caption(g, 130, 34, player, text_message(language, MESSAGE_REPORT));
@@ -216,12 +224,12 @@ static void draw_report(game_t *g, int player)
 
     g->line_width = 0;
     window_text_aligned(g, language == HEBREW ? 290 : 30, 108, text_label(language, LABEL_YEARLY), ALIGN_START);
-    draw_figure(g, left, 118, LABEL_CROPS, 4, p->income - p->mill_bonus - oil);
+    draw_figure(g, left, 118, LABEL_CROPS, 4, crops);
     draw_figure(g, left, 128, LABEL_MILLS, 4, p->mill_bonus);
     draw_figure(g, left, 138, LABEL_OIL, 4, oil);
-    draw_figure(g, right, 118, LABEL_TOTAL_INCOME, 4, p->income);
+    draw_figure(g, right, 118, LABEL_TOTAL_INCOME, 4, total);
     draw_figure(g, right, 128, LABEL_EXPENSES, 4, p->spending);
-    draw_figure(g, right, 138, LABEL_PROFITS, 4, (int16_t)(p->income - p->spending));
+    draw_figure(g, right, 138, LABEL_PROFITS, 4, (int16_t)(total - p->spending));
 }
 
 void report_run(game_t *g, int player)

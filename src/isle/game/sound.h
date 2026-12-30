@@ -37,6 +37,7 @@ typedef struct sound {
     uint8_t device; /* sound_device_t */
     int16_t track; /* the last one asked for */
     bool music_on, effects_on;
+    bool music_chosen; /* the player has switched it */
     int16_t tick_enabled; /* 0: what played has ended */
 } sound_t;
 

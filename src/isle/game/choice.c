@@ -1,5 +1,6 @@
 #include "isle/game/choice.h"
 
+#include "isle/game/repairs.h"
 #include "isle/game/wait.h"
 
 enum {
@@ -213,8 +214,11 @@ uint8_t choice_wait(game_t *g, uint8_t page)
 
     if (g->area_count == 0) {
         keys_flush(&g->keys);
-        wait_key(g);
-        return 0;
+
+        /* The original returns no key, so Space may not go on to the next object (defect 24). */
+        uint8_t key = wait_key(g);
+
+        return key == SC_SPACE && repair_is_on(g, REPAIR_NEXT_BY_SPACE) ? key : 0;
     }
 
     return choose_by_keyboard(g, page);

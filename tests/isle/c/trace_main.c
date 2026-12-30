@@ -41,7 +41,7 @@ typedef struct runner {
     int answer_read, answer_write, unanswered;
     unsigned outside_lookups; /* of the game, which must stay 0 */
     bool look_ahead;
-    bool improved;
+    bool improved, repaired;
     bool has_promise;
     unsigned turns, promises;
     int clicked; /* the button of an answer, which goes up at the next step; -1: none */
@@ -51,9 +51,10 @@ static runner_t runner;
 
 static void print_usage(FILE *out)
 {
-    fputs("usage: isle_trace_main [--ahead] [--improved] SCRIPT ASSETS OUT_DIR [FILES_FOLDER]\n"
+    fputs("usage: isle_trace_main [--ahead] [--improved] [--repaired] SCRIPT ASSETS OUT_DIR [FILES_FOLDER]\n"
           "  --ahead       also work out each turn ahead, and check that it comes so\n"
           "  --improved    play the improved game, with smooth motion but without repairs\n"
+          "  --repaired    the same with the repairs, so the rules are no longer the original's\n"
           "  SCRIPT        as compile_script in tools/isle/trace_format.py makes it\n"
           "  ASSETS        the folder with the extracted art\n"
           "  OUT_DIR       a folder for STATE.BIN, PIX.BIN, CALLS.BIN, SCORE.DAT and SLOT?.SAV\n"
@@ -571,7 +572,7 @@ static void set_options(game_options_t *options)
     options->hebrew = s->hebrew != 0;
     options->skip_intro = s->intro == 0;
     options->original = !runner.improved;
-    options->no_fixes = true;
+    options->no_fixes = !runner.repaired;
     options->hooks.step = step;
     options->hooks.call = write_call;
     options->hooks.before_input = before_input;
@@ -598,6 +599,8 @@ int main(int argc, char **argv)
             runner.look_ahead = true;
         } else if (strcmp(argv[1], "--improved") == 0) {
             runner.improved = true;
+        } else if (strcmp(argv[1], "--repaired") == 0) {
+            runner.improved = runner.repaired = true;
         } else {
             print_usage(stderr);
             return 2;

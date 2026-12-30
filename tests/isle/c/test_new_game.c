@@ -74,7 +74,7 @@ static void look_at_island(game_t *g, void *context)
     }
 
     g->settings.island_years = 100;
-    CHECK(results_bonuses(&g->settings).time == 5000 / (3 - expected));
+    CHECK(results_bonuses(g).time == 5000 / (3 - expected));
 
     CHECK(saves_write(g, 1, title));
     g->settings.difficulty = 1;

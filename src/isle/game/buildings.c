@@ -213,7 +213,11 @@ void turn_upkeep(game_t *g, int number)
     } else {
         building_ruin(g, number);
         owner->money = DOLLAR;
-        bar_add_numbered_message(g, MESSAGE_CANNOT_PAY);
+
+        /* The original also tells it of the computer (defect 18). */
+        if (o->owner == OWNER_PLAYER || !repair_is_on(g, REPAIR_MONEY_MESSAGE)) {
+            bar_add_numbered_message(g, MESSAGE_CANNOT_PAY);
+        }
     }
 
     if (g->turn_mod24 == 0 && o->hp < o->full_hp) {
@@ -324,11 +328,10 @@ static void train_for_computer(game_t *g, object_t *o)
 /* Units of the player's trained race, and the computer's on the later islands, do not begin as recruits. */
 static void give_training(const game_t *g, object_t *unit, object_kind_t kind)
 {
-    if (unit->owner == OWNER_PLAYER && g->players[OWNER_PLAYER].race == RACE_TRAINED) {
-        unit->strength = (int16_t)unit_half_strength(kind);
-    } else if (unit->owner == OWNER_COMPUTER && g->island >= 8) {
+    if (unit->owner == OWNER_COMPUTER && g->island >= 8) {
         unit->strength = (int16_t)best_strength_of(kind);
-    } else if (unit->owner == OWNER_COMPUTER && g->island >= 5) {
+    } else if ((unit->owner == OWNER_COMPUTER && g->island >= 5) ||
+               (unit->owner == OWNER_PLAYER && g->players[OWNER_PLAYER].race == RACE_TRAINED)) {
         unit->strength = (int16_t)unit_half_strength(kind);
     }
 }

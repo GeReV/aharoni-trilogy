@@ -3,6 +3,7 @@
 #include "isle/game/find.h"
 #include "isle/game/object_table.h"
 #include "isle/game/orders.h"
+#include "isle/game/repairs.h"
 #include "isle/game/tables.h"
 
 enum {
@@ -116,6 +117,16 @@ static void send_home_builder(game_t *g)
     }
 }
 
+/* Not after 400 years. The original forgets that when a game is loaded (defect 14). */
+static bool may_build(const game_t *g)
+{
+    if (repair_is_on(g, REPAIR_LATE_YEARS)) {
+        return g->settings.island_years <= 400;
+    }
+
+    return g->enemy_builds != 0;
+}
+
 /* What trains the units that it likes best and is not there yet, or 0. */
 static int missing_building(game_t *g)
 {
@@ -128,7 +139,7 @@ static int missing_building(game_t *g)
     wanted[3] = trainer_of(plan->favorites[2]);
     wanted[4] = trainer_of(plan->favorites[3]);
 
-    for (int i = 0; g->enemy_builds != 0 && i <= FAVORITES; i++) {
+    for (int i = 0; may_build(g) && i <= FAVORITES; i++) {
         if (*side_count(g, OWNER_COMPUTER, wanted[i]) == 0) {
             return wanted[i];
         }

@@ -2,6 +2,7 @@
 
 #include "isle/game/bar.h"
 #include "isle/game/choice.h"
+#include "isle/game/repairs.h"
 #include "isle/game/slots.h"
 #include "isle/game/window.h"
 
@@ -80,12 +81,23 @@ static option_t choose(game_t *g)
     return (option_t)window_run(g);
 }
 
+static void load(game_t *g)
+{
+    /* The original leaves the skin colours of the game before (defect 16). */
+    if (slots_load(g, false) && repair_is_on(g, REPAIR_SKIN_COLORS)) {
+        for (int side = 0; side < SIDES; side++) {
+            colors_set_side(&g->colors, side, g->players[side].race);
+        }
+    }
+
+    bar_show_year(g);
+}
+
 void options_run(game_t *g)
 {
     switch (choose(g)) {
     case OPTION_LOAD:
-        slots_load(g, false);
-        bar_show_year(g);
+        load(g);
         break;
     case OPTION_SAVE:
         slots_save(g);

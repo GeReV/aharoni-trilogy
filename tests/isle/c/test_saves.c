@@ -5,6 +5,7 @@
 
 #include "host/files.h"
 #include "isle/game/object_table.h"
+#include "isle/game/options.h"
 #include "isle/game/saves.h"
 #include "isle/game/slots.h"
 #include "tests/isle/c/small_game.h"
@@ -350,6 +351,34 @@ static void what_cannot_be_written_is_told(void)
     CHECK(strncmp(last_message(), text_message(ENGLISH, 17), 8) == 0);
 }
 
+/* Defect 16: loaded from an island's options, a game keeps the skin colours of the one before. */
+static void loading_brings_the_skin_colors(void)
+{
+    for (int way = 0; way < 3; way++) { /* original, improved, and with the repairs */
+        colors_t before_it, right;
+
+        clear_folder();
+        start(false);
+        set_up_game();
+        g.players[0].race = 1;
+        CHECK(saves_write(&g, 1, title));
+
+        start(false);
+        g.modes.original = way == 0;
+        g.modes.fixes = way != 1;
+        colors_set_side(&g.colors, 0, 0);
+        colors_set_side(&g.colors, 1, 0);
+        before_it = right = g.colors;
+        colors_set_side(&right, 0, 1);
+        colors_set_side(&right, 1, 2);
+        press(SC_ENTER, 3000); /* load */
+        press(SC_ENTER, 9000); /* the first slot */
+        options_run(&g);
+        CHECK(g.turn == 1234);
+        CHECK(memcmp(&g.colors, way == 2 ? &right : &before_it, sizeof right) == 0);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2 && argc != 3) {
@@ -369,6 +398,7 @@ int main(int argc, char **argv)
     odd_numbers_are_not();
     no_file_and_no_title();
     a_slot_is_saved_and_loaded_by_keys();
+    loading_brings_the_skin_colors();
     a_broken_one_is_told();
     what_cannot_be_written_is_told();
     clear_folder();

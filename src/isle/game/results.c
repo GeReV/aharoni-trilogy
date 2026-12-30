@@ -5,6 +5,7 @@
 #include "host/host.h"
 #include "isle/game/choice.h"
 #include "isle/game/picture.h"
+#include "isle/game/repairs.h"
 #include "isle/game/scenes.h"
 #include "isle/game/scores.h"
 #include "isle/game/wait.h"
@@ -69,8 +70,9 @@ void results_enter_score(game_t *g)
 /* ---- the bonuses ---- */
 
 /* The products are 16-bit: from 14 fights won on, the bonus for them is wrong. Nothing raises the humanity. */
-bonuses_t results_bonuses(const settings_t *s)
+bonuses_t results_bonuses(const game_t *g)
 {
+    const settings_t *s = &g->settings;
     int divisor = 3 - s->difficulty, fights = (int16_t)(s->fights_won + s->fights_lost);
     int humanity = s->humanity < 0 ? 0 : s->humanity;
     bonuses_t bonuses = {0, 0, 0};
@@ -82,7 +84,14 @@ bonuses_t results_bonuses(const settings_t *s)
     }
 
     if (fights != 0) {
-        bonuses.fight = (int16_t)(2500 * s->fights_won) / fights / divisor;
+        int points = 2500 * s->fights_won;
+
+        /* In the original's 16 bits more than 13 fights are too many (defect 4). */
+        if (!repair_is_on(g, REPAIR_FIGHT_BONUS)) {
+            points = (int16_t)points;
+        }
+
+        bonuses.fight = points / fights / divisor;
     }
 
     bonuses.humanity = (int16_t)(1000 * humanity) / divisor;
@@ -182,7 +191,7 @@ static void end_lost(game_t *g)
 static void count_bonuses(game_t *g)
 {
     settings_t *s = &g->settings;
-    bonuses_t bonuses = results_bonuses(s);
+    bonuses_t bonuses = results_bonuses(g);
     int32_t old_score = s->score;
 
     if (s->humanity < 0) {
