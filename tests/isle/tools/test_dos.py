@@ -77,4 +77,4 @@ def test_views_and_quits(assets, tmp_path, cycles, loading):
 def test_the_game_says_that_it_is_not_ready(tmp_path):
     shutil.copyfile(BUILT / "isle.exe", tmp_path / "ISLE.EXE")
     output = dosbox.run(DOSBOX, tmp_path, "ISLE.EXE", "IF ERRORLEVEL 1 ECHO failed", "ISLE.EXE --help", seconds=60)
-    assert "failed" in output and "usage: isle [--hebrew]" in output
+    assert "failed" in output and "usage: isle [OPTION ...]" in output
