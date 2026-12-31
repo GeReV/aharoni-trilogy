@@ -25,6 +25,10 @@ typedef enum art_owner {
 
 art_owner_t art_folder_owner(const art_source_t *source, const char *folder);
 
+/* The same for a game without an art_source_t. takes_unnamed: a manifest that names no game is this one's too, for a game
+ * whose first releases did not write the name. */
+art_owner_t art_manifest_owner(const char *folder, const char *game, bool takes_unnamed);
+
 /* If an extraction into folder was interrupted while the folder was moved aside, moves it back. Does nothing otherwise. */
 bool art_folder_restore(const art_source_t *source, const char *folder, char *error, size_t error_size);
 

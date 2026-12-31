@@ -101,6 +101,24 @@ static void test_owner(void)
     CHECK(art_folder_owner(&source, ROOT "/art") == ART_UNREADABLE);
 }
 
+/* A game older than the name in the manifest takes those without one for its own. */
+static void test_unnamed_art(void)
+{
+    begin();
+    CHECK(art_manifest_owner(ROOT "/art", "ours", true) == ART_NONE);
+    make_art(ROOT "/art", "{\"version\": 1}");
+    CHECK(art_manifest_owner(ROOT "/art", "ours", true) == ART_OURS);
+    CHECK(art_manifest_owner(ROOT "/art", "ours", false) == ART_OTHER);
+    make_art(ROOT "/art", "{\"game\": \"ours\"}");
+    CHECK(art_manifest_owner(ROOT "/art", "ours", true) == ART_OURS);
+    make_art(ROOT "/art", "{\"game\": \"another\"}");
+    CHECK(art_manifest_owner(ROOT "/art", "ours", true) == ART_OTHER);
+    make_art(ROOT "/art", "{\"game\": 5}");
+    CHECK(art_manifest_owner(ROOT "/art", "ours", true) == ART_OTHER);
+    make_art(ROOT "/art", "{\"game\": ");
+    CHECK(art_manifest_owner(ROOT "/art", "ours", true) == ART_UNREADABLE);
+}
+
 /* Beside the program, then up to two folders above it. The current folder comes before all: test_app.py checks that, since
  * this test may run where somebody's own assets folder is. */
 static void test_find_in_order(void)
@@ -241,6 +259,7 @@ static void test_a_failure_keeps_the_old_art(void)
 int main(void)
 {
     test_owner();
+    test_unnamed_art();
     test_find_in_order();
     test_another_games_art_is_passed_over();
     test_an_unreadable_manifest_is_taken();

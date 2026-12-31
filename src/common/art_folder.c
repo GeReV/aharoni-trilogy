@@ -19,7 +19,7 @@ enum {
 
 /* ---- making it ---- */
 
-art_owner_t art_folder_owner(const art_source_t *source, const char *folder)
+art_owner_t art_manifest_owner(const char *folder, const char *game, bool takes_unnamed)
 {
     char path[FOLDER_SWAP_MAX_PATH];
     int length = snprintf(path, sizeof path, "%s/%s", folder, MANIFEST_NAME);
@@ -31,18 +31,24 @@ art_owner_t art_folder_owner(const art_source_t *source, const char *folder)
 
     char *text = (char *)read_file(path, &size);
     cJSON *manifest = text != NULL ? cJSON_Parse(text) : NULL;
-    const char *game = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(manifest, "game"));
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(manifest, "game");
+    const char *name = cJSON_GetStringValue(item);
     art_owner_t owner = ART_OTHER;
 
     if (manifest == NULL) {
         owner = ART_UNREADABLE;
-    } else if (game != NULL && strcmp(game, source->game) == 0) {
+    } else if (item == NULL ? takes_unnamed : name != NULL && strcmp(name, game) == 0) {
         owner = ART_OURS;
     }
 
     cJSON_Delete(manifest);
     free(text);
     return owner;
+}
+
+art_owner_t art_folder_owner(const art_source_t *source, const char *folder)
+{
+    return art_manifest_owner(folder, source->game, false);
 }
 
 static bool check_output(const art_source_t *source, const char *out, bool force, char *error, size_t error_size)

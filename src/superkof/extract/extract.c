@@ -11,6 +11,7 @@
 #include "host/files.h"
 #include "superkof/extract/rsc.h"
 #include "superkof/extract/write.h"
+#include "superkof/render/assets.h"
 
 static bool has_manifest(const char *folder)
 {
@@ -18,6 +19,11 @@ static bool has_manifest(const char *folder)
     int length = snprintf(path, sizeof path, "%s/%s", folder, MANIFEST_NAME);
 
     return length > 0 && length < FOLDER_SWAP_MAX_PATH && files_kind(path) == FILE_KIND_FILE;
+}
+
+art_owner_t assets_owner(const char *folder)
+{
+    return art_manifest_owner(folder, MANIFEST_GAME, true);
 }
 
 /* check_output of the former tools/extract_assets. */
@@ -35,10 +41,20 @@ static bool check_output(const char *out, bool force, char *error, size_t error_
     if (files_directory_is_empty(out)) {
         return true;
     }
-    if (!has_manifest(out)) {
+    switch (assets_owner(out)) {
+    case ART_NONE:
         snprintf(error, error_size, "%s is not an assets folder (it has no %s); choose another folder", out,
                  MANIFEST_NAME);
         return false;
+    case ART_OTHER:
+        snprintf(error, error_size, "%s has the art of another game; choose another folder with --assets", out);
+        return false;
+    case ART_UNREADABLE:
+        snprintf(error, error_size, "%s/%s cannot be read, so the folder stays; choose another one with --assets", out,
+                 MANIFEST_NAME);
+        return false;
+    case ART_OURS:
+        break;
     }
     if (!force) {
         snprintf(error, error_size, "%s already exists and may hold your edits; use --force to replace it", out);

@@ -30,22 +30,20 @@ static bool base_folder(int index, char *base, size_t size)
     return length >= 0 && (size_t)length < size;
 }
 
-static bool has_manifest(const char *base)
+/* others: a folder with the art of another game, or "". */
+static void show_no_assets(const char *others)
 {
-    char path[MAX_PATH_LENGTH];
-    int length = snprintf(path, sizeof path, "%sassets/manifest.jsn", base);
+    char other[MAX_PATH_LENGTH + 64] = "", message[MAX_PATH_LENGTH * 3];
 
-    return length > 0 && length < MAX_PATH_LENGTH && files_kind(path) == FILE_KIND_FILE;
-}
+    if (others[0] != '\0') {
+        snprintf(other, sizeof other, "%s has the art of another game.\n\n", others);
+    }
 
-static void show_no_assets(void)
-{
-    char message[MAX_PATH_LENGTH * 2];
     snprintf(message, sizeof message,
-             "There is no assets folder and no MONKEY.RSC in the current folder, nor in or up to two folders "
-             "above\n%s\n\nPut MONKEY.RSC from your copy of the game beside the program and start it again, or name "
-             "an assets folder with --assets DIR.",
-             host_program_directory());
+             "%sThere is no assets folder of this game and no MONKEY.RSC in the current folder, nor in or up to two "
+             "folders above\n%s\n\nPut MONKEY.RSC from your copy of the game beside the program and start it again, or "
+             "name an assets folder with --assets DIR.",
+             other, host_program_directory());
     host_show_error(message);
 }
 
@@ -102,7 +100,7 @@ bool find_rsc(char *rsc, size_t rsc_size, char *assets, size_t assets_size)
 const char *find_assets(void)
 {
     static char path[MAX_PATH_LENGTH];
-    char rsc[MAX_PATH_LENGTH], error[1024];
+    char rsc[MAX_PATH_LENGTH], error[1024], others[MAX_PATH_LENGTH] = "";
 
     for (int index = 0; index < BASE_COUNT; index++) {
         char base[MAX_PATH_LENGTH];
@@ -115,12 +113,22 @@ const char *find_assets(void)
             host_show_error(error);
             return NULL;
         }
-        if (has_manifest(base)) {
+
+        switch (assets_owner(path)) {
+        case ART_OURS:
+        case ART_UNREADABLE: /* perhaps a slip in our manifest, which the loader will report */
             return path;
+        case ART_OTHER:
+            if (others[0] == '\0') {
+                memcpy(others, path, sizeof others);
+            }
+            break;
+        case ART_NONE:
+            break;
         }
     }
     if (!find_rsc(rsc, sizeof rsc, path, sizeof path)) {
-        show_no_assets();
+        show_no_assets(others);
         return NULL;
     }
     printf("Extracting the art from %s...\n", rsc);

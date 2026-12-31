@@ -160,3 +160,51 @@ def test_takes_back_the_art_of_an_interrupted_extraction(tmp_path, rsc_path, emp
     assert "Extracting" not in output, errors
     assert (folder / "assets" / "mine.txt").read_text() == "mine"
     assert not (folder / "assets.old").exists()
+
+
+def make_other_art(folder):
+    folder.mkdir(parents=True)
+    (folder / "manifest.jsn").write_text('{"version": 1, "game": "another"}')
+
+
+def copy_game(folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    source = built.program("superkof")
+    for path in (source, *source.parent.glob("SDL3*.dll")):
+        shutil.copy2(path, folder)
+    return folder / source.name
+
+
+def test_another_games_art_is_named(tmp_path):
+    game = copy_game(tmp_path / "program")
+    make_other_art(tmp_path / "program/assets")
+    result = subprocess.run([str(game)], cwd=tmp_path, capture_output=True, text=True, timeout=30, env=ENVIRONMENT)
+    assert result.returncode == 1
+    assert "assets has the art of another game" in result.stderr and "no MONKEY.RSC" in result.stderr
+
+
+def test_another_games_art_is_passed_over(tmp_path):
+    """The next folder has art of ours, of before the name: it is taken, and what is wrong in it is told."""
+    game = copy_game(tmp_path / "program")
+    make_other_art(tmp_path / "program/assets")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets/manifest.jsn").write_text('{"version": 1}')
+    (tmp_path / "elsewhere").mkdir()
+    result = subprocess.run([str(game)], cwd=tmp_path / "elsewhere", capture_output=True, text=True, timeout=30,
+                            env=ENVIRONMENT)
+    assert result.returncode == 1
+    assert "../assets/manifest.jsn: sprites" in result.stderr
+
+
+def test_another_games_art_is_not_loaded(tmp_path):
+    make_other_art(tmp_path / "theirs")
+    result = run_game(tmp_path, "--assets", "theirs")
+    assert result.returncode == 1
+    assert "theirs/manifest.jsn: game" in result.stderr and "another game" in result.stderr
+
+
+def test_force_leaves_another_games_art(tmp_path, rsc_path):
+    make_other_art(tmp_path / "assets")
+    result = run_game(tmp_path, "--extract", rsc_path, "--assets", "assets", "--force")
+    assert result.returncode == 1 and "another game" in result.stderr
+    assert [path.name for path in (tmp_path / "assets").iterdir()] == ["manifest.jsn"]

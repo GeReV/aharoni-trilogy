@@ -106,8 +106,8 @@ targets a game provides. Each program defines `host_program`, its name for messa
 `art_writer` writes pictures, maps and the manifest, and `art_folder` finds the art, or extracts it safely into place.
 
 Every game calls its art folder `assets/`, and tells its own by `"game"` in the manifest: a game passes over another's
-folder and never writes into it. Super Kof is older than this rule: its manifest has no `"game"`, and it takes any
-`assets/` for its own. In this project `assets/` is Super Kof's, and other games' art goes into
+folder and never writes into it. Super Kof is older than this rule: its manifest has no `"game"`, so it takes one
+without a name for its own. In this project `assets/` is Super Kof's, and other games' art goes into
 `build/assets/GAME`. A game leaves another's score file alone: Dragon Isles and Super Kof
 both call theirs `score.dat`. Score files belong in `.gitignore`: neither scores nor extracted art go into git.
 

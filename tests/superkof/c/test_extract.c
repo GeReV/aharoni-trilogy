@@ -126,6 +126,24 @@ static void foreign_folder_is_never_replaced(void)
     CHECK(has_text(ROOT "/afile", "a file"));
 }
 
+/* Every game calls its art folder "assets". */
+static void another_games_art_is_never_replaced(void)
+{
+    static const uint8_t zeros[100] = {0};
+    static const char *const manifests[][2] = {
+        {"{\"game\": \"another\"}", "another game"}, {"{\"version\": ", "cannot be read"}, /* whose, nobody knows */
+    };
+
+    for (size_t i = 0; i < sizeof manifests / sizeof manifests[0]; i++) {
+        fresh_root();
+        CHECK(files_make_directory(ROOT "/assets"));
+        write_file(ROOT "/assets/manifest.jsn", manifests[i][0]);
+        CHECK(!extract_assets_from(zeros, sizeof zeros, ROOT "/assets", true, error, sizeof error));
+        CHECK_STR_CONTAINS(error, manifests[i][1]);
+        CHECK(has_text(ROOT "/assets/manifest.jsn", manifests[i][0]));
+    }
+}
+
 /* A folder this program made while extracting has EXTRACT_MARKER in it. */
 static void make_ours(const char *folder)
 {
@@ -246,6 +264,7 @@ int main(void)
     existing_assets_need_force();
     the_games_file_is_never_replaced();
     foreign_folder_is_never_replaced();
+    another_games_art_is_never_replaced();
     leftovers_are_cleared();
     the_players_copies_stay();
     a_moved_away_folder_comes_back();

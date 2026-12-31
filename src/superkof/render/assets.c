@@ -330,12 +330,26 @@ static bool load_levels(loader_t *loader, const cJSON *root, const uint8_t *leve
 
 /* ---- the whole set ---- */
 
+static bool check_game(loader_t *loader, const cJSON *root)
+{
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(root, "game");
+    const char *game = cJSON_GetStringValue(item);
+
+    if (item != NULL && (game == NULL || strcmp(game, MANIFEST_GAME) != 0)) {
+        return manifest_fail_field(loader->manifest, "game",
+                                   "is not \"" MANIFEST_GAME "\": this is the art of another game");
+    }
+
+    return true;
+}
+
 /* The order fixes the palette, so every host numbers the colours alike. */
 static bool load_all(loader_t *loader, const cJSON *root, const uint8_t *level_tile_set)
 {
     assets_t *assets = loader->assets;
     int version, count;
-    return manifest_int(loader->manifest, root, "", "version", MANIFEST_VERSION, MANIFEST_VERSION, &version) &&
+    return check_game(loader, root) &&
+           manifest_int(loader->manifest, root, "", "version", MANIFEST_VERSION, MANIFEST_VERSION, &version) &&
            load_sprites(loader, root) &&
            load_frames(loader, cJSON_GetObjectItemCaseSensitive(root, "projectiles"), "projectiles", PROJECTILE_COUNT,
                        PROJECTILE_COUNT, assets->projectiles, &count) &&

@@ -8,6 +8,9 @@
 #include "common/image.h"
 #include "common/palette.h"
 
+/* The manifest's "game". Ours does not write it, but another game's art has another name there. */
+#define MANIFEST_GAME "superkof"
+
 enum {
     SPRITE_COUNT = 44,
     MAX_SPRITE_FRAMES = 13,
