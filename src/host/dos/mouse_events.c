@@ -6,9 +6,13 @@ enum {
     MOST_CLICKS = MOUSE_RING_SIZE / MOUSE_BUTTONS / 2 /* at once: no hand is faster */
 };
 
-void mouse_events_clear(mouse_events_t *m)
+void mouse_events_begin(mouse_events_t *m, unsigned held)
 {
     memset(m, 0, sizeof *m);
+
+    for (int i = 0; i < MOUSE_BUTTONS; i++) {
+        m->buttons[i].down = (held >> i & 1) != 0;
+    }
 }
 
 static void count(mouse_button_state_t *state, const mouse_report_t *report)

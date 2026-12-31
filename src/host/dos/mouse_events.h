@@ -33,8 +33,8 @@ typedef struct mouse_events {
     unsigned taken, added; /* ever */
 } mouse_events_t;
 
-/* Nothing waits, and both buttons are up. */
-void mouse_events_clear(mouse_events_t *m);
+/* Nothing waits. held: a bit for each button that is down now; there is no event for that, only for its release. */
+void mouse_events_begin(mouse_events_t *m, unsigned held);
 
 /* Presses and releases come out in turns, a click for each. The counts may come from questions one after the other: what
  * happens between them is told with the next report. */

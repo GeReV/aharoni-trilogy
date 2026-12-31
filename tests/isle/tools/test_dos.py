@@ -118,6 +118,8 @@ def test_a_pc_without_a_mouse(tmp_path):
       "right 180,130", "Right up 175,130", "at 175,130", "at 0,0", "left 0,0", "Left up 10,10", "at 10,10"]),
     ("motion", "m40,-20 9 l+L 9 m1000,3 9 m1,0+l 9 L",
      ["moved 40,-20", "left 0,0", "Left up 0,0", "moved 1000,3", "left 0,0", "moved 1,0", "Left up 0,0"]),
+    ("changing", "l 40 L 9 r 30 R 9 l+L", ["left 0,0", "Left up 0,0", "right 0,0", "Right up 0,0", "left 0,0", "Left up 0,0"]),
+    ("late", "l+L 9 l 75 L 9 l+L", ["Left up 0,0", "left 0,0", "Left up 0,0"]),
 ])
 @pytest.mark.parametrize("cycles, wait", [(8000, 50), (60000, 40)])
 def test_what_the_mouse_does(tmp_path, how, typed, expected, cycles, wait):

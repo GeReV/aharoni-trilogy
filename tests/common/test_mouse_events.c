@@ -36,11 +36,7 @@ static const char *tell(host_button_t button, int presses, int releases, bool do
 
 static void begin(bool down)
 {
-    mouse_events_clear(&mouse);
-
-    if (down) {
-        tell(HOST_BUTTON_LEFT, 1, 0, true);
-    }
+    mouse_events_begin(&mouse, down ? 1U << HOST_BUTTON_LEFT : 0);
 }
 
 static void test_counts(void)
@@ -126,7 +122,8 @@ static void test_places_and_buttons(void)
     CHECK(strcmp(tell(HOST_BUTTON_LEFT, 0, 1, false), "u") == 0);
 }
 
-static void test_clear(void)
+/* A button that is held at the beginning was not pressed for us, but it can be let go. */
+static void test_begin(void)
 {
     mouse_report_t report = {0};
 
@@ -134,9 +131,15 @@ static void test_clear(void)
     report.presses = report.releases = 1;
     report.down = true;
     mouse_events_report(&mouse, HOST_BUTTON_LEFT, &report);
-    mouse_events_clear(&mouse);
+    mouse_events_begin(&mouse, 1U << HOST_BUTTON_RIGHT);
     CHECK(strcmp(waiting(), "") == 0);
     CHECK(strcmp(tell(HOST_BUTTON_LEFT, 1, 0, true), "d") == 0);
+
+    for (int i = 0; i < 3; i++) {
+        CHECK(strcmp(tell(HOST_BUTTON_RIGHT, 0, 0, true), "") == 0);
+    }
+
+    CHECK(strcmp(tell(HOST_BUTTON_RIGHT, 0, 1, false), "U") == 0);
 }
 
 int main(void)
@@ -146,6 +149,6 @@ int main(void)
     test_wrong_counts();
     test_very_many();
     test_places_and_buttons();
-    test_clear();
+    test_begin();
     return check_result();
 }

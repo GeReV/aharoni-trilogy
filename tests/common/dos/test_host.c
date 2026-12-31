@@ -8,7 +8,8 @@
  *   test_host picture240 checks the pictures of 320x240; "picture240 slow" leaves out what a 386 is too slow for
  *
  *   test_host mouse      checks the mouse with the driver that is there; "mouse none" checks that there is none
- *   test_host clicks HOW prints for 8 seconds what the mouse does, asking 10 times a second; HOW: place, motion
+ *   test_host clicks HOW prints for 8 seconds what the mouse does, asking 10 times a second; HOW: place, motion,
+ *                        changing (from one to the other twice a second), late (off for the first 4 seconds)
  *
  *   test_host screen     prints what is on the text screen: there is no other way to see error messages
  *
@@ -440,14 +441,39 @@ static void note_events(bool has_place)
 
     while (host_poll_event(&event)) {
         if (event.type == HOST_EVENT_BUTTON_DOWN || event.type == HOST_EVENT_BUTTON_UP) {
+            int x = event.x, y = event.y;
+
+            if (has_place) {
+                host_mouse_place(&x, &y);
+            }
+
             note(names[event.button][event.type == HOST_EVENT_BUTTON_UP], has_place ? event.x : 0,
                  has_place ? event.y : 0);
+
+            if (x != event.x || y != event.y) { /* the place as of the last event taken is the event's */
+                note("but the mouse is at", x, y);
+            }
         }
     }
 }
 
-static int print_clicks(bool has_place)
+static host_mouse_mode_t mode_of(const char *how, uint32_t ms)
 {
+    if (strcmp(how, "changing") == 0) {
+        return ms / 500 % 2 == 0 ? HOST_MOUSE_PLACE : HOST_MOUSE_MOTION;
+    }
+
+    if (strcmp(how, "late") == 0) {
+        return ms < 4000 ? HOST_MOUSE_OFF : HOST_MOUSE_MOTION;
+    }
+
+    return strcmp(how, "place") == 0 ? HOST_MOUSE_PLACE : HOST_MOUSE_MOTION;
+}
+
+static int print_clicks(const char *how)
+{
+    bool has_place = strcmp(how, "place") == 0;
+
     volatile uint16_t *calls = (volatile uint16_t *)0x4F2; /* typer.exe counts them */
     host_event_t event;
     char error[200];
@@ -468,9 +494,9 @@ static int print_clicks(bool has_place)
     host_shutdown();
     check(*calls == 0, "a program without a mouse does not call the driver");
     host_init("test", error, sizeof error);
-    host_set_mouse_mode(has_place ? HOST_MOUSE_PLACE : HOST_MOUSE_MOTION);
 
     for (uint32_t ms = host_time_ms(); host_time_ms() - ms < 8000;) {
+        host_set_mouse_mode(mode_of(how, host_time_ms() - ms));
         host_sleep_ms(100);
         note_events(has_place);
 
@@ -561,7 +587,7 @@ static void print_usage(FILE *out)
           "  heard      print at how many ticks of the BIOS the speaker sounded since typer.exe began\n"
           "  picture240 check pictures of 320x240; slow: without what a 386 is too slow for\n"
           "  mouse      check the mouse with the driver that is there; none: check that there is none\n"
-          "  clicks HOW print for 8 seconds what the mouse does; HOW: place, motion\n",
+          "  clicks HOW print for 8 seconds what the mouse does; HOW: place, motion, changing, late\n",
           out);
 }
 
@@ -582,7 +608,7 @@ int main(int argc, char **argv)
         return test_no_mouse();
     }
     if (argc == 3 && strcmp(argv[1], "clicks") == 0) {
-        return print_clicks(strcmp(argv[2], "place") == 0);
+        return print_clicks(argv[2]);
     }
     if (argc == 3 && strcmp(argv[1], "leave") == 0) {
         return leave(argv[2]);

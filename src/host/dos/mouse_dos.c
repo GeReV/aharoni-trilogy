@@ -32,7 +32,8 @@ static bool looked, has_mouse;
 static host_mouse_mode_t mode = HOST_MOUSE_OFF;
 static mouse_events_t waiting;
 static uint32_t asked_at_ms;
-static int place_x, place_y;
+static int place_x, place_y; /* as of the last event taken */
+static int asked_x, asked_y; /* as of the last question */
 static int moved_x, moved_y;
 
 static union REGS call(driver_function_t function, int bx, int cx, int dx)
@@ -65,8 +66,8 @@ static void ask_place(void)
 {
     union REGS regs = call(DRIVER_PLACE, 0, 0, 0);
 
-    place_x = (int16_t)regs.w.cx / 2;
-    place_y = (int16_t)regs.w.dx / 2;
+    asked_x = (int16_t)regs.w.cx / 2;
+    asked_y = (int16_t)regs.w.dx / 2;
 }
 
 static void ask_motion(void)
@@ -105,12 +106,15 @@ static void ask(void)
     }
 }
 
-/* What the mouse did until now was meant for the mode before. */
+/* What the mouse did while it was off counts for nothing. From one mode to another only its motion is forgotten: a button
+ * that is held stays so, or it would seem to be pressed again. */
 void host_set_mouse_mode(host_mouse_mode_t new_mode)
 {
     if (new_mode == mode || !host_has_mouse()) {
         return;
     }
+
+    bool was_off = mode == HOST_MOUSE_OFF;
 
     mode = new_mode;
 
@@ -126,7 +130,12 @@ void host_set_mouse_mode(host_mouse_mode_t new_mode)
         ask_motion();
     }
 
-    mouse_events_clear(&waiting);
+    if (was_off) {
+        mouse_events_begin(&waiting, call(DRIVER_PLACE, 0, 0, 0).w.bx);
+    }
+
+    place_x = asked_x;
+    place_y = asked_y;
     moved_x = moved_y = 0;
 }
 
@@ -149,17 +158,18 @@ bool mouse_dos_take(host_event_t *event)
         return false;
     }
 
-    if (mouse_events_take(&waiting, event)) {
-        return true;
+    bool has_event = mouse_events_take(&waiting, event);
+
+    if (!has_event && timer_dos_ms() != asked_at_ms) {
+        asked_at_ms = timer_dos_ms();
+        ask();
+        has_event = mouse_events_take(&waiting, event);
     }
 
-    if (timer_dos_ms() == asked_at_ms) {
-        return false;
-    }
-
-    asked_at_ms = timer_dos_ms();
-    ask();
-    return mouse_events_take(&waiting, event);
+    /* A click counts where it was made, also if the hand has moved on since. */
+    place_x = has_event ? event->x : asked_x;
+    place_y = has_event ? event->y : asked_y;
+    return has_event;
 }
 
 void mouse_dos_stop(void)
