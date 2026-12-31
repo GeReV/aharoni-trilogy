@@ -39,7 +39,7 @@ typedef struct sound {
     /* for sound_switch_device */
     bool has_track; /* one was asked for */
     bool again; /* track goes on for ever */
-    int song; /* the track that the AdLib plays, or played last */
+    int song; /* the track that the AdLib plays, or that waits for it; or NO_SONG */
     int tune; /* the speaker's of the present scene; 0: none */
 
     bool on_host;

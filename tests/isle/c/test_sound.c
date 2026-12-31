@@ -195,6 +195,38 @@ static void f7_starts_another_song(void)
     CHECK(!sound_is_playing(&g) && chips.starts == 0);
 }
 
+/* The title's song goes on for ever; on some islands it is the island's too, and ends. */
+static void f7_forgets_an_island_song(void)
+{
+    for (int with_results = 0; with_results < 2; with_results++) {
+        start(DEVICE_ADLIB);
+        sound_play_track(&g, LONG_SONG, true, false);
+        run(50);
+        sound_switch_device(&g);
+
+        if (with_results) {
+            sound_play_track(&g, 3, false, false);
+        }
+
+        sound_play_track(&g, LONG_SONG, true, true);
+        sound_switch_device(&g);
+        run(1000);
+        CHECK(sound_is_playing(&g));
+    }
+
+    /* asked for again after another one: from its beginning, though it ends as before */
+    start(DEVICE_ADLIB);
+    sound_play_track(&g, LONG_SONG, false, false);
+    run(50);
+    sound_switch_device(&g);
+    sound_play_track(&g, 3, false, false);
+    sound_play_track(&g, LONG_SONG, false, false);
+    chips.notes = 0;
+    sound_switch_device(&g);
+    run(5);
+    CHECK(chips.notes == 1);
+}
+
 static void f7_and_the_speakers_tunes(void)
 {
     start(DEVICE_ADLIB);
@@ -302,6 +334,7 @@ int main(void)
 {
     f7_keeps_the_song();
     f7_starts_another_song();
+    f7_forgets_an_island_song();
     f7_and_the_speakers_tunes();
     f7_without_music();
     an_island_song_starts_again_once();

@@ -33,7 +33,7 @@ def levels(assets):
 
 def test_everything_is_heard(levels):
     assert sorted(levels) == sorted(NAMES)
-    quiet = {"track2"}  # its instrument is: the original writes a level of 27, where 63 is silence
+    quiet = {"track2"}  # its instrument is, played at the original's volume of 95 of 127
     assert [name for name in NAMES if levels[name][1] < (30 if name in quiet else 100)] == []
 
 

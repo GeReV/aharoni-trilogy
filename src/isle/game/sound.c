@@ -9,7 +9,8 @@
 
 enum {
     LEAST_PRIORITY = 32,
-    LEAST_AUDIBLE = 64
+    LEAST_AUDIBLE = 64,
+    NO_SONG = -1
 };
 
 static void report(game_t *g, sound_call_t call, int a, int b, int c)
@@ -98,6 +99,10 @@ void sound_play_track(game_t *g, int track, bool force, bool again)
 
     if (track == s->track && !force) {
         return;
+    }
+
+    if (track != s->song || again != s->again) {
+        s->song = NO_SONG; /* one that waits for F7 is no longer wanted */
     }
 
     s->track = (int16_t)track;
