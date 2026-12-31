@@ -28,7 +28,7 @@ Use a separate build folder for each system: a `build/` made under WSL does not 
 With [Open Watcom 2](https://github.com/open-watcom/open-watcom-v2) on Linux and GNU make:
 
 ```sh
-make dos-dist WATCOM=/path/to/open-watcom     # each game alone: build/superkof-dos, build/skate-dos
+make dos-dist WATCOM=/path/to/open-watcom     # each game alone: build/superkof-dos, skate-dos, isle-dos
 ```
 
 ## The art
@@ -44,8 +44,8 @@ levels and sprites, extracting first if need be. In this project its art is in `
 `build/skate_sound_tool build/assets/skate DIR` writes its songs and effects as WAV files into `DIR`. They are the
 original's music, so they stay out of git too.
 
-Dragon Isles is in work: it can be played, but not yet under DOS ([its page](docs/isle/README.md)). `make isle-assets` extracts its art
-from the folder `ISLE_DATA` into `build/assets/isle`; then `build/isle --assets build/assets/isle` plays it. `make isle-view`
+Dragon Isles is in work, but can be played ([its page](docs/isle/README.md)). `make isle-assets` extracts its art from the
+folder `ISLE_DATA` into `build/assets/isle`; then `build/isle --assets build/assets/isle` plays it. `make isle-view`
 shows its islands and pictures, extracting first if need be. [Its art](docs/isle/ART.md) describes the files.
 `build/isle_sound_tool build/assets/isle DIR` writes its music and effects as WAV files, which stay out of git too.
 
@@ -58,7 +58,8 @@ tools/check       # build and test side by side, the fastest way; "tools/check a
 make test         # everything; tests that need a game's files skip without them
 make test-asan    # the C tests and the key scripts under sanitizers
 make dos-check    # compile everything for DOS with Open Watcom
-make dos-test     # run the DOS programs in DOSBox-X; all key scripts with SUPERKOF_ALL_DOS=1 and SKATE_ALL_DOS=1
+make dos-test     # run the DOS programs in DOSBox-X; all key scripts with SUPERKOF_ALL_DOS=1,
+                  # SKATE_ALL_DOS=1 and ISLE_ALL_DOS=1
 ```
 
 `local.mk`, which git ignores, can set `SUPERKOF_RSC` (the path of `MONKEY.RSC`), `WATCOM` (the Open Watcom folder)

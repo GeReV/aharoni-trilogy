@@ -3,8 +3,8 @@
 A reimplementation in C of **Dragon Isles**, a 1993 MS-DOS game by Udi and Yuval Aharoni. You fly a dragon over ten
 islands, settle them with your people, and drive out those who took them.
 
-**In work, and not released yet.** It can be played from the first island to the ending. Under DOS only `isle --extract`
-and the viewer work.
+**In work, and not released yet.** It can be played from the first island to the ending, on Linux, Windows and
+[DOS](#play-on-dos).
 
 It starts in an **improved** mode: everything moves smoothly, the pointer goes with the hand, a click hits what was seen
 under it, and [fifteen mistakes in the rules](#fixed-in-the-improved-game) are repaired. F9 switches to the **original**, which
@@ -17,7 +17,7 @@ test, [ART.md](https://github.com/GeReV/aharoni-trilogy/blob/main/docs/isle/ART.
 
 ## Sound
 
-The original wrote to the AdLib card's chip or to the PC speaker. Here the same writes go to an emulated chip or speaker. F7
+The original wrote to the AdLib card's chip or to the PC speaker. Here the same writes go to an emulated chip or speaker, except under DOS, where they go to the real ones. F7
 switches between the two at any time, in both modes: the AdLib's song goes on where it was. The speaker has effects, and
 three wavering tunes of its own in some scenes, and no music on the islands. Without a sound device the game says so once
 and goes on in silence.
@@ -35,8 +35,8 @@ isle --fps 60               # pictures a second of smooth motion, 10 to 500; 30 
 isle --hebrew               # start in Hebrew
 isle --speaker              # start with the PC speaker instead of the AdLib card
 isle --keyboard             # fly with the arrows, even if there is a mouse
-isle --scale 2              # a window 2 times the game's size, 1 to 20
-isle --fullscreen           # start on the full screen
+isle --scale 2              # a window 2 times the game's size, 1 to 20; not under DOS
+isle --fullscreen           # start on the full screen; not under DOS
 isle --assets DIR           # by default assets/ here, beside the program, or up to two folders above it
 isle --extract [DATA]       # extract the art from the folder DATA again, then end; --force replaces an
                             # assets folder, edits and all
@@ -66,8 +66,8 @@ below it counts as pointed at.
 | F7 | switch between the AdLib card and the PC speaker |
 | F6 | 30 or 60 pictures a second |
 | F5 | the repairs of the rules on and off |
-| F11, or Alt+Enter | full screen on and off |
-| F12 | the next size of the window |
+| F11, or Alt+Enter | full screen on and off (not under DOS) |
+| F12 | the next size of the window (not under DOS) |
 
 F5, F6 and F8 are for the improved game. A sign says for a moment what is on now.
 
@@ -79,6 +79,31 @@ A few cheat keys were left open in the original, and are here too: W, P, 1, 7, 8
 A saved game is a file `slot1.sav` to `slot5.sav`, and the best scores are in `score.dat`, both in the folder you start
 the game from. They are the original's: a game saved in one can be loaded in the other. On Linux, give the original's files
 names in lower case.
+
+## Play on DOS
+
+It needs a 386, VGA and 5 MB of memory. The original mode is meant for a 386, the improved one for a 486; on slower PCs press
+F9 or start with `--original`. It has been tried only in DOSBox-X, not on a real PC.
+
+Copy the program to a folder such as `C:\isle-dos`, put the game's six files into it, and type in DOSBox or DOSBox-X:
+
+```
+mount c C:\isle-dos
+c:
+isle
+```
+
+- The first start extracts the art. Later starts take 8 seconds on a 386 and 1 to 3 on a 486.
+- The mouse needs a driver, which DOSBox has built in. Its speed is the driver's, or DOSBox's (`sensitivity`); click
+  into the window for DOSBox to take the mouse. Without a mouse the arrows fly the dragon. The line "DOS/32A
+  warning (9004): mouse initialization failed" then only says that there is none.
+- To leave, press O and choose "Quit", then "The end" in the main menu.
+- The sound comes from the AdLib card, or one like it, such as a Sound Blaster. Without a card the game starts with the PC
+  speaker, which `--speaker` and F7 also choose.
+- If it plays slowly or the sound stutters, raise the speed first: `cycles 60000` in DOSBox, `config -set cycles=60000`
+  in DOSBox-X. The original mode wants 8000 to 10000, the improved one 20000.
+- DOS/32A error 0001 or 0007 means DOSBox-X is set up as an 8086 or 286. Set `cputype = auto` in `dosbox-x.conf` (also
+  the one beside `dosbox-x.exe`) and restart DOSBox-X.
 
 ## Fixed in the improved game
 
@@ -119,4 +144,5 @@ the original game, its art or its music.
 
 The game contains [emu8950](https://github.com/digital-sound-antiques/emu8950), the emulated AdLib chip (MIT, Copyright (c) 2014
 Mitsutaka Okazaki), `third_party/stb` (stb_image, public domain or MIT), `third_party/cjson` (cJSON, MIT) and
-[SDL](https://www.libsdl.org) (zlib license).
+[SDL](https://www.libsdl.org) (zlib license). The DOS program contains the extender DOS/32A, Copyright (C) 1996-2006 by Narech
+K., instead of SDL and emu8950.

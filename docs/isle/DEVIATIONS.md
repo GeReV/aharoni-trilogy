@@ -10,11 +10,11 @@ in this list or a mistake in the C.
 
 | original | here | where |
 |---|---|---|
-| `SETUP.EXE` asks for the sound card and the language, and keeps them in `SETUP.DAT`. | `--speaker` and `--hebrew`; Tab changes the language, as in the original. | `src/isle/app/main.c` |
+| `SETUP.EXE` asks for the sound card and the language, and keeps them in `SETUP.DAT`. | AdLib, or the speaker with `--speaker`, or under DOS when there is no such card; and `--hebrew`; Tab changes the language, as in the original. | `src/isle/app/main.c` |
 | The sound card stays the one of `SETUP.EXE`. | F7 switches at any time, in both modes. The AdLib's song waits meanwhile, unless the game has asked for another. | `sound_switch_device` in `src/isle/game/sound.c` |
-| The driver writes to the AdLib card's chip or the PC speaker, in the timer interrupt. | It writes to an emulated chip (emu8950) or a modelled speaker, on the system's sound thread. | `src/isle/game/driver.c`, `src/host/chips.c` |
+| The driver writes to the AdLib card's chip or the PC speaker, in the timer interrupt. | Under DOS so does this one. Elsewhere it writes to an emulated chip (emu8950) or a modelled speaker, on the system's sound thread. | `src/isle/game/driver.c`, `src/host/chips.c`, `src/host/dos/driver_dos.c` |
 | Windows unroll, and pages run in, as fast as the PC can draw. | A window unrolls 6 pixels every 30 ms, and a page runs in within about a second. "Fast scrolls" shortens a window as in the original. | `UNROLL_STEP_MS`, `REVEAL_STEP_MS` in `src/isle/game/wait.h` |
-| The mouse driver's interrupt looks for a mouse, and an unrelated byte decides (defect 22). Without one it is centred all the same (23). | The system says whether there is a mouse. | `mouse_init` |
+| The mouse driver's interrupt looks for a mouse, and an unrelated byte decides (defect 22). Without one it is centred all the same (23). | The system says whether there is a mouse; under DOS its driver does, when asked. | `mouse_init`, `host_has_mouse` in `src/host/dos/mouse_dos.c` |
 | A missing or short file stops the program with a run-time error, and so does a full disk (27). | A message and a clean exit. When scores or a game cannot be saved, the game goes on; it says so, for the scores with the sign SCORES NOT SAVED. | `assets_load`, `results_enter_score`, `slots_save` |
 | A `score.dat` of another program is read as it is. | It is left alone: the table is empty, nothing is saved, and signs say so. Super Kof's has the same name. | `scores_load`, `results_load_scores` |
 | A damaged saved game is loaded, and what follows is chance. | It is refused; from the main menu a sign says GAME NOT LOADED. A slot whose title cannot be read shows as empty. | `game_is_good` in `src/isle/game/saves.c`, `slots_load` |

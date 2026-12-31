@@ -1,6 +1,7 @@
 # Dragon Isles' part of the Makefile, which includes this. Paths start at the project's root.
 #   make isle-assets   extract the game's files into build/assets/isle (assets/ is Super Kof's)
 #   make isle-view     look at the islands and pictures
+# isle-dos-test plays all scripts with ISLE_ALL_DOS=1, else a few.
 ISLE_DECOMP ?= ../dragonisles-decomp
 export ISLE_DECOMP
 # The folder with IMAGES.RSC, IMAGE2.RSC, EARTH.RSC, TERA.RSC, GSMALL.FNT and MUSIC.MBK.
@@ -48,8 +49,9 @@ isle-dos-check: $(ISLE_DOS_VIEWER) $(ISLE_DOS_DIR)/isle.exe
 isle-dos-test: build $(ISLE_DOS_DIR)/isleview.exe $(ISLE_DOS_DIR)/isle.exe $(ISLE_DOS_DIR)/trace.exe $(DOS_TOOLS)
 	ISLE_DOS="$(CURDIR)/$(ISLE_DOS_DIR)" $(PYTEST) tests/isle/tools/test_dos.py -q -s -p no:cacheprovider
 
-# Nothing to pass on yet: under DOS the game shows only a message.
-isle-dos-dist:
+isle-dos-dist: $(ISLE_DOS_DIR)/isle.exe
+	mkdir -p build/isle-dos
+	cp $(ISLE_DOS_DIR)/isle.exe build/isle-dos/
 
 $(ISLE_DOS_DIR)/isleview.exe: $(DOS_COMMON) $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_VIEWER) $(DOS_FILES) $(DOS_HOST) $(DOS_DRIVER)
 	@mkdir -p $(@D)
