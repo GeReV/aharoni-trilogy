@@ -55,8 +55,8 @@ static void add(mouse_events_t *m, host_button_t button, const mouse_report_t *r
     memset(event, 0, sizeof *event);
     event->type = down ? HOST_EVENT_BUTTON_DOWN : HOST_EVENT_BUTTON_UP;
     event->button = (uint8_t)button;
-    event->x = down ? report->x : report->release_x;
-    event->y = down ? report->y : report->release_y;
+    event->x = (int16_t)(down ? report->x : report->release_x);
+    event->y = (int16_t)(down ? report->y : report->release_y);
     m->added++;
 }
 
