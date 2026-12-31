@@ -8,12 +8,12 @@
 #include "skate/game/level.h"
 #include "skate/game/songs.h"
 #include "skate/game/sound.h"
+#include "tests/common/recording.h"
 
 const host_program_t host_program = {"skate_sound_tool", "skate_sound_tool"};
 
 enum {
     RATE = 48000,
-    HEADER_SIZE = 44,
     SONG_SECONDS = 60,
     FADE_AFTER_SECONDS = 10,
     FADE_SECONDS = 25,
@@ -85,79 +85,13 @@ static void play_for(int sample_count)
     count += sample_count;
 }
 
-/* ---- files ---- */
-
-static void put(FILE *file, uint32_t value, int bytes)
-{
-    for (int i = 0; i < bytes; i++) {
-        putc((int)(value >> (8 * i) & 0xFF), file);
-    }
-}
-
-static bool write_wav(const char *name)
-{
-    char path[1024];
-
-    snprintf(path, sizeof path, "%s/%s.wav", folder, name);
-    FILE *file = fopen(path, "wb");
-
-    if (file == NULL) {
-        fprintf(stderr, "skate_sound_tool: cannot write %s\n", path);
-        return false;
-    }
-
-    fputs("RIFF", file);
-    put(file, (uint32_t)(HEADER_SIZE - 8 + count * 2), 4);
-    fputs("WAVEfmt ", file);
-    put(file, 16, 4);
-    put(file, 1, 2); /* plain samples */
-    put(file, 1, 2); /* mono */
-    put(file, RATE, 4);
-    put(file, RATE * 2, 4);
-    put(file, 2, 2);
-    put(file, 16, 2);
-    fputs("data", file);
-    put(file, (uint32_t)(count * 2), 4);
-
-    for (int i = 0; i < count; i++) {
-        put(file, (uint16_t)samples[i], 2);
-    }
-
-    bool written = ferror(file) == 0;
-    return fclose(file) == 0 && written;
-}
-
-static uint32_t square_root(uint64_t value)
-{
-    uint64_t root = 0;
-
-    for (uint64_t bit = (uint64_t)1 << 31; bit != 0; bit >>= 1) {
-        if ((root + bit) * (root + bit) <= value) {
-            root += bit;
-        }
-    }
-
-    return (uint32_t)root;
-}
-
 static bool finish(const char *name)
 {
     if (folder != NULL) {
-        return write_wav(name);
+        return recording_write(folder, name, samples, count, RATE);
     }
 
-    int peak = 0;
-    int clipped = 0;
-    uint64_t sum = 0;
-
-    for (int i = 0; i < count; i++) {
-        int value = abs(samples[i]);
-        peak = value > peak ? value : peak;
-        clipped += value == 32767;
-        sum += (uint64_t)value * (uint64_t)value;
-    }
-
-    printf("%s %d %u %d\n", name, peak, (unsigned)square_root(sum / (uint64_t)count), clipped);
+    recording_print_levels(name, samples, count);
     return true;
 }
 

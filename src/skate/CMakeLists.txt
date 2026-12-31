@@ -47,6 +47,6 @@ games_add_test(skate_test_ahead skate_game tests/skate/c/test_ahead.c src/host/h
 games_add_test(skate_test_motion skate_game tests/skate/c/test_motion.c src/host/headless/host_headless.c)
 games_add_test(skate_test_quick skate_game tests/skate/c/test_quick.c src/host/headless/host_headless.c)
 games_add_test(skate_test_wait skate_game tests/skate/c/test_wait.c src/host/headless/host_headless.c)
-games_add_executable(skate_sound_tool skate_game tests/skate/c/sound_tool.c src/host/chips.c
+games_add_executable(skate_sound_tool skate_game tests/skate/c/sound_tool.c tests/common/recording.c src/host/chips.c
   src/host/headless/host_headless.c)
 target_link_libraries(skate_sound_tool PRIVATE games_emu8950)

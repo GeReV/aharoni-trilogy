@@ -31,7 +31,7 @@ LOGS = ROOT / "build/check"
 GAMES = {
     "superkof": {"slow": {}, "sanitized": ["test_traces.py"]},
     "skate": {"slow": {"test_reach.py": 7, "test_sound.py": 3}, "sanitized": None},
-    "isle": {"slow": {"test_traces.py": 5, "test_trace_coverage.py": 3}, "sanitized": None},
+    "isle": {"slow": {"test_traces.py": 5, "test_trace_coverage.py": 3, "test_sound.py": 3}, "sanitized": None},
 }
 GROUPS = ["native", "asan", "dos", "lint"]
 ROOM = 5 << 30  # in memory for the tests' files, else they go to the disk: "all" was measured at 4.3 GB

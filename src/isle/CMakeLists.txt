@@ -33,6 +33,10 @@ games_add_executable(isle_test_results isle_game tests/isle/c/test_results.c src
   src/host/headless/host_headless.c)
 add_test(NAME isle_test_results COMMAND isle_test_results ${CMAKE_CURRENT_BINARY_DIR}/isle_test_results.dir)
 
+games_add_executable(isle_sound_tool isle_game tests/isle/c/sound_tool.c tests/common/recording.c src/host/chips.c
+  src/host/headless/host_headless.c)
+target_link_libraries(isle_sound_tool PRIVATE games_emu8950)
+
 games_add_test(isle_test_render isle_game tests/isle/c/test_render.c)
 games_add_test(isle_test_objects isle_game tests/isle/c/test_objects.c)
 
