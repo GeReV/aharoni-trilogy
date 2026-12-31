@@ -1,5 +1,6 @@
 #include "isle/game/saves.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -295,7 +296,7 @@ static save_state_t read_slot(const game_t *g, int slot, uint8_t *bytes, size_t 
     FILE *f = fopen(path, "rb");
 
     if (f == NULL) {
-        return SAVE_MISSING;
+        return errno == ENOENT ? SAVE_MISSING : SAVE_BROKEN; /* Windows and DOS do not open a folder */
     }
 
     *size = fread(bytes, 1, most, f);
