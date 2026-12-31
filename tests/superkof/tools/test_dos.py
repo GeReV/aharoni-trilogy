@@ -119,9 +119,11 @@ def test_plays_and_quits(game, mode):
 
 
 def test_a_slow_pc_stays_playable(game):
-    """The improved game is too much for a 386. It has to go on taking keys, and to end."""
+    """The improved game is too much for a 386. It has to go on taking keys, and to end. Ctrl+Q is held for a moment: a turn
+    takes longer than a tap here."""
+    leave = f"{down(CTRL)} {down(Q)} 5 {up(Q)} {up(CTRL)}"
     typed = (f"300 {down(SPACE)} {up(SPACE)} 90 {down(RIGHT)} 10 {down(UP)} 10 {up(UP)} {up(RIGHT)} 20 "
-             f"{down(SPACE)} 20 {up(SPACE)} {QUIT}")
+             f"{down(SPACE)} 20 {up(SPACE)} {leave}")
     output = play_typed(game, "SUPERKOF.EXE", "IF ERRORLEVEL 1 ECHO failed", typed=typed, cycles=8000, seconds=60)
     all_ok("\n".join(output.splitlines()[1:5]), 4)
     assert "failed" not in output
