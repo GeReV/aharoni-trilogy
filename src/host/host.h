@@ -117,7 +117,8 @@ typedef struct host_sound_driver {
 typedef enum host_chip {
     HOST_CHIP_OPL2, /* the AdLib card: reg, value */
     HOST_CHIP_SPEAKER_DIVISOR, /* value; starts the wave anew */
-    HOST_CHIP_SPEAKER_GATE /* value: port 61h; the speaker sounds when bits 0 and 1 are both set */
+    HOST_CHIP_SPEAKER_GATE, /* value: port 61h; the speaker sounds when bits 0 and 1 are both set */
+    HOST_CHIP_SPEAKER_PITCH /* value: a new divisor, from the wave's next half on */
 } host_chip_t;
 
 /* The host copies the driver. Without a sound device the ticks still come. */

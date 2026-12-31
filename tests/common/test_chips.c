@@ -2,6 +2,7 @@
 #include "host/chips.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #include "tests/common/check.h"
 
@@ -174,6 +175,37 @@ static void test_divisor_starts_the_wave_anew(void)
     }
 }
 
+/* A new pitch waits for the wave's next half, so the same one again changes nothing. */
+static void test_pitch_lets_the_wave_go_on(void)
+{
+    static int16_t plain[RATE];
+
+    for (int pass = 0; pass < 2; pass++) {
+        start();
+        chips_write(chips, HOST_CHIP_SPEAKER_DIVISOR, 0, 1193);
+        chips_write(chips, HOST_CHIP_SPEAKER_GATE, 0, BOTH_BITS);
+
+        for (int i = 0; i < RATE / 320; i++) {
+            chips_render(chips, NULL, samples + (size_t)i * 320, 320);
+
+            if (pass == 1) {
+                chips_write(chips, HOST_CHIP_SPEAKER_PITCH, 0, 1193);
+            }
+        }
+
+        if (pass == 0) {
+            memcpy(plain, samples, sizeof plain);
+        }
+    }
+
+    CHECK(memcmp(plain, samples, sizeof plain) == 0);
+    chips_write(chips, HOST_CHIP_SPEAKER_PITCH, 0, 2386);
+    chips_render(chips, NULL, samples, RATE);
+    int periods = rising_crossings(RATE);
+
+    CHECK(periods >= 498 && periods <= 503);
+}
+
 typedef struct counter {
     unsigned rate, next_rate;
     int ticks;
@@ -250,6 +282,7 @@ int main(void)
     test_many_writes();
     test_speaker();
     test_divisor_starts_the_wave_anew();
+    test_pitch_lets_the_wave_go_on();
     test_ticks();
     test_does_not_wrap();
     chips_free(chips);

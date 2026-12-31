@@ -220,7 +220,7 @@ static void write_record(const game_t *g, game_place_t place)
     put8(&r, g->level);
     put(&r, g->random_seed, 4);
     put16(&r, g->sound.song_ticks);
-    put16(&r, g->sound.master_volume);
+    put16(&r, (uint16_t)g->sound.adlib.master);
     put8(&r, g->sound.on);
     put8(&r, g->detail);
     if (r.size != RECORD_SIZE) {

@@ -77,7 +77,7 @@ static void test_reset(void)
     CHECK(write_count == 0xF5 + 2);
     CHECK(wrote(0, 0, CHIP_OPL2, 1, 0) && wrote(0xF4, 0, CHIP_OPL2, 0xF5, 0));
     CHECK(wrote(0xF5, 0, CHIP_OPL2, 4, 6) && wrote(0xF6, 0, CHIP_OPL2, 1, 0x20));
-    CHECK(s.master_volume == 0x80 && sound_ticks_per_second(&s) == 0);
+    CHECK(s.adlib.master == 0x80 && sound_ticks_per_second(&s) == 0);
 }
 
 static void test_song(void)
@@ -92,7 +92,7 @@ static void test_song(void)
     start(SOUND_ADLIB);
     sound_load_bank(&s, 0, BANK_AT);
     sound_play_song(&s, 0, 0, false);
-    CHECK(sound_ticks_per_second(&s) == 96 && s.song_ticks == 0 && s.master_volume == 0x80);
+    CHECK(sound_ticks_per_second(&s) == 96 && s.song_ticks == 0 && s.adlib.master == 0x80);
     int first = write_count;
     ticks(1);
     static const uint8_t instrument[][2] = {{0x21, 49}, {0x24, 22}, {0x41, 135}, {0x44, 128}, {0x61, 161}, {0x64, 125},
@@ -101,7 +101,7 @@ static void test_song(void)
     for (int i = 0; i < 11; i++) {
         CHECK(wrote(first + i, 1, CHIP_OPL2, instrument[i][0], instrument[i][1]));
     }
-    CHECK(s.song_ticks == 5 && s.channels[1].volume == 0xFF);
+    CHECK(s.song_ticks == 5 && s.adlib.voices[1].volume == 0xFF);
     ticks(4);
     CHECK(write_count == first + 11);
     ticks(1); /* tick 6: the note, its volume first */
@@ -131,11 +131,11 @@ static void test_loop_and_fade(void)
     sound_fade_out(&s);
     for (int i = 1; i <= 39; i++) {
         ticks(1);
-        CHECK(s.master_volume == 128 - 2 * i);
+        CHECK(s.adlib.master == 128 - 2 * i);
     }
     CHECK(s.tick_enabled == 1);
     ticks(1);
-    CHECK(s.master_volume == 0 && s.tick_enabled == 0 && !s.fading);
+    CHECK(s.adlib.master == 0 && s.tick_enabled == 0 && !s.fading);
 }
 
 /* Channel 8 is the effects'; a song may not change its instrument. */

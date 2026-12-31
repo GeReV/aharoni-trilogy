@@ -173,7 +173,7 @@ def test_instruments_are_the_originals():
     if not source.exists():
         pytest.skip(f"{source} not found")
     original = re.findall(r"\(([\d, ]+)\),?\s*\{ \d+ \}", source.read_text(encoding="latin-1"))
-    ours = re.findall(r"\{([\d, ]+)\}, /\* \d+ \*/", (ROOT / "src/skate/game/instruments.c").read_text())
+    ours = re.findall(r"\{([\d, ]+)\}, /\* \d+ \*/", (ROOT / "src/common/adlib_instruments.c").read_text())
     assert len(original) == 152
     assert [r.replace(" ", "") for r in ours] == [r.replace(" ", "") for r in original]
 

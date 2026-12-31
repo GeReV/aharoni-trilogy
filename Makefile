@@ -21,10 +21,12 @@ DOS := build/dos
 # $(call dos_objects,C FILES): their object files.
 dos_objects = $(patsubst %.c,$(DOS)/obj/%.obj,$(1))
 # What every game's DOS program is linked with.
-DOS_COMMON := $(call dos_objects,$(wildcard src/common/*.c third_party/cjson/*.c third_party/stb/*.c))
+DOS_COMMON := $(call dos_objects,$(filter-out src/common/adlib%.c,$(wildcard src/common/*.c third_party/cjson/*.c \
+	third_party/stb/*.c)))
 DOS_HOST := $(call dos_objects,$(filter-out src/host/dos/driver_dos.c,$(wildcard src/host/dos/*.c)))
 # Only for games with their own sound driver.
-DOS_DRIVER := $(call dos_objects,src/host/dos/driver_dos.c)
+DOS_ADLIB := $(call dos_objects,$(wildcard src/common/adlib*.c))
+DOS_DRIVER := $(call dos_objects,src/host/dos/driver_dos.c) $(DOS_ADLIB)
 DOS_FILES := $(call dos_objects,src/host/files.c)
 DOS_TOOLS := $(DOS)/testhost.exe $(DOS)/testdrv.exe $(DOS)/typer.exe
 DOS_HEADERS := $(wildcard src/*/*.h src/*/*/*.h third_party/*/*.h tests/common/dos/*.h)
@@ -105,6 +107,7 @@ $(DOS)/obj/%.obj: %.c $(DOS_HEADERS) Makefile | dos-watcom
 
 # The host may use what Open Watcom has for DOS. What runs in an interrupt finds some other stack: -s -zu.
 $(DOS)/obj/src/host/dos/%.obj: EXTRA_FLAGS := -ze -s -zu
+$(DOS_ADLIB): EXTRA_FLAGS := -s -zu
 $(DOS)/obj/src/host/dos/host_dos.obj $(DOS)/obj/src/host/dos/mode_x.obj: EXTRA_FLAGS := -ze
 $(DOS)/obj/tests/common/dos/test_host.obj: EXTRA_FLAGS := -ze
 

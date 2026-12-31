@@ -148,6 +148,9 @@ void chips_write(chips_t *c, host_chip_t chip, uint8_t reg, uint16_t value)
         t->divisor = value;
         start_half(t, true, c->rate);
         break;
+    case HOST_CHIP_SPEAKER_PITCH:
+        t->divisor = value;
+        break;
     case HOST_CHIP_SPEAKER_GATE: {
         bool on = (value & GATE_BITS) == GATE_BITS;
 

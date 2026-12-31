@@ -166,6 +166,10 @@ void host_write_chip(host_chip_t chip, uint8_t reg, uint16_t value)
         outp(SPEAKER_DATA, value & 0xFF);
         outp(SPEAKER_DATA, value >> 8);
         break;
+    case HOST_CHIP_SPEAKER_PITCH: /* without the control word the wave goes on */
+        outp(SPEAKER_DATA, value & 0xFF);
+        outp(SPEAKER_DATA, value >> 8);
+        break;
     case HOST_CHIP_SPEAKER_GATE:
         outp(SPEAKER_GATE, (inp(SPEAKER_GATE) & ~GATE_BITS) | (value & GATE_BITS));
         break;

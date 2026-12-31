@@ -1,10 +1,10 @@
-/* instruments.c: the AdLib instruments of the sound unit (snd_Instr, SOUND.PAS), 11 bytes each: registers 20h, 40h,
- * 60h, 80h and E0h of both operators in turn, then C0h of the channel. Copied by a script; tests/skate/tools/test_traces.py
- * compares it with the source. */
-#include "skate/game/sound.h"
+/* adlib_instruments.c: the AdLib instruments, the same in the sound units of both games (SOUND.PAS: snd_Instr of The
+ * Skateboard Kid, snd_Instruments of Dragon Isles). Copied by a script; tests/skate/tools/test_traces.py compares it with
+ * the source. */
+#include "common/adlib.h"
 
 /* clang-format off */
-const uint8_t sound_instruments[INSTRUMENT_COUNT][11] = {
+const uint8_t adlib_instruments[ADLIB_INSTRUMENTS][11] = {
     {36, 49, 79, 0, 242, 82, 11, 11, 0, 0, 14}, /* 0 */
     {49, 34, 67, 5, 110, 139, 23, 12, 1, 2, 2}, /* 1 */
     {48, 163, 0, 0, 255, 101, 160, 11, 3, 2, 0}, /* 2 */

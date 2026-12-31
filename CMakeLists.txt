@@ -113,6 +113,7 @@ function(games_add_music_program name library)
 endfunction()
 
 games_add_test(test_speaker games_common tests/common/test_speaker.c src/host/speaker.c)
+games_add_test(test_adlib games_common tests/common/test_adlib.c)
 games_add_test(test_chips games_common tests/common/test_chips.c src/host/chips.c)
 target_link_libraries(test_chips PRIVATE games_emu8950)
 games_add_test(test_driver_sdl games_common tests/common/test_driver_sdl.c src/host/chips.c src/host/sdl/driver_sdl.c)

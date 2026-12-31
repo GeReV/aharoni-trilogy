@@ -6,12 +6,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "common/adlib.h"
 #include "skate/game/songs.h"
 #include "skate/game/types.h"
 
 enum {
-    INSTRUMENT_COUNT = 152,
-    SOUND_CHANNELS = 9,
     BANK_SLOTS = 2,
     MAX_BANK_SONGS = 255
 };
@@ -34,16 +33,6 @@ typedef struct chip_write {
 } chip_write_t;
 
 typedef void (*chip_writer_t)(void *context, uint32_t tick, chip_write_t write);
-
-extern const uint8_t sound_instruments[INSTRUMENT_COUNT][11];
-
-/* snd_TChanRec */
-typedef struct sound_channel {
-    uint8_t level1, level2; /* the operators' KSL and TL */
-    uint8_t connection;
-    uint8_t volume; /* 80h full; FFh: set again at the next note */
-    uint8_t key;    /* what register B0h holds */
-} sound_channel_t;
 
 typedef struct song_bank {
     int count;
@@ -79,14 +68,13 @@ typedef struct sound {
     /* the unit's variables */
     uint16_t song_ticks; /* the song's clock */
     uint16_t tick_enabled;
-    int16_t master_volume;
     sound_mode_t mode;
     bool on;
     uint16_t sweep_divisor, sweep_ticks;
     int16_t sweep_step, sweep_accel;
     uint16_t speaker_index, speaker_loop;
     bool speaker_sweep;
-    sound_channel_t channels[SOUND_CHANNELS];
+    adlib_t adlib;
     song_bank_t banks[BANK_SLOTS];
     uint16_t tick_count; /* ticks to the next call of the driver */
     long song_start, song_position; /* in song.mbk */

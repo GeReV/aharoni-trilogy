@@ -63,7 +63,7 @@ $(SKATE_DOS_DIR)/skate.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_APP) $(S
 	@echo "wlink $@"
 	@$(DOS_LINK)
 
-$(SKATE_DOS_DIR)/trace.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_TRACE) $(DOS_FILES)
+$(SKATE_DOS_DIR)/trace.exe: $(DOS_COMMON) $(SKATE_DOS_GAME) $(SKATE_DOS_TRACE) $(DOS_FILES) $(DOS_ADLIB)
 	@mkdir -p $(@D)
 	@echo "wlink $@"
 	@$(DOS_LINK)

@@ -10,18 +10,8 @@ enum {
     TIMER_SONG_HZ = 96,
     TIMER_SPEAKER_MUSIC_HZ = 140,
     TIMER_SWEEP_HZ = 150,
-    FULL_VOLUME = 0x80,
-    EFFECT_CHANNEL = 8,
     MAX_CALLS_PER_TICK = 1000 /* the original would hang on a song that never waits */
 };
-
-/* snd_FNum */
-static const uint16_t note_numbers[12] = {0x22B2, 0x22DB, 0x2306, 0x2334, 0x2365, 0x2399,
-                                          0x23CF, 0x2605, 0x2623, 0x2644, 0x2667, 0x268B};
-
-/* snd_OpOfs: the operators of each channel */
-static const uint8_t operators[SOUND_CHANNELS][2] = {{0, 3},   {1, 4},   {2, 5},   {8, 11}, {9, 12},
-                                                     {10, 13}, {16, 19}, {17, 20}, {18, 21}};
 
 /* snd_SfxInstr */
 static const uint8_t effect_instruments[17] = {0x96, 0x97, 0x91, 0x95, 0x93, 0x62, 0x3A, 0x00, 0x91,
@@ -47,10 +37,17 @@ static void emit(sound_t *s, sound_chip_t chip, unsigned reg, unsigned value)
     }
 }
 
-/* Only the low bytes reach the chip. snd_AdlibWrite, SKATE 1ded:002d */
-static void adlib_write(sound_t *s, unsigned reg, unsigned value)
+static void write_adlib(void *context, uint8_t reg, uint8_t value)
 {
-    emit(s, CHIP_OPL2, reg & 0xFF, value & 0xFF);
+    emit(context, CHIP_OPL2, reg, value);
+}
+
+/* The card, which writes through s. Not set once for all: the look-ahead works on a copy of s. */
+static adlib_t *card(sound_t *s)
+{
+    s->adlib.write = write_adlib;
+    s->adlib.context = s;
+    return &s->adlib;
 }
 
 /* snd_SpeakerOff, SKATE 1ded:0000 */
@@ -94,121 +91,19 @@ static uint16_t speaker_word(const sound_t *s, long at)
     return (uint16_t)(s->songs->speaker[at] | s->songs->speaker[at + 1] << 8);
 }
 
-/* snd_AdlibSetInstrument, SKATE 1ded:0075 */
-static void set_instrument(sound_t *s, unsigned channel, unsigned instrument)
-{
-    if (channel == EFFECT_CHANNEL && s->mode == SOUND_ADLIB) {
-        return;
-    }
-    if (channel == 0xFF) {
-        channel = EFFECT_CHANNEL;
-    }
-    if (channel >= SOUND_CHANNELS || instrument >= INSTRUMENT_COUNT) {
-        return; /* the original read past its tables */
-    }
-    const uint8_t *bytes = sound_instruments[instrument];
-    static const uint8_t registers[5] = {0x20, 0x40, 0x60, 0x80, 0xE0};
-    for (size_t i = 0; i < 5; i++) {
-        adlib_write(s, registers[i] + operators[channel][0], bytes[2 * i]);
-        adlib_write(s, registers[i] + operators[channel][1], bytes[2 * i + 1]);
-    }
-    adlib_write(s, 0xC0 + channel, bytes[10]);
-    sound_channel_t *c = &s->channels[channel];
-    c->level1 = bytes[2];
-    c->level2 = bytes[3];
-    c->connection = bytes[10];
-    c->key = 0;
-    c->volume = 0xFF;
-}
-
-/* An operator's level at this volume, out of 128. */
-static uint8_t level(uint8_t base, int volume)
-{
-    return (uint8_t)((base & 0xC0) | (uint8_t)(63 - (63 - (base & 0x3F)) * volume / 128));
-}
-
-/* snd_AdlibApplyVolume, SKATE 1ded:01af */
-static void apply_volume(sound_t *s, unsigned channel)
-{
-    const sound_channel_t *c = &s->channels[channel];
-    adlib_write(s, operators[channel][1] + 0x40,
-                (c->level2 & 0xC0) |
-                    (uint8_t)(63 - (63 - (c->level2 & 0x3F)) * c->volume / 128 * s->master_volume / 128));
-    uint8_t first = (uint8_t)((c->level1 & 0xC0) |
-                              (uint8_t)(63 - (63 - (c->level1 & 0x3F)) * c->volume / 128 * s->master_volume / 128));
-    if ((c->connection & 1) == 1) {
-        adlib_write(s, operators[channel][0] + 0x40, first);
-    }
-}
-
 /* snd_SetMasterVolume, SKATE 1ded:02af */
 static void set_master_volume(sound_t *s, int volume)
 {
     if (!s->on) {
         volume = 0;
     }
-    s->master_volume = (int16_t)volume;
-    if (s->mode != SOUND_SPEAKER) {
-        for (unsigned channel = 0; channel <= 7; channel++) {
-            apply_volume(s, channel);
-        }
-    }
-}
 
-/* snd_AdlibReset, SKATE 1ded:02ea */
-static void adlib_reset(sound_t *s)
-{
-    for (unsigned reg = 1; reg <= 0xF5; reg++) {
-        adlib_write(s, reg, 0);
-    }
-    adlib_write(s, 4, 6);
-    adlib_write(s, 1, 0x20);
-    s->master_volume = FULL_VOLUME;
-}
-
-/* snd_AdlibNoteOn, SKATE 1ded:0330 */
-static void note_on(sound_t *s, unsigned channel, unsigned note)
-{
-    uint16_t f = note_numbers[note % 12];
-    uint8_t octave = (uint8_t)(note / 12);
-    adlib_write(s, channel + 0xA0, f & 0xFF);
-    uint8_t b = (uint8_t)((f >> 8) + (octave << 2));
-    adlib_write(s, channel + 0xB0, b);
-    s->channels[channel].key = b;
-}
-
-/* snd_AdlibPlayNote, SKATE 1ded:03a7 */
-static void play_note(sound_t *s, unsigned channel, unsigned note, unsigned volume)
-{
-    if (!s->on) {
+    if (s->mode == SOUND_SPEAKER) {
+        s->adlib.master = volume;
         return;
     }
-    if (s->mode != SOUND_SPEAKER && channel < 8) {
-        if (s->channels[channel].volume != volume) {
-            s->channels[channel].volume = (uint8_t)volume;
-            apply_volume(s, channel);
-        }
-        note_on(s, channel, note);
-    }
-}
 
-/* snd_AdlibPlayEffectNote, SKATE 1ded:03fc */
-static void play_effect_note(sound_t *s, unsigned note, int volume)
-{
-    const sound_channel_t *c = &s->channels[EFFECT_CHANNEL];
-    adlib_write(s, operators[EFFECT_CHANNEL][1] + 0x40, level(c->level2, volume));
-    if ((c->connection & 1) == 1) {
-        adlib_write(s, operators[EFFECT_CHANNEL][0] + 0x40, level(c->level1, volume));
-    }
-    note_on(s, EFFECT_CHANNEL, note);
-}
-
-/* snd_AdlibNoteOff, SKATE 1ded:07b5 */
-static void note_off(sound_t *s, unsigned channel)
-{
-    if (s->mode != SOUND_SPEAKER && channel < 8) {
-        adlib_write(s, channel + 0xB0, s->channels[channel].key & 0x1F);
-    }
+    adlib_set_volume(card(s), volume);
 }
 
 /* snd_SpeakerSweep, SKATE 1ded:0815 */
@@ -248,14 +143,8 @@ static void silence(sound_t *s)
     if (s->mode == SOUND_SPEAKER) {
         return;
     }
-    set_master_volume(s, 0);
     s->tick_enabled = 0;
-    for (unsigned channel = 0; channel <= 8; channel++) {
-        note_off(s, channel);
-    }
-    for (unsigned reg = 0x80; reg <= 0x95; reg++) {
-        adlib_write(s, reg, 0x0F);
-    }
+    adlib_silence(card(s));
     s->rate = 0;
 }
 
@@ -288,25 +177,28 @@ static uint16_t speaker_music_tick(sound_t *s)
 /* One event of the AdLib song. MusicTick's second half. */
 static uint16_t song_tick(sound_t *s)
 {
-    if (s->master_volume <= 50) {
+    if (s->adlib.master <= 50) {
         s->fading = false;
         silence(s);
     }
     if (s->fading) {
-        set_master_volume(s, s->master_volume - 2);
+        set_master_volume(s, s->adlib.master - 2);
     }
     long at = s->song_position;
     uint8_t type = bank_byte(s, at + 2);
     unsigned channel = type & 0x0F;
     switch (type & 0xF0) {
     case 0x00:
-        play_note(s, channel, (uint8_t)(bank_byte(s, at + 3) + s->transpose), bank_byte(s, at + 4));
+        if (s->on) {
+            adlib_play_note(card(s), channel, (uint8_t)(bank_byte(s, at + 3) + s->transpose), bank_byte(s, at + 4));
+        }
+
         break;
     case 0x10:
-        note_off(s, channel);
+        adlib_note_off(card(s), channel);
         break;
     case 0x20:
-        set_instrument(s, channel, bank_byte(s, at + 3));
+        adlib_set_instrument(card(s), channel, bank_byte(s, at + 3));
         break;
     case 0x30:
         if (s->loop) {
@@ -359,7 +251,7 @@ void sound_tick(sound_t *s)
 static void start(sound_t *s)
 {
     if (s->mode != SOUND_SPEAKER) {
-        adlib_reset(s);
+        adlib_reset(card(s));
         s->tick_enabled = 0;
         s->tick_count = 0x190;
         s->loop = false;
@@ -377,7 +269,7 @@ static void shut_down(sound_t *s)
 {
     if (s->mode != SOUND_SPEAKER) {
         silence(s);
-        adlib_reset(s);
+        adlib_reset(card(s));
         return;
     }
     s->tick_enabled = 0;
@@ -414,7 +306,7 @@ static void play_song(sound_t *s, int bank, int song, bool loop)
     s->transpose = 0;
     s->loop = loop;
     s->song_ticks = 0;
-    set_master_volume(s, FULL_VOLUME);
+    set_master_volume(s, ADLIB_FULL_VOLUME);
     s->fading = false;
     s->rate = TIMER_SONG_HZ;
     s->tick_enabled = 1;
@@ -432,7 +324,7 @@ static void set_on(sound_t *s, bool on)
 {
     s->on = on;
     if (s->mode != SOUND_SPEAKER) {
-        set_master_volume(s, on ? FULL_VOLUME : 0);
+        set_master_volume(s, on ? ADLIB_FULL_VOLUME : 0);
     }
 }
 
@@ -459,12 +351,12 @@ static void play_effect(sound_t *s, uint32_t *random_seed, sound_effect_t effect
         return;
     }
     if (s->mode == SOUND_ADLIB) {
-        adlib_write(s, 0xB8, s->channels[EFFECT_CHANNEL].key & 0x1F); /* snd_SfxNoteOff */
-        set_instrument(s, 0xFF, effect_instruments[effect]);
+        adlib_begin_effect(card(s), effect_instruments[effect]);
+
         if (effect == SND_FLYER) {
-            play_effect_note(s, random_below(random_seed, 4), 0x80);
+            adlib_play_effect_note(card(s), random_below(random_seed, 4), 0x80);
         } else if (notes[effect][0] >= 0) {
-            play_effect_note(s, (unsigned)notes[effect][0], notes[effect][1]);
+            adlib_play_effect_note(card(s), (unsigned)notes[effect][0], (unsigned)notes[effect][1]);
         }
     } else if (s->mode == SOUND_SPEAKER) {
         const sweep_t *w = &sweeps[effect];
@@ -514,25 +406,11 @@ static void stop_speaker_music(sound_t *s)
     }
 }
 
-/* Nothing on the AdLib sounds any longer. The instruments stay as they are, unlike with snd_AdlibSilence. */
-static void mute_adlib(sound_t *s)
-{
-    set_master_volume(s, 0);
-
-    for (unsigned channel = 0; channel < EFFECT_CHANNEL; channel++) {
-        note_off(s, channel);
-    }
-
-    adlib_write(s, 0xB0 + EFFECT_CHANNEL, s->channels[EFFECT_CHANNEL].key & 0x1F);
-    adlib_write(s, 0x40 + operators[EFFECT_CHANNEL][0], 0x3F); /* the next effect sets both again */
-    adlib_write(s, 0x40 + operators[EFFECT_CHANNEL][1], 0x3F);
-}
-
 static void switch_to_speaker(sound_t *s)
 {
     s->waiting_song.state = s->tick_enabled != 0 && !s->fading ? SONG_PAUSED : SONG_NONE;
     s->waiting_song.tick_count = s->tick_count;
-    mute_adlib(s);
+    adlib_mute(card(s));
     s->tick_enabled = 0;
     s->rate = 0;
     s->speaker_sweep = true;
@@ -558,13 +436,13 @@ static void switch_to_adlib(sound_t *s)
 
     if (song.state == SONG_PAUSED) {
         s->tick_count = song.tick_count;
-        set_master_volume(s, FULL_VOLUME);
+        set_master_volume(s, ADLIB_FULL_VOLUME);
         s->rate = TIMER_SONG_HZ;
         s->tick_enabled = 1;
         return;
     }
 
-    adlib_reset(s); /* the game may have started with the speaker */
+    adlib_reset(card(s)); /* the game may have started with the speaker */
 
     if (song.state == SONG_NEW) {
         play_song(s, song.bank, song.song, song.loop);
