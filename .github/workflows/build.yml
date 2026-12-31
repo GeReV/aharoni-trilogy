@@ -133,10 +133,10 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Check that both games are there for all four systems
+      - name: Check that all three games are there for all four systems
         run: |
           ls -l dist
-          test "$(ls dist | wc -l)" -eq 8
+          test "$(ls dist | wc -l)" -eq 12
 
       - name: Publish
         env:
