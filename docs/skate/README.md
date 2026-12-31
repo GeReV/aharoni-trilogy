@@ -29,7 +29,7 @@ Put `DATA1.RSC`, `DATA2.RSC`, `DATA3.RSC`, `SONG.MBK` and `SPEAKER.MUS` from you
 or in an `orig/` folder there. The first time the game starts it extracts the art into `assets/` beside them, where you
 can edit it ([the art](https://github.com/GeReV/aharoni-trilogy/blob/main/docs/skate/ART.md) says how). Only the original files are accepted.
 
-Give each game a folder of its own: both call their art `assets/`. In a terminal the program is `./skate` on Linux and
+Give each game a folder of its own: all call their art `assets/`. In a terminal the program is `./skate` on Linux and
 macOS and `skate.exe` on Windows; it takes these options:
 
 ```sh

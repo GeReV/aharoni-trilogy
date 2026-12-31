@@ -23,7 +23,7 @@ Put `MONKEY.RSC` from your copy of the game beside the program, or in an `orig/`
 starts it extracts the art into `assets/` beside it, where you can edit it. It accepts only the original file, with
 sha256 `1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f`.
 
-Give each game a folder of its own: both call their art `assets/`. In a terminal the program is `./superkof` on Linux and
+Give each game a folder of its own: all call their art `assets/`. In a terminal the program is `./superkof` on Linux and
 macOS and `superkof.exe` on Windows; it takes these options:
 
 ```sh

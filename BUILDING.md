@@ -44,7 +44,7 @@ levels and sprites, extracting first if need be. In this project its art is in `
 `build/skate_sound_tool build/assets/skate DIR` writes its songs and effects as WAV files into `DIR`. They are the
 original's music, so they stay out of git too.
 
-Dragon Isles is in work, but can be played ([its page](docs/isle/README.md)). `make isle-assets` extracts its art from the
+Dragon Isles can be played too ([its page](docs/isle/README.md)). `make isle-assets` extracts its art from the
 folder `ISLE_DATA` into `build/assets/isle`; then `build/isle --assets build/assets/isle` plays it. `make isle-view`
 shows its islands and pictures, extracting first if need be. [Its art](docs/isle/ART.md) describes the files.
 `build/isle_sound_tool build/assets/isle DIR` writes its music and effects as WAV files, which stay out of git too.
@@ -98,8 +98,12 @@ new seeds on both games. Both the calls of the sound unit and the writes to the 
 Shared code never includes a game's files, and no game includes another's; `tests/common/test_layout.py` checks both.
 
 A new game needs its folders, `add_subdirectory(src/GAME)` in `CMakeLists.txt`, its name in `GAMES` in the `Makefile`,
-its programs in `tools/package` and an entry in the README. `src/superkof/game.mk` shows the `make`
+its programs in `tools/package`, 4 more downloads in the check before a release (`.github/workflows/build.yml`) and an
+entry in the README. `src/superkof/game.mk` shows the `make`
 targets a game provides. Each program defines `host_program`, its name for messages.
+
+`src/common/` has what an extractor needs: `known_files` reads the game's own files and knows them by their SHA-256,
+`art_writer` writes pictures, maps and the manifest, and `art_folder` finds the art, or extracts it safely into place.
 
 Every game calls its art folder `assets/`, and tells its own by `"game"` in the manifest: a game passes over another's
 folder and never writes into it. Super Kof is older than this rule: its manifest has no `"game"`, and it takes any

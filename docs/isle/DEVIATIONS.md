@@ -1,10 +1,10 @@
 # Where this game differs from the original on purpose
 
-The first two tables hold in both modes. In the original one (F9, or `--original`) everything else is meant to be the same,
-the defects a player can meet included (section 14 of the reconstruction's `docs/PROGRAM.md` numbers them), and so are the
-cheat keys that were left open. `tests/isle/traces` compares both games step by step: every variable, both pages of the
-screen, every call of the sound unit, every write to the sound chips, and the files of scores and saved games. If a new trace differs, the cause is either
-in this list or a mistake in the C.
+The first two tables hold in both modes. In the original one (F9, or `--original`) everything else is meant to be the
+same, the defects a player can meet included (section 14 of the reconstruction's `docs/PROGRAM.md` numbers them), and so
+are the cheat keys that were left open. `tests/isle/traces` compares both games step by step: every variable, both pages
+of the screen, every call of the sound unit, every write to the sound chips, and the files of scores and saved games. If
+a new trace differs, the cause is either in this list or a mistake in the C.
 
 ## What the player can see
 
@@ -42,18 +42,18 @@ in this list or a mistake in the C.
 | The place for a new fountain is looked for until one is found. | It gives up after 100,000 tries. | `src/isle/game/buildings.c` |
 | A word longer than a line of the message field is written on behind it. | It is cut. The game has no such word. | `src/isle/game/bar.c` |
 | A song of a number that `MUSIC.MBK` does not have plays what is in memory. | Nothing plays. | `play_song` in `src/isle/game/driver.c` |
-| Variables start with whatever was in memory. | They start at zero. For the speaker this means that tunes are silent until "Music On" (11). | `game_run` |
+| Variables start with whatever was in memory. | They start at zero. For the speaker this means that after `--speaker` its tunes are silent until "Music On" (11). After F7 they play, if the music was on for the AdLib card. | `game_run` |
 
-An island with more than 500 objects still ends the program with "Error #3", as in the original. A computer with far more
-money than it ever earns can bring that about.
+An island with more than 500 objects still ends the program with "Error #3", as in the original. A computer with far
+more money than it ever earns can bring that about.
 
-The window for its makers (W, then P) shows "Memory:0", and 0 where the original read the word beside a table. Ctrl+F2, which
-wrote the island into a file for them, does nothing.
+The window for its makers (W, then P) shows "Memory:0", and 0 where the original read the word beside a table. Ctrl+F2,
+which wrote the island into a file for them, does nothing.
 
 ## Only in the improved game
 
-It has the original's rules, turn by turn: `tests/isle/traces` are also played in it with the repairs off, and every variable
-must be the same.
+It has the original's rules, turn by turn: `tests/isle/traces` are also played in it with the repairs off, and every
+variable must be the same.
 
 | original | improved | where |
 |---|---|---|
@@ -65,8 +65,8 @@ must be the same.
 
 ## Fixed in the improved game
 
-`repair_is_on` in `src/isle/game/repairs.c` answers for all of them: they are on in the improved game unless F5 or `--no-fixes`
-has switched them off. The [README](README.md#fixed-in-the-improved-game) says what a player sees.
+`repair_is_on` in `src/isle/game/repairs.c` answers for all of them: they are on in the improved game unless F5 or
+`--no-fixes` has switched them off. The [README](README.md#fixed-in-the-improved-game) says what a player sees.
 
 | no. | repair | where |
 |---|---|---|

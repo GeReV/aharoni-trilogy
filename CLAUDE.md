@@ -8,7 +8,7 @@ game's reconstruction; treat those repositories as **read-only**.
 |---|---|---|
 | Super Kof (1991) | `superkof` | `../superkof-decomp/src` |
 | The Skateboard Kid (1992) | `skate` | `../skate-decomp/src`; the whole game, original and improved, with sound |
-| Dragon Isles (1993) | `isle` | `../dragonisles-decomp/src`; in work: stages 1 to 5, original and improved, with sound, also under DOS; not yet in the packages |
+| Dragon Isles (1993) | `isle` | `../dragonisles-decomp/src`; the whole game, original and improved, with sound |
 
 - Designs: `docs/superpowers/specs/` (the port: `2026-12-12-superkof-c-port-design.md`; this layout:
   `2026-12-21-multi-game-layout-design.md`). Plans: `docs/superpowers/plans/`. Both are kept out of git.
@@ -19,6 +19,8 @@ game's reconstruction; treat those repositories as **read-only**.
   (`games_add_music_program` in `CMakeLists.txt`), and under DOS through the real ones (`src/host/dos/driver_dos.c`). The
   timer interrupt then runs the driver on a stack of its own: compile it with `-s -zu`, as `src/skate/game.mk` does.
 - `src/common/adlib.c` has the AdLib's voices and instruments, which Skate's and Isle's sound units share.
+- Skate and Isle find, read and extract their art with `src/common/art_folder.c`, `known_files.c` and `art_writer.c`; a
+  game describes itself in an `art_source_t` (`src/isle/extract/extract.c`). Super Kof is older and has its own.
 - Dependencies go one way: `GAME/game -> GAME/render -> common, host/host.h`, and `GAME/game -> host/host.h`. `common`
   may use `host/files.h`. Shared
   code never includes a game's files, and no game includes another's (`tests/common/test_layout.py`). Code moves to

@@ -24,10 +24,14 @@ Its Hebrew title is נער הסקייטבורד. [How to play it](docs/skate/REA
 [the reconstruction](https://github.com/GeReV/skate-decomp) ·
 [MobyGames](https://www.mobygames.com/game/116475/the-skateboard-kid/)
 
-## Coming soon: Dragon Isles (1993)
+## Dragon Isles (1993)
 
-A real-time strategy game, seen from the back of a flying dragon. Its Hebrew title is איי הדרקון. The reconstruction of
-its source is under way, and the C version will follow.
+[![Dragon Isles' title from its intro](docs/isle/screenshot.png)](docs/isle/README.md)
+
+A real-time strategy game, seen from the back of a flying dragon. Its Hebrew title is איי הדרקון.
+[How to play it](docs/isle/README.md) · [differences from the original](docs/isle/DEVIATIONS.md) ·
+[the reconstruction](https://github.com/GeReV/dragonisles-decomp) ·
+[MobyGames](https://www.mobygames.com/game/64454/dragon-isles/)
 
 ## Build
 
