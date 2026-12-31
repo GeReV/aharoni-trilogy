@@ -10,7 +10,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools/package"
 SYSTEMS = {"linux-x64": ".tar.gz", "windows-x64": ".zip", "macos-universal": ".tar.gz", "dos": ".zip"}
-PROGRAMS = {"superkof": ["superkof", "superkof_view"], "skate": ["skate", "skate_view"]}
+PROGRAMS = {"superkof": ["superkof", "superkof_view"], "skate": ["skate", "skate_view"],
+            "isle": ["isle", "isle_view"]}
 DOWNLOADS = [(game, system) for game in PROGRAMS for system in SYSTEMS]
 
 
@@ -43,7 +44,8 @@ def built(tmp_path_factory):
             folder.mkdir(parents=True, exist_ok=True)
             for name in program_names(game, system):
                 (folder / name).write_bytes(f"{system} {name}".encode())
-            for junk in ("trace.exe", "MONKEY.RSC", "score.dat", "hiscores", "DATA1.RSC"):
+            for junk in ("trace.exe", "MONKEY.RSC", "score.dat", "hiscores", "DATA1.RSC", "IMAGES.RSC", "GSMALL.FNT",
+                         "MUSIC.MBK", "slot1.sav"):
                 (folder / junk).write_text("junk")
             (folder / "assets").mkdir(exist_ok=True)
             (folder / "assets/manifest.jsn").write_text("{}")
@@ -81,7 +83,7 @@ def test_the_licences_of_what_is_inside_come_along(downloads, game, system):
     files = contents(downloads / f"{game}-{system}{SYSTEMS[system]}")
     text = files[f"{game}/LICENSES.txt"][0].decode()
     assert files[f"{game}/LICENSE"][0] == (ROOT / "LICENSE").read_bytes()
-    expected = {"cjson": True, "emu8950": game == "skate" and system != "dos", "dos32a": system == "dos",
+    expected = {"cjson": True, "emu8950": game != "superkof" and system != "dos", "dos32a": system == "dos",
                 "sdl": system != "dos"}
     for part, is_inside in expected.items():
         licence = (ROOT / "third_party" / part / "LICENSE").read_text(encoding="utf-8").strip()
@@ -101,7 +103,12 @@ def test_the_page_works_outside_the_repository(downloads, game):
     page = files[f"{game}/README.md"][0].decode()
     links = re.findall(r"\]\(([^)]+)\)", page)
     assert links
+    headings = {re.sub(r"[^a-z0-9 -]", "", line.lstrip("# ").lower()).replace(" ", "-")
+                for line in page.splitlines() if line.startswith("#")}
     for link in links:
+        if link.startswith("#"):
+            assert link[1:] in headings, link
+            continue
         assert link.startswith("https://") or f"{game}/{link}" in files, link
         ours = re.match(r"https://github\.com/GeReV/aharoni-trilogy/(?:blob|raw)/main/([^#]+)", link)
         if ours:
@@ -110,7 +117,7 @@ def test_the_page_works_outside_the_repository(downloads, game):
 
 @pytest.mark.parametrize("game", PROGRAMS)
 def test_the_page_is_for_a_player_with_a_download(downloads, game):
-    """They have no build folder, and may well have both games."""
+    """They have no build folder, and may well have more than one game."""
     page = contents(downloads / f"{game}-linux-x64.tar.gz")[f"{game}/README.md"][0].decode()
     assert "build/" not in page and "build\\" not in page
     assert all(program in page for program in PROGRAMS[game])
@@ -125,7 +132,7 @@ def test_one_game_alone(built, tmp_path):
 def test_a_missing_program_makes_nothing(built, tmp_path):
     programs = tmp_path / "programs"
     programs.mkdir()
-    for name in ("superkof", "superkof_view", "skate"):
+    for name in ("superkof", "superkof_view", "skate", "isle", "isle_view"):
         (programs / name).write_text("x")
     result = run("linux-x64", programs, tmp_path / "out")
     assert result.returncode == 1

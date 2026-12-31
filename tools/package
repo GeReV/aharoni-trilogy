@@ -6,7 +6,7 @@ tests/common/test_package.py does, for every system. It names each file it packs
 folder, such as a game's own files or extracted art, can get into a download.
 
 Usage:
-  tools/package linux-x64 build dist                 dist/superkof-linux-x64.tar.gz and dist/skate-linux-x64.tar.gz
+  tools/package linux-x64 build dist                 dist/GAME-linux-x64.tar.gz for every game
   tools/package dos build/dos dist --game skate      dist/skate-dos.zip
 
 Exit codes: 0 done, 1 a file is missing (then no download is made) or cannot be written, 2 usage.
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # Each game's programs; the first is the game, which is all there is for DOS.
-GAMES = {"superkof": ["superkof", "superkof_view"], "skate": ["skate", "skate_view"]}
+GAMES = {"superkof": ["superkof", "superkof_view"], "skate": ["skate", "skate_view"], "isle": ["isle", "isle_view"]}
 # Each system's kind of file, and the ending of its programs.
 SYSTEMS = {
     "linux-x64": (".tar.gz", ""),
@@ -38,7 +38,7 @@ def parts_by_others(game, system):
     if system == "dos":
         parts.append((f'the extender DOS/32A\n\n"{EXTENDER}"', "dos32a"))
         return parts
-    if game == "skate":
+    if game != "superkof":
         parts.append(("emu8950, the emulated AdLib chip", "emu8950"))
     parts.append(("SDL, the window and the sound", "sdl"))
     return parts
