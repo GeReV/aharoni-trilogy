@@ -131,6 +131,29 @@ void render_animate_tiles(tile_map_t *map, const tile_set_t *tiles, int column, 
 
 /* ---- pictures ---- */
 
+static void draw_row(uint8_t *to, const uint8_t *from, const uint8_t *end)
+{
+    for (; from < end; from++, to++) {
+        if (*from != 0) {
+            *to = *from;
+        }
+    }
+}
+
+/* From behind the first pixel, down to end. */
+static void draw_row_mirrored(uint8_t *to, const uint8_t *from, const uint8_t *end)
+{
+    while (from > end) {
+        from--;
+
+        if (*from != 0) {
+            *to = *from;
+        }
+
+        to++;
+    }
+}
+
 /* Draws what is on the screen above this height; colour 0 is left out. The original has four routines for this. The one for
  * the map cuts too much off a picture that starts above the view and is taller than it. No picture of the game is so tall,
  * so for an edited one this does the right thing instead. */
@@ -138,24 +161,19 @@ static void draw(renderer_t *r, const image_view_t *view, int x, int y, bool mir
 {
     int left = larger(0, -x), right = smaller(view->width, SCREEN_W - x);
     int top = larger(0, -y), bottom = smaller(view->height, height - y);
-    int step = mirrored ? -1 : 1;
 
     if (left >= right) {
         return;
     }
 
     for (int row = top; row < bottom; row++) {
-        const uint8_t *from = view->pixels + (ptrdiff_t)row * view->stride + (mirrored ? view->width - 1 - left : left);
+        const uint8_t *pixels = view->pixels + (ptrdiff_t)row * view->stride;
         uint8_t *to = page_at(r, x + left, y + row);
 
-        for (int column = left; column < right; column++) {
-            uint8_t color = from[(ptrdiff_t)(column - left) * step];
-
-            if (color != 0) {
-                *to = color;
-            }
-
-            to++;
+        if (mirrored) {
+            draw_row_mirrored(to, pixels + view->width - left, pixels + view->width - right);
+        } else {
+            draw_row(to, pixels + left, pixels + right);
         }
     }
 }

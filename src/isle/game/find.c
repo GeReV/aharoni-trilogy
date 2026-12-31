@@ -36,36 +36,61 @@ static bool is_unit(const object_t *o)
     return o->kind >= KIND_PEASANT && o->kind <= KIND_SPY;
 }
 
-/* False if there are no objects at all: then the last result stays. */
+/* The places that are nearer to one than a distance, for distance_between. */
+typedef struct box {
+    int left, top;
+    unsigned width, height;
+} box_t;
+
+static box_t places_nearer(int x, int y, int distance)
+{
+    int down = (distance - 1) / 2;
+
+    box_t box;
+
+    box.left = x - distance + 1;
+    box.top = y - down;
+    box.width = (unsigned)(2 * distance - 1);
+    box.height = (unsigned)(2 * down + 1);
+    return box;
+}
+
+/* False if there are no objects at all: then the last result stays.
+ * Most units search in every turn, through all the objects: on a 386 that is a large part of the game's work. So the test
+ * that leaves out most of them comes first, and takes one comparison. */
 static bool find_nearest(game_t *g, int number, bool (*is_wanted)(const object_t *o))
 {
-    const object_t *from = object_at(g, number);
+    const object_t *from = object_at(g, number), *nearest = NULL;
+    const object_t *end = &g->objects[1] + g->object_count;
+    const uint8_t owner = from->owner;
+    int distance = FARTHEST;
+    box_t nearer = places_nearer(from->x, from->y, distance);
 
     if (g->object_count == 0) {
         return false;
     }
 
-    g->in_range = 0;
-    g->nearest = 0;
-    g->touching = 0;
-    g->nearest_distance = FARTHEST;
-
-    for (int i = 1; i <= g->object_count; i++) {
-        const object_t *o = &g->objects[i];
-
-        if (o->owner == from->owner || !is_wanted(o)) {
+    for (const object_t *o = &g->objects[1]; o < end; o++) {
+        if ((unsigned)(o->x - nearer.left) >= nearer.width || o->owner == owner ||
+            (unsigned)(o->y - nearer.top) >= nearer.height || !is_wanted(o)) {
             continue;
         }
 
-        int distance = distance_between(o->x, o->y, from->x, from->y);
+        nearest = o;
+        distance = distance_between(o->x, o->y, from->x, from->y);
 
-        if (distance < g->nearest_distance) {
-            g->nearest_distance = (int16_t)distance;
-            g->nearest = (int16_t)i;
+        if (distance == 0) {
+            break;
         }
+
+        nearer = places_nearer(from->x, from->y, distance);
     }
 
-    return g->nearest > 0;
+    g->in_range = 0;
+    g->touching = 0;
+    g->nearest = (int16_t)(nearest == NULL ? 0 : object_number(g, nearest));
+    g->nearest_distance = (int16_t)distance;
+    return nearest != NULL;
 }
 
 void find_nearest_enemy(game_t *g, int number)
