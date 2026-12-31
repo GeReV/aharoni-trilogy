@@ -69,7 +69,7 @@ static void test_grid(void)
     image_t image;
 
     memset(tiles, 7, sizeof tiles);
-    memset(tiles + 16 * 4, 9, 4);
+    memset(&tiles[64], 9, 4);
     CHECK(art_write_grid(&writer, "grid.png", tiles, 17, 4, 1, palette, -1));
     CHECK(indexed_png_load(&image, ROOT "/grid.png", palette, error, sizeof error));
     CHECK(image.width == 64 && image.height == 2);

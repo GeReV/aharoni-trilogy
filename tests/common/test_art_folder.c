@@ -101,7 +101,8 @@ static void test_owner(void)
     CHECK(art_folder_owner(&source, ROOT "/art") == ART_UNREADABLE);
 }
 
-/* Beside the program, then up to two folders above it. */
+/* Beside the program, then up to two folders above it. The current folder comes before all: test_app.py checks that, since
+ * this test may run where somebody's own assets folder is. */
 static void test_find_in_order(void)
 {
     begin();
@@ -111,9 +112,6 @@ static void test_find_in_order(void)
     CHECK(finds(PROGRAM "../assets"));
     make_art(ROOT "/a/b/assets", "{\"game\": \"ours\"}");
     CHECK(finds(PROGRAM "assets"));
-    make_art("assets", "{\"game\": \"ours\"}");
-    CHECK(finds("assets")); /* the current folder comes before all */
-    CHECK(files_remove_tree("assets"));
     CHECK(extractions == 0);
 }
 

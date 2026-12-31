@@ -183,6 +183,8 @@ def original_assets(tmp_path_factory):
     """The art as skate_view extracts it from the original files, unedited."""
     sys.path.insert(0, str(TOOLS))
     import decomp
+    if not (decomp.DATA / "DATA1.RSC").is_file():
+        pytest.skip("the game's own files not found")
     folder = tmp_path_factory.mktemp("assets") / "assets"
     result = subprocess.run([built.program("skate_view"), "--extract", decomp.DATA, "--assets", folder],
                             capture_output=True, text=True, timeout=300)
@@ -227,15 +229,14 @@ def test_level_entry_matches(level, tmp_path, original_assets):
     compare_with_original(script, tmp_path, original_assets)
 
 
-@pytest.mark.skipif(not (ROOT / "build" / "assets" / "skate" / "manifest.jsn").exists(), reason="no extracted art")
 @pytest.mark.parametrize("script", sorted(p.name for p in TRACES.glob("*.txt")))
-def test_looking_ahead_changes_nothing(script, tmp_path):
+def test_looking_ahead_changes_nothing(script, tmp_path, original_assets):
     compiled = tmp_path / "script.txt"
     compiled.write_text(tf.compile_script((TRACES / script).read_text()))
     for name, options in (("plain", []), ("ahead", ["--ahead"])):
         (tmp_path / name).mkdir()
         result = subprocess.run([built.program("skate_trace_main"), *options, compiled,
-                                 ROOT / "build" / "assets" / "skate", tmp_path / name],
+                                 original_assets, tmp_path / name],
                                 capture_output=True, text=True, timeout=300)
         assert result.returncode == 0, result.stderr
     for name in ("STATE.BIN", "PIX.BIN", "CHIP.BIN", "HISCORES"):

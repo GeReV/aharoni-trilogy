@@ -46,6 +46,16 @@ def test_passes_over_another_games_art(tmp_path):
     assert "../assets/manifest.jsn" in result.stderr
 
 
+def test_the_current_folder_comes_first(tmp_path):
+    game = copy_game(tmp_path / "build")
+    for folder in (tmp_path / "build/assets", tmp_path / "assets"):
+        folder.mkdir()
+        (folder / "manifest.jsn").write_text('{"game": "isle"}')
+    result = run(program=game, cwd=tmp_path)
+    assert result.returncode == 1
+    assert result.stderr.startswith("isle: assets/manifest.jsn")
+
+
 @pytest.mark.parametrize("size", [None, 0, 1000])
 def test_songs_that_are_missing_or_cut_short_are_named(tmp_path, assets, size):
     copy = tmp_path / "assets"
