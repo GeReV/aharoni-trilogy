@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "common/known_files.h"
 #include "isle/render/sheets.h"
 
 enum {
@@ -24,16 +25,11 @@ typedef enum data_file_id {
     DATA_FILE_COUNT
 } data_file_id_t;
 
-typedef struct data_file {
-    uint8_t *bytes;
-    size_t size;
-} data_file_t;
-
 typedef struct game_data {
     data_file_t files[DATA_FILE_COUNT];
 } game_data_t;
 
-/* What the results point to is in the file. Pixels are in the VGA's order: see blocks_unpack. */
+/* What the results point to is in the file. Pixels are in the VGA's order: see planes_unpack. */
 typedef struct raw_sprite {
     int dx, dy;
     int width, height;
@@ -70,9 +66,5 @@ bool blocks_font(const game_data_t *data, const uint8_t **glyphs, char *error, s
 /* Little-endian, signed. */
 int blocks_word(const uint8_t *bytes);
 int blocks_signed_byte(uint8_t byte);
-
-/* Puts pixels into rows. The file has every 4th column of all rows, from column 0, then those from column 1, and so on:
- * the VGA's four planes. */
-void blocks_unpack(const uint8_t *pixels, int width, int height, uint8_t *out, int stride);
 
 #endif

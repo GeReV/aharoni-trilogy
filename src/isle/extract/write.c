@@ -5,125 +5,31 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "common/indexed_png.h"
+#include "common/art_writer.h"
 #include "common/manifest.h"
-#include "host/files.h"
 #include "isle/render/colors.h"
 #include "third_party/cjson/cJSON.h"
 
 enum {
-    MAX_PATH_LENGTH = 512,
     MAX_FILE_NAME = 32,
     SHEET_WIDTH = 320,
     GAP = 2, /* between the sprites of a sheet */
-    PER_ROW = 16, /* tiles or glyphs */
     TRANSPARENT = 0,
     OPAQUE = -1,
     MAX_ENTRY_TEXT = 640 /* one object or side of an island, as text */
 };
 
+typedef const uint8_t (*rgb_table_t)[3];
+
 typedef struct writer {
     const game_data_t *data;
-    const char *root;
-    char *error;
-    size_t error_size;
+    art_writer_t files;
     uint8_t palettes[PALETTE_COUNT][256][3];
 } writer_t;
 
-typedef struct canvas {
-    uint8_t *pixels;
-    int width, height;
-} canvas_t;
-
-/* ---- files ---- */
-
-static bool make_path(writer_t *w, char *path, const char *file)
+static rgb_table_t colors_of(const writer_t *w, image_palette_t palette)
 {
-    int length = snprintf(path, MAX_PATH_LENGTH, "%s/%s", w->root, file);
-
-    if (length < 0 || length >= MAX_PATH_LENGTH) {
-        snprintf(w->error, w->error_size, "%s/%s: the path is too long", w->root, file);
-        return false;
-    }
-
-    return true;
-}
-
-static bool write_file(writer_t *w, const char *file, const void *bytes, size_t size)
-{
-    char path[MAX_PATH_LENGTH];
-
-    if (!make_path(w, path, file)) {
-        return false;
-    }
-
-    FILE *out = fopen(path, "wb");
-    bool written = out != NULL && fwrite(bytes, 1, size, out) == size;
-
-    if (out != NULL && fclose(out) != 0) {
-        written = false;
-    }
-
-    if (!written) {
-        snprintf(w->error, w->error_size, "cannot write %s", path);
-    }
-
-    return written;
-}
-
-static bool canvas_init(writer_t *w, canvas_t *canvas, int width, int height)
-{
-    if (width < 1 || height < 1) {
-        snprintf(w->error, w->error_size, "an image of %dx%d pixels is empty", width, height);
-        return false;
-    }
-
-    canvas->width = width;
-    canvas->height = height;
-    canvas->pixels = calloc((size_t)width, (size_t)height);
-
-    if (canvas->pixels == NULL) {
-        snprintf(w->error, w->error_size, "not enough memory for a %dx%d image", width, height);
-        return false;
-    }
-
-    return true;
-}
-
-static void canvas_put(canvas_t *canvas, int x, int y, const uint8_t *pixels, int width, int height)
-{
-    blocks_unpack(pixels, width, height, canvas->pixels + (size_t)y * (size_t)canvas->width + x, canvas->width);
-}
-
-/* Writes the canvas and frees its pixels. */
-static bool canvas_write(writer_t *w, canvas_t *canvas, const char *file, image_palette_t palette, int transparent)
-{
-    char path[MAX_PATH_LENGTH];
-    bool written = make_path(w, path, file) &&
-                   indexed_png_write(path, canvas->pixels, canvas->width, canvas->height,
-                                     (const uint8_t(*)[3])w->palettes[palette], transparent, w->error, w->error_size);
-
-    free(canvas->pixels);
-    canvas->pixels = NULL;
-    return written;
-}
-
-/* Images of one size, PER_ROW in a row. */
-static bool
-write_grid(writer_t *w, const char *file, const uint8_t *pixels, int count, int width, int height, int transparent)
-{
-    canvas_t canvas;
-
-    if (!canvas_init(w, &canvas, PER_ROW * width, (count + PER_ROW - 1) / PER_ROW * height)) {
-        return false;
-    }
-
-    for (int i = 0; i < count; i++) {
-        canvas_put(&canvas, i % PER_ROW * width, i / PER_ROW * height,
-                   pixels + (size_t)i * (size_t)width * (size_t)height, width, height);
-    }
-
-    return canvas_write(w, &canvas, file, PALETTE_GAME, transparent);
+    return (rgb_table_t)w->palettes[palette];
 }
 
 /* ---- the parts of the manifest, each with its files ---- */
@@ -160,7 +66,7 @@ static bool write_sheet(writer_t *w, sheet_id_t sheet, cJSON *sheets)
     int x = 0, y = 0, width = 0, height = 0;
     canvas_t canvas;
 
-    if (!blocks_sheet(w->data, sheet, sprites, w->error, w->error_size)) {
+    if (!blocks_sheet(w->data, sheet, sprites, w->files.error, w->files.error_size)) {
         return false;
     }
 
@@ -178,7 +84,7 @@ static bool write_sheet(writer_t *w, sheet_id_t sheet, cJSON *sheets)
         x += GAP;
     }
 
-    if (!canvas_init(w, &canvas, width, height)) {
+    if (!canvas_init(&w->files, &canvas, width, height)) {
         return false;
     }
 
@@ -191,41 +97,15 @@ static bool write_sheet(writer_t *w, sheet_id_t sheet, cJSON *sheets)
         describe_sprite(list, &sprites[i], places[i][0], places[i][1]);
     }
 
-    return canvas_write(w, &canvas, sheet_infos[sheet].file, sheet_infos[sheet].palette, TRANSPARENT);
-}
-
-/* The cells as a text of rows: two hex digits each, spaces between. */
-static bool write_cells(writer_t *w, const char *file, const raw_island_t *island)
-{
-    static const char digits[] = "0123456789abcdef";
-    size_t size = (size_t)island->width * (size_t)island->height * 3;
-    char *text = malloc(size);
-    char *out = text;
-
-    if (text == NULL) {
-        snprintf(w->error, w->error_size, "not enough memory for %s", file);
-        return false;
-    }
-
-    for (int y = 0; y < island->height; y++) {
-        for (int x = 0; x < island->width; x++) {
-            uint8_t cell = island->cells[(size_t)x * (size_t)island->height + (size_t)y];
-            *out++ = digits[cell >> 4];
-            *out++ = digits[cell & 15];
-            *out++ = (char)(x + 1 < island->width ? ' ' : '\n');
-        }
-    }
-
-    bool written = write_file(w, file, text, size);
-    free(text);
-    return written;
+    return canvas_write(&w->files, &canvas, sheet_infos[sheet].file, colors_of(w, sheet_infos[sheet].palette),
+                        TRANSPARENT);
 }
 
 static bool write_tiles(writer_t *w, cJSON *manifest)
 {
     raw_tiles_t tiles;
 
-    if (!blocks_tiles(w->data, &tiles, w->error, w->error_size)) {
+    if (!blocks_tiles(w->data, &tiles, w->files.error, w->files.error_size)) {
         return false;
     }
 
@@ -243,14 +123,15 @@ static bool write_tiles(writer_t *w, cJSON *manifest)
         cJSON_AddItemToArray(table, cJSON_CreateIntArray(numbers, TILE_ENTRY_BYTES));
     }
 
-    return write_grid(w, "tiles.png", tiles.pixels, tiles.count, TILE_SIZE, TILE_SIZE, OPAQUE);
+    return art_write_grid(&w->files, "tiles.png", tiles.pixels, tiles.count, TILE_SIZE, TILE_SIZE,
+                          colors_of(w, PALETTE_GAME), OPAQUE);
 }
 
 static bool write_font(writer_t *w, cJSON *manifest)
 {
     const uint8_t *glyphs;
 
-    if (!blocks_font(w->data, &glyphs, w->error, w->error_size)) {
+    if (!blocks_font(w->data, &glyphs, w->files.error, w->files.error_size)) {
         return false;
     }
 
@@ -258,7 +139,8 @@ static bool write_font(writer_t *w, cJSON *manifest)
     cJSON_AddStringToObject(entry, "file", "font.png");
     cJSON_AddNumberToObject(entry, "w", GLYPH_SIZE);
     cJSON_AddNumberToObject(entry, "h", GLYPH_SIZE);
-    return write_grid(w, "font.png", glyphs, GLYPH_COUNT, GLYPH_SIZE, GLYPH_SIZE, TRANSPARENT);
+    return art_write_grid(&w->files, "font.png", glyphs, GLYPH_COUNT, GLYPH_SIZE, GLYPH_SIZE,
+                          colors_of(w, PALETTE_GAME), TRANSPARENT);
 }
 
 /* ---- islands ---- */
@@ -303,7 +185,7 @@ static bool write_start(writer_t *w, const char *file, const raw_island_t *islan
     char *text = malloc((size_t)MAX_ENTRY_TEXT * ((size_t)island->object_count + 3));
 
     if (text == NULL) {
-        snprintf(w->error, w->error_size, "not enough memory for %s", file);
+        snprintf(w->files.error, w->files.error_size, "not enough memory for %s", file);
         return false;
     }
 
@@ -325,7 +207,7 @@ static bool write_start(writer_t *w, const char *file, const raw_island_t *islan
     memcpy(text + length, end, sizeof end);
     length += strlen(end);
 
-    bool written = write_file(w, file, text, length);
+    bool written = art_write_file(&w->files, file, text, length);
     free(text);
     return written;
 }
@@ -335,7 +217,7 @@ static bool write_island(writer_t *w, int index, cJSON *islands)
     char cells[MAX_FILE_NAME], start[MAX_FILE_NAME];
     raw_island_t island;
 
-    if (!blocks_island(w->data, index, &island, w->error, w->error_size)) {
+    if (!blocks_island(w->data, index, &island, w->files.error, w->files.error_size)) {
         return false;
     }
 
@@ -347,40 +229,19 @@ static bool write_island(writer_t *w, int index, cJSON *islands)
     cJSON_AddStringToObject(entry, "start", start);
     cJSON_AddNumberToObject(entry, "width", island.width);
     cJSON_AddNumberToObject(entry, "height", island.height);
-    return write_cells(w, cells, &island) && write_start(w, start, &island);
+    return art_write_cells(&w->files, cells, island.cells, island.width, island.height) &&
+           write_start(w, start, &island);
 }
 
 /* ---- the whole folder ---- */
-
-static bool write_manifest(writer_t *w, const cJSON *manifest)
-{
-    char *text = cJSON_Print(manifest);
-
-    if (text == NULL) {
-        snprintf(w->error, w->error_size, "not enough memory for " MANIFEST_NAME);
-        return false;
-    }
-
-    size_t length = strlen(text);
-    text[length] = '\n'; /* in place of the 0 */
-    bool written = write_file(w, MANIFEST_NAME, text, length + 1);
-    free(text);
-    return written;
-}
 
 static bool write_all(writer_t *w, cJSON *manifest)
 {
     static const char *const folders[] = {"sprites", "islands"};
     const data_file_t *music = &w->data->files[DATA_FILE_MUSIC];
-    char path[MAX_PATH_LENGTH];
 
     for (size_t i = 0; i < sizeof folders / sizeof folders[0]; i++) {
-        if (!make_path(w, path, folders[i])) {
-            return false;
-        }
-
-        if (!files_make_directory(path)) {
-            snprintf(w->error, w->error_size, "cannot make %s", path);
+        if (!art_make_folder(&w->files, folders[i])) {
             return false;
         }
     }
@@ -407,7 +268,7 @@ static bool write_all(writer_t *w, cJSON *manifest)
         }
     }
 
-    return write_file(w, "music.mbk", music->bytes, music->size) && write_manifest(w, manifest);
+    return art_write_file(&w->files, "music.mbk", music->bytes, music->size) && art_write_manifest(&w->files, manifest);
 }
 
 bool write_assets(const game_data_t *data, const char *root, char *error, size_t error_size)
@@ -421,9 +282,9 @@ bool write_assets(const game_data_t *data, const char *root, char *error, size_t
     }
 
     w.data = data;
-    w.root = root;
-    w.error = error;
-    w.error_size = error_size;
+    w.files.folder = root;
+    w.files.error = error;
+    w.files.error_size = error_size;
 
     for (int i = 0; i < PALETTE_COUNT; i++) {
         colors_for_images((image_palette_t)i, w.palettes[i]);

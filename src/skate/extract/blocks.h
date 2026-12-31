@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "common/known_files.h"
 #include "skate/render/sheets.h"
 
 typedef enum data_file_id {
@@ -17,16 +18,11 @@ typedef enum data_file_id {
     DATA_FILE_COUNT
 } data_file_id_t;
 
-typedef struct data_file {
-    uint8_t *bytes;
-    size_t size;
-} data_file_t;
-
 typedef struct game_data {
     data_file_t files[DATA_FILE_COUNT];
 } game_data_t;
 
-/* Pixels in the results point into the file, and are in the VGA's order: see blocks_unpack. */
+/* Pixels in the results point into the file, and are in the VGA's order: see planes_unpack. */
 typedef struct raw_sprite {
     int dx, dy;
     int width, height;
@@ -56,9 +52,5 @@ bool blocks_sheet(const game_data_t *data, sheet_id_t sheet, raw_sprite_t *sprit
 bool blocks_panel(const game_data_t *data, raw_sprite_t *panel, char *error, size_t error_size);
 bool blocks_map(const game_data_t *data, int index, raw_map_t *map, char *error, size_t error_size);
 bool blocks_font(const game_data_t *data, int index, raw_font_t *font, char *error, size_t error_size);
-
-/* Puts pixels into rows. The file has every 4th column of all rows, from column 0, then those from column 1, and so on:
- * the VGA's four planes. */
-void blocks_unpack(const uint8_t *pixels, int width, int height, uint8_t *out, int stride);
 
 #endif

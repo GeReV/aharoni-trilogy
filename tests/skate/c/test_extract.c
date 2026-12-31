@@ -70,21 +70,21 @@ static void refuses(const char *manifest, bool force, const char *why)
 static void the_manifest_tells_whose_folder_it_is(void)
 {
     CHECK(files_remove_tree(ROOT));
-    CHECK(assets_owner(ASSETS) == ASSETS_NONE);
+    CHECK(assets_owner(ASSETS) == ART_NONE);
     make_assets(NULL);
-    CHECK(assets_owner(ASSETS) == ASSETS_NONE);
+    CHECK(assets_owner(ASSETS) == ART_NONE);
     make_assets("{\"game\": \"skate\"}");
-    CHECK(assets_owner(ASSETS) == ASSETS_OURS);
+    CHECK(assets_owner(ASSETS) == ART_OURS);
     make_assets("{\"version\": 1}");
-    CHECK(assets_owner(ASSETS) == ASSETS_OTHER);
+    CHECK(assets_owner(ASSETS) == ART_OTHER);
     make_assets("{\"game\": 7}");
-    CHECK(assets_owner(ASSETS) == ASSETS_OTHER);
+    CHECK(assets_owner(ASSETS) == ART_OTHER);
     make_assets("[]");
-    CHECK(assets_owner(ASSETS) == ASSETS_OTHER);
+    CHECK(assets_owner(ASSETS) == ART_OTHER);
     make_assets("{broken");
-    CHECK(assets_owner(ASSETS) == ASSETS_UNREADABLE);
+    CHECK(assets_owner(ASSETS) == ART_UNREADABLE);
     make_assets("");
-    CHECK(assets_owner(ASSETS) == ASSETS_UNREADABLE);
+    CHECK(assets_owner(ASSETS) == ART_UNREADABLE);
 }
 
 static void folders_with_something_in_them_stay(void)
