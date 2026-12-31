@@ -6,7 +6,8 @@
 # trace_compare: report the first difference between a reference trace of Dragon Isles and the C game's trace.
 #
 # Why it exists: the C game must match the original turn by turn. A byte offset says nothing; this names the variable
-# (objects[31].x, map[72][16]), the picture's pixel, the sound call or the saved file that differs first.
+# (objects[31].x, map[72][16]), the picture's pixel, the sound call, the write to a sound chip or the saved file
+# that differs first.
 #
 # Usage: tools/isle/trace_compare REF_DIR C_DIR
 #   REF_DIR  written by tools/isle/pascal_trace     C_DIR  written by isle_trace_main
@@ -88,6 +89,19 @@ def compare_calls(ref: list[tf.Call], ours: list[tf.Call]) -> str | None:
     return None
 
 
+def describe_write(w: tf.ChipWrite) -> str:
+    return f"tick {w.tick}, {tf.CHIPS.get(w.chip, w.chip)} register {w.reg:#04x} = {w.value:#04x}"
+
+
+def compare_chips(ref: list[tf.ChipWrite], ours: list[tf.ChipWrite]) -> str | None:
+    for number, (a, b) in enumerate(zip(ref, ours), 1):
+        if a != b:
+            return f"chip write {number}: original {describe_write(a)}; C {describe_write(b)}"
+    if len(ref) != len(ours):
+        return f"chip write counts differ: original {len(ref)}, C {len(ours)}"
+    return None
+
+
 def compare_files(ref: Path, ours: Path) -> str | None:
     for name in tf.GAME_FILES:
         a, b = ((folder / name).read_bytes() if (folder / name).exists() else None for folder in (ref, ours))
@@ -110,15 +124,17 @@ def main(argv: list[str]) -> int:
         states = tf.records(ref / "STATE.BIN"), tf.records(ours / "STATE.BIN")
         dumps = tf.dumps(ref / "PIX.BIN", planar=True), tf.dumps(ours / "PIX.BIN", planar=False)
         calls = tf.calls(ref / "CALLS.BIN"), tf.calls(ours / "CALLS.BIN")
+        chips = tf.chip_writes(ref / "CHIP.BIN"), tf.chip_writes(ours / "CHIP.BIN")
         problem = (compare_states(*states) or compare_dumps(*dumps) or compare_calls(*calls)
-                   or compare_files(ref, ours))
+                   or compare_chips(*chips) or compare_files(ref, ours))
     except (OSError, ValueError) as e:
         print(f"trace_compare: {e}", file=sys.stderr)
         return 2
     if problem:
         print(problem)
         return 1
-    print(f"same: {len(states[0])} steps, {len(dumps[0])} dumps, {len(calls[0])} calls")
+    print(f"same: {len(states[0])} steps, {len(dumps[0])} dumps, {len(calls[0])} calls, "
+          f"{len(chips[0])} chip writes")
     return 0
 
 

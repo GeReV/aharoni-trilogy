@@ -274,6 +274,7 @@ void driver_init(driver_t *p, const songs_t *songs, sound_device_t device, drive
     p->adlib.write = write_adlib;
     p->adlib.context = p;
     p->tick_count = FIRST_TICK_COUNT;
+    adlib_reset(&p->adlib); /* StartUp does it, whatever the device */
 
     if (device == DEVICE_SPEAKER) {
         p->sweeping = true;
@@ -449,4 +450,37 @@ bool driver_resume_song(driver_t *p)
 
     host_unlock_sound();
     return resumed;
+}
+
+/* ---- on the host ---- */
+
+void driver_write_to_host(void *context, uint32_t tick, driver_chip_t chip, uint8_t reg, uint16_t value)
+{
+    static const host_chip_t chips[] = {HOST_CHIP_OPL2, HOST_CHIP_SPEAKER_DIVISOR, HOST_CHIP_SPEAKER_GATE,
+                                        HOST_CHIP_SPEAKER_PITCH};
+
+    (void)context;
+    (void)tick;
+
+    if (chip != DRIVER_TIMER) {
+        host_write_chip(chips[chip], reg, value);
+    }
+}
+
+static unsigned host_rate(void *context)
+{
+    return driver_ticks_per_second(context);
+}
+
+static void host_tick(void *context)
+{
+    driver_tick(context);
+}
+
+void driver_run_on_host(driver_t *p)
+{
+    static host_sound_driver_t driver = {host_rate, host_tick, NULL};
+
+    driver.context = p;
+    host_start_sound_driver(&driver);
 }

@@ -1,9 +1,10 @@
 """Layout of a Dragon Isles trace, and the scripts that make one.
 
-A trace is three files, and the game's own that it left. STATE.BIN: one record per step, that is per wait, the original
+A trace is four files, and the game's own that it left. STATE.BIN: one record per step, that is per wait, the original
 game's memory as the instrumented Pascal copy writes it (tools/isle/pascal_ref/TRACE.INC); the C game writes the same
 bytes (tests/isle/c/trace_record.c). PIX.BIN: dumps of both pages and the palette. CALLS.BIN: every call of the sound unit
-that the player would hear, with its step.
+that the player would hear, with its step. CHIP.BIN: every write to the sound chips, with the timer's tick; 10 ticks pass
+at each step.
 
 Scripts are written for people (tests/isle/traces/README.md) and compiled by compile_script into lines of numbers, which
 is what both games read.
@@ -16,6 +17,8 @@ PLANE_BYTES = PAGE_PIXELS // 4
 PALETTE_BYTES = 768
 DUMP_SIZE = 1 + 2 * PAGE_PIXELS + PALETTE_BYTES
 CALL_SIZE = 8
+CHIP_WRITE_SIZE = 8
+CHIPS = {0: "OPL2", 1: "speaker divisor", 2: "speaker gate", 3: "speaker pitch", 4: "timer"}
 CALLS = {0: "PlayTrack", 1: "PlayEffect", 2: "PlayTune", 3: "StopTune", 4: "ToggleMusic"}
 GAME_FILES = ("SCORE.DAT", *(f"SLOT{n}.SAV" for n in range(1, 6)))
 MAP_CELLS = 6000
@@ -190,6 +193,19 @@ def calls(path: Path) -> list[Call]:
     return [Call(int.from_bytes(c[:4], "little"), c[4], (c[5], c[6], c[7])) for c in _chunks(path, CALL_SIZE)]
 
 
+@dataclass(frozen=True)
+class ChipWrite:
+    tick: int
+    chip: int
+    reg: int
+    value: int
+
+
+def chip_writes(path: Path) -> list[ChipWrite]:
+    return [ChipWrite(int.from_bytes(c[:4], "little"), c[4], c[5], int.from_bytes(c[6:], "little"))
+            for c in _chunks(path, CHIP_WRITE_SIZE)]
+
+
 # Scripts
 HEADER = {"seed": 1, "card": 0, "hebrew": 0, "mouse": 0, "detail": 3, "fast": 0, "intro": 0, "island": 0, "race": 1,
           "flag": 0, "still": 0, "peaceful": 0}
@@ -204,7 +220,7 @@ COMMANDS = {"D": [_SCAN], "U": [_SCAN], "W": [_SCAN], "M": [_WORD, _WORD], "B": 
 SETTINGS = {"money": (1, [_SIDE, _MONEY]), "level": (2, [(1, 10)]), "turn": (3, [_WORD]), "attack": (4, [_WORD]),
             "years": (5, [_WORD]), "fights": (6, [_WORD, _WORD]), "place": (7, [_OBJECT, _WORD, _WORD]),
             "hp": (8, [_OBJECT, _WORD]), "strength": (9, [_OBJECT, _WORD]), "dragon": (10, [_SIDE, _WORD, _WORD]),
-            "score": (11, [(0, 2**30)])}
+            "score": (11, [(0, 2**30)]), "music": (12, [(0, 1)])}
 
 
 def _numbers(words: list[str], ranges: list[tuple[int, int]]) -> list[int]:

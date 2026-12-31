@@ -327,15 +327,15 @@ static void a_ram_leaves_its_tower(way_t way)
 
 static bool a_tune_plays(void)
 {
-    g.sound.tick_enabled = 0;
+    driver_stop_tune(&small_driver);
     sound_play_tune(&g, 1);
-    return g.sound.tick_enabled != 0;
+    return sound_is_playing(&g);
 }
 
 static void the_speaker_begins_with_music(way_t way)
 {
     start(way);
-    sound_init(&g.sound, DEVICE_SPEAKER);
+    sound_init(&g.sound, &small_driver, NULL, DEVICE_SPEAKER, NULL, NULL);
     CHECK(a_tune_plays() == (way == REPAIRED));
     sound_toggle_music(&g);
     CHECK(a_tune_plays() == (way != REPAIRED));

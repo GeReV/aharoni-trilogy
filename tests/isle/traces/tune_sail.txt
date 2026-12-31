@@ -1,0 +1,50 @@
+# The speaker's tune of the ships between two islands: its music is switched on, off and on again in the options.
+island 3
+race 2
+flag 3
+seed 113
+fast
+hebrew
+card speaker
+1 W 1
+10 W 80
+10 W 80
+10 W 80
+10 W 28
+10 D 24
+11 U 24
+18 W 80
+18 W 80
+18 W 80
+18 W 28
+18 D 24
+19 U 24
+26 W 80
+26 W 80
+26 W 80
+26 W 28
+26 D 24
+27 U 24
+30 S fights 3 1
+30 S years 120
+30 S score 1234
+40 W 1
+40 W 28
+40 D 9
+42 U 9
+43 P
+140 P
+540 W 1
+540 D 88
+542 U 88
+580 D 88
+582 U 88
+620 D 88
+622 U 88
+660 D 88
+662 U 88
+700 D 88
+702 U 88
+740 D 88
+742 U 88
+1500 E

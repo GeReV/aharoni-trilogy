@@ -38,6 +38,7 @@ class Seen:
     windows: set = field(default_factory=set)
     built: set = field(default_factory=set)
     calls: set = field(default_factory=set)
+    sounds: set = field(default_factory=set)
 
 
 def play(script, folder, assets):
@@ -53,6 +54,7 @@ def play(script, folder, assets):
     assert result.returncode == 0, f"{script.name}: {result.stderr}"
     settings = dict(zip(tf.HEADER, text.splitlines()[0].split()))
     seen = look(out, settings["hebrew"] == "1", settings["mouse"] == "1")
+    look_at_sounds(seen, out, "speaker" if settings["card"] == "1" else "AdLib")
     shutil.rmtree(out)  # all of them together are gigabytes
     return seen
 
@@ -82,6 +84,28 @@ def look(out, hebrew, mouse):
     return seen
 
 
+def look_at_sounds(seen, out, card):
+    """What the player would hear: the calls of the sound unit that the card and the switches let through."""
+    data = (out / "STATE.BIN").read_bytes()
+    music, playing = ([bool(b) for b in data[FIELDS[name].offset::tf.RECORD_SIZE]] for name in ("music_on", "tick_enabled"))
+    for one in tf.calls(out / "CALLS.BIN"):
+        name, (number, second, third) = tf.CALLS[one.number], one.arguments
+        # the records before and after the call: it was made between them
+        before, after = max(one.step - 1, 0), min(one.step, len(music) - 1)
+        if name == "PlayEffect" and (card == "AdLib" or second + 256 * third > 80):
+            seen.sounds.add(f"effect {number} on the {card}")
+        elif name == "PlayTune" and card == "speaker" and music[before]:
+            seen.sounds.add(f"tune {number}")
+        elif name == "StopTune" and card == "speaker" and playing[before]:
+            seen.sounds.add("a tune that is stopped")
+        elif name == "PlayTrack" and card == "AdLib" and music[before]:
+            seen.sounds.add(f"track {number}")
+            if one.step > 0 and not playing[before] and (second, third) == (1, 0):
+                seen.sounds.add("an island's song that ends and starts again")
+        elif name == "ToggleMusic":
+            seen.sounds.add(f"music switched {'on' if music[after] else 'off'} with the {card}")
+
+
 def look_at_object(seen, kinds, owners, orders, modes, real_kinds, trained):
     seen.values["kind"] |= set(kinds)
     seen.values["order"] |= set(orders)
@@ -106,6 +130,7 @@ def seen(tmp_path_factory, assets):
             total.windows |= one.windows
             total.built |= one.built
             total.calls |= one.calls
+            total.sounds |= one.sounds
     return total
 
 
@@ -129,9 +154,11 @@ def wanted(seen):
             yield f"the computer trains {KIND_NAMES[kind]}", kind in v["plan.want_unit"]
     yield from ((f"result {n}", n in v["island_result"]) for n in range(5))
     yield from ((f"dragon {side} beaten", 2 in v[f"dragons[{side}].state"]) for side in (0, 1))
-    yield from ((f"effect {n}", (1, n) in seen.calls) for n in (0, 1, 4, 5, 6, 7, 9, 10))
-    yield from ((f"track {n}", (0, n) in seen.calls) for n in range(6))
-    yield from ((f"tune {n}", (2, n) in seen.calls) for n in (1, 2, 3))
+    sounds = [f"effect {n} on the {card}" for n in (0, 1, 4, 5, 6, 7, 9, 10) for card in ("AdLib", "speaker")]
+    sounds += [*(f"track {n}" for n in range(6)), *(f"tune {n}" for n in (1, 2, 3)), "a tune that is stopped"]
+    sounds += ["an island's song that ends and starts again"]
+    sounds += [f"music switched {state} with the {card}" for state in ("on", "off") for card in ("AdLib", "speaker")]
+    yield from ((name, name in seen.sounds) for name in sounds)
     yield from ((f"detail level {n}", n in v["detail_level"]) for n in (1, 2, 3))
     for name, corner in WINDOWS.items():
         for hebrew in (False, True):

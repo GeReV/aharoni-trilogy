@@ -2,7 +2,8 @@
   described by tools/isle/trace_format.py. It has no variables of its own: see KBD.PAS. }
 
 {$F+}
-{ Called wherever the original waits. Place: 0 WaitSpeed, 1 WaitTwoTicks, 2 WaitTick, 3 a choice of the player. }
+{ Called wherever the original waits, and lets 10 ticks of the timer pass there. Place: 0 WaitSpeed, 1 WaitTwoTicks,
+  2 WaitTick, 3 a choice of the player. }
 procedure trace_Step(Place: Byte);
 var
   Cmd: Char;
@@ -33,6 +34,7 @@ begin
   if Place = 3 then
     Kbd.DumpPages(ShownPageNo);
 
+  Sound.Ticks(10);
   Kbd.NextStep;
 
   while Kbd.NextCommand(Cmd, A, B, C, D) do
@@ -73,6 +75,7 @@ begin
               Dragons[B].Y := D;
             end;
           11: Settings.Score := B;
+          12: Sound.MusicOn := B <> 0;
         end;
 
       'E':

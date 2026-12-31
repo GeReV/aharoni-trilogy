@@ -65,6 +65,7 @@ static void look_at_island(game_t *g, void *context)
         return;
     }
 
+    CHECK(headless_has_sound_driver() && g->sound.tune == 0); /* no scene's tune is left for F7 */
     CHECK(g->settings.difficulty == expected);
     CHECK(g->settings.enemy_bonus == 20 * expected); /* 64ths of a dollar more a turn for the computer */
 
@@ -101,6 +102,7 @@ static void play(const assets_t *assets, bool original, bool no_fixes, int diffi
     islands = choices = 0;
     CHECK(game_run(assets, &options) == 0);
     CHECK(islands == 1);
+    CHECK(!headless_has_sound_driver() && headless_sound_lock_depth() == 0);
 }
 
 int main(int argc, char **argv)

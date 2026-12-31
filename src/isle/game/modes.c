@@ -48,12 +48,14 @@ bool modes_take_key(game_t *g, const host_event_t *event)
         return false;
     }
 
-    if (event->type != HOST_EVENT_KEY_DOWN || event->scan_code == SC_F7) {
+    if (event->type != HOST_EVENT_KEY_DOWN) {
         return true;
     }
 
     if (event->scan_code == SC_F9) {
         sign = switch_mode(&g->modes);
+    } else if (event->scan_code == SC_F7) {
+        sign = sound_switch_device(g);
     } else if (g->modes.original) {
         sign = "ORIGINAL";
     } else {

@@ -47,11 +47,16 @@ def call(step, number, a=0, b=0, c=0):
     return step.to_bytes(4, "little") + bytes([number, a, b, c])
 
 
-def write_trace(folder, records, dumps=(), calls=b"", files=None):
+def chip_write(tick, chip, reg, value):
+    return tick.to_bytes(4, "little") + bytes([chip, reg]) + value.to_bytes(2, "little")
+
+
+def write_trace(folder, records, dumps=(), calls=b"", files=None, chips=b""):
     folder.mkdir()
     (folder / "STATE.BIN").write_bytes(b"".join(records))
     (folder / "PIX.BIN").write_bytes(b"".join(dumps))
     (folder / "CALLS.BIN").write_bytes(calls)
+    (folder / "CHIP.BIN").write_bytes(chips)
     for name, data in (files or {}).items():
         (folder / name).write_bytes(data)
     return folder
@@ -98,6 +103,19 @@ def test_compare_reports_a_call(tmp_path):
     assert code == 1 and "call 2" in printed and "PlayEffect" in printed
 
 
+def test_compare_reports_a_chip_write(tmp_path):
+    same = chip_write(3, 4, 0, 12429)
+    code, printed = compare(tmp_path, {"records": [record()], "chips": same + chip_write(7, 0, 0xB0, 0x31)},
+                            {"records": [record()], "chips": same + chip_write(7, 0, 0xB0, 0x20)})
+    assert code == 1
+    assert "chip write 2" in printed and "tick 7" in printed and "0xb0 = 0x31" in printed and "0xb0 = 0x20" in printed
+
+
+def test_compare_notices_a_missing_chip_write(tmp_path):
+    code, printed = compare(tmp_path, {"records": [record()], "chips": chip_write(1, 2, 0, 3)}, {"records": [record()]})
+    assert code == 1 and "chip write counts differ" in printed
+
+
 @pytest.mark.parametrize("ours", [{}, {"SLOT2.SAV": b"abd"}, {"SLOT2.SAV": b"abcd"}])
 def test_compare_reports_a_file(tmp_path, ours):
     code, printed = compare(tmp_path, {"records": [record()], "files": {"SLOT2.SAV": b"abc"}},
@@ -112,7 +130,7 @@ def test_compare_ignores_what_is_not_compared(tmp_path):
         tmp_path, {"records": [record(**ignored)], "dumps": [page_dump(planar=True)], "calls": call(1, 0)},
         {"records": [record()], "dumps": [page_dump()], "calls": call(1, 0)})
     assert code == 0, printed
-    assert printed.strip() == "same: 1 steps, 1 dumps, 1 calls"
+    assert printed.strip() == "same: 1 steps, 1 dumps, 1 calls, 0 chip writes"
 
 
 def test_mask_covers_what_is_compared():
@@ -197,7 +215,7 @@ def test_reference_is_deterministic(tmp_path):
         out = tmp_path / cycles
         result = run_tool("pascal_trace", TRACES / "idle1.txt", "--out", out, "--no-cache", "--cycles", cycles)
         assert result.returncode == 0, result.stderr
-        results.append([(out / name).read_bytes() for name in ("STATE.BIN", "PIX.BIN", "CALLS.BIN")])
+        results.append([(out / name).read_bytes() for name in ("STATE.BIN", "PIX.BIN", "CALLS.BIN", "CHIP.BIN")])
     assert results[0] == results[1]
     last = tf.records(tmp_path / "max" / "STATE.BIN")[-1]
     fields = {f.name: f for f in tf.fields()}
@@ -304,6 +322,6 @@ def test_looking_ahead_changes_nothing(script, tmp_path, assets):
 def test_the_improved_game_without_repairs_has_the_originals_rules(script, tmp_path, assets):
     plain = play(TRACES / script, assets, tmp_path / "plain")
     improved = play(TRACES / script, assets, tmp_path / "improved", "--improved")
-    assert_same_files(plain, improved, ["STATE.BIN", "CALLS.BIN", "*.DAT", "*.SAV"])
+    assert_same_files(plain, improved, ["STATE.BIN", "CALLS.BIN", "CHIP.BIN", "*.DAT", "*.SAV"])
     shutil.rmtree(plain)
     shutil.rmtree(improved)

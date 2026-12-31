@@ -17,6 +17,7 @@ enum {
     MAX_ANSWERS = 256,
     MAX_UNANSWERED = 60,
     PATH_SIZE = 1024,
+    TICKS_PER_STEP = 10, /* of the timer */
     SLOTS = 5
 };
 
@@ -31,9 +32,10 @@ typedef struct command {
 } command_t;
 
 typedef struct runner {
-    FILE *script, *state, *pixels, *calls;
+    FILE *script, *state, *pixels, *calls, *chips;
     const char *folder;
     script_settings_t settings;
+    songs_t songs;
     long step;
     command_t next;
     bool has_next;
@@ -57,7 +59,7 @@ static void print_usage(FILE *out)
           "  --repaired    the same with the repairs, so the rules are no longer the original's\n"
           "  SCRIPT        as compile_script in tools/isle/trace_format.py makes it\n"
           "  ASSETS        the folder with the extracted art\n"
-          "  OUT_DIR       a folder for STATE.BIN, PIX.BIN, CALLS.BIN, SCORE.DAT and SLOT?.SAV\n"
+          "  OUT_DIR       a folder for STATE.BIN, PIX.BIN, CALLS.BIN, CHIP.BIN, SCORE.DAT and SLOT?.SAV\n"
           "  FILES_FOLDER  SCORE.DAT and SLOT?.SAV to start with (default: none)\n",
           out);
 }
@@ -156,7 +158,8 @@ static void finish(void)
         fail("the game looked outside of its tables");
     }
 
-    if (fclose(runner.state) != 0 || fclose(runner.pixels) != 0 || fclose(runner.calls) != 0) {
+    if (fclose(runner.state) != 0 || fclose(runner.pixels) != 0 || fclose(runner.calls) != 0 ||
+        fclose(runner.chips) != 0) {
         fail("cannot finish the trace's files");
     }
 
@@ -209,6 +212,23 @@ static void write_call(game_t *g, sound_call_t call, int a, int b, int c, void *
     bytes[6] = (uint8_t)b;
     bytes[7] = (uint8_t)c;
     write_bytes(runner.calls, bytes, sizeof bytes);
+}
+
+static void write_chip(void *context, uint32_t tick, driver_chip_t chip, uint8_t reg, uint16_t value)
+{
+    uint8_t bytes[8];
+
+    (void)context;
+
+    for (int i = 0; i < 4; i++) {
+        bytes[i] = (uint8_t)(tick >> (8 * i));
+    }
+
+    bytes[4] = (uint8_t)chip;
+    bytes[5] = reg;
+    bytes[6] = (uint8_t)value;
+    bytes[7] = (uint8_t)(value >> 8);
+    write_bytes(runner.chips, bytes, sizeof bytes);
 }
 
 /* ---- the script ---- */
@@ -375,6 +395,9 @@ static void set_value(game_t *g, const command_t *c)
     case 11:
         g->settings.score = (int32_t)c->b;
         break;
+    case 12:
+        g->sound.music_on = c->b != 0;
+        break;
     default:
         fail("the script sets something unknown");
     }
@@ -489,6 +512,10 @@ static void before_input(game_t *g, void *context)
 
     (void)context;
 
+    if (g->sound.tune != 0) {
+        fail("a scene has left its tune"); /* which F7 would start on the island */
+    }
+
     if (!runner.has_promise) {
         return;
     }
@@ -519,6 +546,10 @@ static void step(game_t *g, game_place_t place, void *context)
 
     if (place == PLACE_CHOICE) {
         dump_pages(g);
+    }
+
+    for (int i = 0; i < TICKS_PER_STEP; i++) {
+        driver_tick(g->sound.driver);
     }
 
     runner.step++;
@@ -573,6 +604,8 @@ static void set_options(game_options_t *options)
     options->skip_intro = s->intro == 0;
     options->original = !runner.improved;
     options->no_fixes = !runner.repaired;
+    options->songs = &runner.songs;
+    options->write_chip = write_chip;
     options->hooks.step = step;
     options->hooks.call = write_call;
     options->hooks.before_input = before_input;
@@ -629,10 +662,15 @@ int main(int argc, char **argv)
         fail(error);
     }
 
+    if (!songs_load(&runner.songs, argv[2], error, sizeof error)) {
+        fail(error);
+    }
+
     put_start_files(argc == 5 ? argv[4] : NULL);
     runner.state = open_result("STATE.BIN");
     runner.pixels = open_result("PIX.BIN");
     runner.calls = open_result("CALLS.BIN");
+    runner.chips = open_result("CHIP.BIN");
     host_set_picture_size(SCREEN_W, SCREEN_H);
     headless_set_mouse(runner.settings.mouse != 0);
     set_options(&options);

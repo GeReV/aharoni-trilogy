@@ -21,6 +21,8 @@ var
   { called wherever the game would wait; Place: 0 to 2 for the clock, 3 for a choice of the player }
   StepHook: procedure(Place: Byte);
   Step: LongInt;
+  { of the timer, since the start }
+  TickNumber: LongInt;
   StateFile: file;
 
 function KeyWaiting: Boolean;
@@ -41,6 +43,9 @@ procedure Answer;
 { The shown page's number, both pages' four planes, and the palette, to PIX.BIN. }
 procedure DumpPages(Shown: Byte);
 procedure LogCall(Call, A, B, C: Byte);
+{ In place of a write to a sound chip: 0 the AdLib, 1 the speaker's divisor, 2 its gate, 3 its divisor while the wave goes
+  on, 4 the timer's divisor. }
+procedure LogChip(Chip, Reg: Byte; Value: Word);
 procedure OpenFiles;
 procedure CloseFiles;
 
@@ -65,7 +70,7 @@ var
   AnswerRead, AnswerWrite: Byte;
   Unanswered: Integer;
   Script: Text;
-  PixFile, CallFile: file;
+  PixFile, CallFile, ChipFile: file;
   NextAt: LongInt;
   NextCmd: Char;
   Arg: array[1..4] of LongInt;
@@ -364,6 +369,14 @@ begin
   BlockWrite(CallFile, C, 1);
 end;
 
+procedure LogChip(Chip, Reg: Byte; Value: Word);
+begin
+  BlockWrite(ChipFile, TickNumber, 4);
+  BlockWrite(ChipFile, Chip, 1);
+  BlockWrite(ChipFile, Reg, 1);
+  BlockWrite(ChipFile, Value, 2);
+end;
+
 procedure OpenFiles;
 begin
   Assign(StateFile, 'STATE.BIN');
@@ -372,6 +385,8 @@ begin
   Rewrite(PixFile, 1);
   Assign(CallFile, 'CALLS.BIN');
   Rewrite(CallFile, 1);
+  Assign(ChipFile, 'CHIP.BIN');
+  Rewrite(ChipFile, 1);
 end;
 
 procedure CloseFiles;
@@ -379,12 +394,14 @@ begin
   System.Close(StateFile);
   System.Close(PixFile);
   System.Close(CallFile);
+  System.Close(ChipFile);
   System.Close(Output);
 end;
 
 begin
   Install;
   Step := 0;
+  TickNumber := 0;
   MouseX := 320;
   MouseY := 96;
   Buttons := 0;

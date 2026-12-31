@@ -85,8 +85,13 @@ typedef struct driver {
     uint16_t paused_tick_count;
 } driver_t;
 
-/* The songs are used, not owned. snd_Init, ISLE 22ef:0d57 */
+/* The songs are used, not owned. StartUp's part of it, and snd_Init, ISLE 22ef:0d57 */
 void driver_init(driver_t *p, const songs_t *songs, sound_device_t device, driver_writer_t write, void *context);
+
+/* The host's ticks run it from now on, until host_stop_sound_driver; what it writes goes to the host's chips if it gets
+ * driver_write_to_host. There is one at a time. */
+void driver_run_on_host(driver_t *p);
+void driver_write_to_host(void *context, uint32_t tick, driver_chip_t chip, uint8_t reg, uint16_t value);
 
 /* Silences the device. snd_Close, ISLE 22ef:0dbe */
 void driver_close(driver_t *p);

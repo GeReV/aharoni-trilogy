@@ -268,7 +268,7 @@ void play_island(game_t *g, bool loaded)
     while (g->island_result == RESULT_NONE) {
         turn_begin(g);
 
-        if (g->sound.tick_enabled == 0) {
+        if (!sound_is_playing(g)) {
             sound_play_track(g, g->settings.song1, true, false);
         }
 
@@ -517,6 +517,19 @@ static void set_language(game_t *g, language_t language)
     }
 }
 
+static void start_sound(game_t *g, const game_options_t *options)
+{
+    static driver_t driver;
+    sound_device_t device = options->speaker ? DEVICE_SPEAKER : DEVICE_ADLIB;
+
+    if (options->write_chip != NULL) {
+        sound_init(&g->sound, &driver, options->songs, device, options->write_chip, options->write_context);
+        return;
+    }
+
+    sound_start(&g->sound, &driver, options->songs, device);
+}
+
 static void start(game_t *g, const assets_t *assets, const game_options_t *options)
 {
     memset(g, 0, sizeof *g);
@@ -537,7 +550,7 @@ static void start(game_t *g, const assets_t *assets, const game_options_t *optio
     render_init(&g->renderer);
     colors_init(&g->colors);
     motion_set_frame_rate(g, g->modes.fps);
-    sound_init(&g->sound, options->speaker ? DEVICE_SPEAKER : DEVICE_ADLIB);
+    start_sound(g, options);
     g->sound.effects_on = true;
     set_language(g, options->hebrew ? HEBREW : ENGLISH);
     results_load_scores(g);
@@ -552,6 +565,7 @@ int game_run(const assets_t *assets, const game_options_t *options)
     start(g, assets, options);
 
     if (!images_init(&g->images, assets, error, sizeof error)) {
+        sound_close(g);
         host_show_error(error);
         return 1;
     }
@@ -566,6 +580,7 @@ int game_run(const assets_t *assets, const game_options_t *options)
         main_menu(g);
     }
 
+    sound_close(g);
     images_free(&g->images);
     host_set_mouse_mode(HOST_MOUSE_OFF);
     return 0;

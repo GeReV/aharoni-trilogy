@@ -1,5 +1,5 @@
-/* sound.h: what the game asks of the sound unit, and what it reads back from it. Silent until stage 4: no tick runs, so a
- * track never ends. */
+/* sound.h: what the game asks of the sound unit, and what it reads back from it: the switches of the music and the effects,
+ * and the one effect of a turn. driver.h makes the sounds. The game that is looked ahead to asks for nothing. */
 #ifndef ISLE_GAME_SOUND_H
 #define ISLE_GAME_SOUND_H
 
@@ -35,11 +35,33 @@ typedef struct sound {
     int16_t track; /* the last one asked for */
     bool music_on, effects_on;
     bool music_chosen; /* the player has switched it */
-    int16_t tick_enabled; /* 0: what played has ended */
+
+    /* for sound_switch_device */
+    bool has_track; /* one was asked for */
+    bool again; /* track goes on for ever */
+    int song; /* the track that the AdLib plays, or played last */
+    int tune; /* the speaker's of the present scene; 0: none */
+
+    bool on_host;
+    driver_t *driver; /* not part of the game, which is copied to look ahead */
 } sound_t;
 
-/* snd_Init, ISLE 22ef:0d57 */
-void sound_init(sound_t *s, sound_device_t device);
+/* Starts the driver, whose writes to the chips go to write. The songs may be NULL. snd_Init, ISLE 22ef:0d57 */
+void sound_init(sound_t *s,
+                driver_t *driver,
+                const songs_t *songs,
+                sound_device_t device,
+                driver_writer_t write,
+                void *context);
+
+/* The same on the host's chips and with its ticks, until sound_close. */
+void sound_start(sound_t *s, driver_t *driver, const songs_t *songs, sound_device_t device);
+
+/* Silences the host's chips. Harmless when sound_start was not called. snd_Close, ISLE 22ef:0dbe */
+void sound_close(game_t *g);
+
+/* TickEnabled. False when what played has ended. */
+bool sound_is_playing(const game_t *g);
 
 /* Does nothing if the track is on already, unless "force" is set. snd_PlayTrack, ISLE 22ef:0cee */
 void sound_play_track(game_t *g, int track, bool force, bool again);
@@ -55,6 +77,10 @@ void sound_stop_tune(game_t *g);
 
 /* snd_ToggleMusic, ISLE 22ef:0d23 */
 void sound_toggle_music(game_t *g);
+
+/* From one card to the other, which the original cannot do. The AdLib's song goes on where it was if the game still wants it;
+ * what the game has asked for meanwhile begins. Returns the sign that says which card it is. */
+const char *sound_switch_device(game_t *g);
 
 /* ---- the one effect that is played in a turn ---- */
 

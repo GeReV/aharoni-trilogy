@@ -9,6 +9,10 @@
 #include "isle/game/window.h"
 #include "tests/isle/c/small_game.h"
 
+enum {
+    KEY_ON = 0x20 /* in the AdLib's registers B0h to B8h */
+};
+
 static uint32_t turns_take(int turns)
 {
     uint32_t before;
@@ -112,7 +116,8 @@ static void keys_change_the_modes(void)
     CHECK(strcmp(sign_of(SC_F8), "SMOOTH OFF") == 0 && !modes_is_smooth(&g) && modes_has_repairs(&g));
     CHECK(strcmp(sign_of(SC_F6), "60 FPS") == 0 && g.modes.fps == 60);
     CHECK(strcmp(sign_of(SC_F5), "FIXES OFF") == 0 && !modes_has_repairs(&g));
-    CHECK(strcmp(sign_of(SC_F7), "") == 0);
+    CHECK(strcmp(sign_of(SC_F7), "SPEAKER") == 0);
+    CHECK(strcmp(sign_of(SC_F7), "ADLIB") == 0);
 
     modes_t changed = g.modes;
 
@@ -234,9 +239,53 @@ static void hooks_take_the_place_of_time(void)
 
 /* ---- closing the window during a wait ---- */
 
+static uint16_t last_keys[ADLIB_VOICES];
+
+static void on_chip_write(host_chip_t chip, uint8_t reg, uint16_t value)
+{
+    if (chip == HOST_CHIP_OPL2 && reg >= 0xB0 && reg < 0xB0 + ADLIB_VOICES) {
+        last_keys[reg - 0xB0] = value;
+    }
+}
+
+/* A long note of the music, and an effect. */
+static void play_something(void)
+{
+    static const uint8_t events[] = {0, 0, 0x00, 57, 128, 255, 255, 0x30, 0, 0};
+    static songs_t songs;
+
+    songs.count = 1;
+    songs.tracks[0].events = events;
+    songs.tracks[0].event_count = 2;
+    headless_on_chip_write(on_chip_write);
+    sound_start(&g.sound, &small_driver, &songs, DEVICE_ADLIB);
+    sound_play_track(&g, 0, true, true);
+    sound_play_effect(&g, EFFECT_BLOW, 100);
+    headless_advance(20);
+
+    if ((last_keys[0] & KEY_ON) == 0 || (last_keys[ADLIB_EFFECT_VOICE] & KEY_ON) == 0) {
+        exit(6);
+    }
+}
+
+static void check_silence(void)
+{
+    if (headless_has_sound_driver() || headless_sound_lock_depth() != 0) {
+        _Exit(7);
+    }
+
+    for (int i = 0; i < ADLIB_VOICES; i++) {
+        if ((last_keys[i] & KEY_ON) != 0) {
+            _Exit(8);
+        }
+    }
+}
+
 /* Runs last of all at exit. */
 static void check_shutdown(void)
 {
+    check_silence();
+
     if (headless_shutdown_count() != 1 || headless_mouse_mode() != HOST_MOUSE_OFF) {
         _Exit(3);
     }
@@ -298,6 +347,7 @@ static int run_child(const char *name)
 {
     atexit(check_shutdown);
     small_game_start(true);
+    play_something();
     host_set_mouse_mode(HOST_MOUSE_MOTION);
     headless_push(HOST_EVENT_QUIT, 0, 40);
 

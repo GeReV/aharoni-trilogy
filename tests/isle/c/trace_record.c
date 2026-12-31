@@ -247,7 +247,7 @@ static void put_rest(record_t *r, const game_t *g)
     put8(r, g->sound.music_on);
     put8(r, g->sound.effects_on);
     put8(r, g->sound.device);
-    put16(r, g->sound.tick_enabled);
+    put16(r, sound_is_playing(g));
     put8(r, g->language);
     put8(r, g->detail_level);
     put16(r, g->cheat_level);

@@ -7,11 +7,11 @@
 #
 # Why it exists: the C game must match the original exactly. This builds a copy of the Pascal sources from
 # dragonisles-decomp, in this project's build/ folder, whose keys and mouse come from a script, whose random seed is
-# fixed, which never waits for the clock, and which has no sound but notes what it would play. It runs unattended in
-# DOSBox-X. dragonisles-decomp itself is only read.
+# fixed, which never waits for the clock, and whose writes to the sound chips go to a file, with a fixed number of the
+# timer's ticks at every wait. It runs unattended in DOSBox-X. dragonisles-decomp itself is only read.
 #
 # Usage: tools/isle/pascal_trace SCRIPT --out DIR [--files FOLDER] [--no-cache] [--cycles N]
-#   Writes STATE.BIN, PIX.BIN, CALLS.BIN and the game's SCORE.DAT and SLOT?.SAV into DIR (tools/isle/trace_format.py).
+#   Writes STATE.BIN, PIX.BIN, CALLS.BIN, CHIP.BIN and the game's SCORE.DAT and SLOT?.SAV into DIR (tools/isle/trace_format.py).
 #   --files FOLDER  SCORE.DAT and SLOT?.SAV to start with (default: none)
 #   --no-cache      run even if build/traces/isle/ref/ has this result already
 #   --cycles N      DOSBox-X's speed (default max); the result must not depend on it
@@ -41,10 +41,98 @@ CACHE = ROOT / "build" / "traces" / "isle" / "ref"
 SOURCES = ["ISLE.PAS", "MAIN1.INC", "MAIN2.INC", "MAIN3.INC", "MAIN4.INC", "ENGINE.PAS", "SCREENS.PAS", "UNIT4.PAS",
            "LANG.PAS", "SOUND.PAS", "MOUSE.PAS", "KBD.PAS", "VGA.PAS"]
 RUN_SECONDS = 500
-RESULTS = ("STATE.BIN", "PIX.BIN", "CALLS.BIN")
+RESULTS = ("STATE.BIN", "PIX.BIN", "CALLS.BIN", "CHIP.BIN")
 
 STUBS = "".join(f"procedure {head};\nbegin\nend;\n\n" for head in
-                ("SetPit", "TimerSetRate(Divisor: Word)", "TimerInstall", "TimerRemove", "Int8Handler"))
+                ("SetPit", "TimerInstall", "TimerRemove", "Int8Handler"))
+CHIP_WRITES = """var
+  Port61: Byte;                                 { what the speaker's gate would hold }
+
+procedure TimerSetRate(Divisor: Word);
+begin
+  Kbd.LogChip(4, 0, Divisor);
+end;
+
+{ In place of an OUT to the speaker's gate. }
+procedure PutGate(Value: Byte);
+begin
+  Port61 := Value;
+  Kbd.LogChip(2, 0, Value);
+end;
+
+"""
+# In place of WriteAdLib. SetInstrument's assembler relies on BX and SI, which the original keeps, and it hands back AX and
+# DX swapped.
+ADLIB_WRITE = """procedure WriteAdLib(Reg, Value: Word); assembler;
+asm
+        push    ax
+        push    dx
+        pushf
+        push    bx
+        push    cx
+        push    si
+        push    di
+        push    es
+        xor     ax,ax
+        push    ax
+        mov     ax,Reg
+        xor     ah,ah
+        push    ax
+        mov     ax,Value
+        xor     ah,ah
+        push    ax
+        call    Kbd.LogChip
+        pop     es
+        pop     di
+        pop     si
+        pop     cx
+        pop     bx
+        popf
+        mov     ax,Value
+        or      ch,ah
+        pop     ax
+        pop     dx
+end;
+"""
+TICKS = """{ What TIMER.ASM's INT 8 handler does with N ticks of the timer. }
+procedure Ticks(N: Word);
+var
+  R: Word;
+  Done: Boolean;
+begin
+  while N > 0 do
+  begin
+    Dec(N);
+    Inc(Kbd.TickNumber);
+
+    if TickEnabled <> 0 then
+    begin
+      Dec(TickCount);
+
+      if TickCount = 0 then
+      begin
+        Done := False;
+
+        repeat
+          asm
+            call MusicTick
+            mov R,ax
+          end;
+
+          if Word(0 - TickCount) < R then
+          begin
+            Inc(TickCount, R);
+            Done := True;
+          end
+          else
+            TickCount := 0;
+        until Done;
+      end;
+    end;
+  end;
+end;
+
+"""
 CHOICE_LOOP = "  repeat\n    if KeyWaiting then\n    begin\n      ReadKey;\n"
 
 
@@ -104,9 +192,19 @@ EDITS = {
     "SOUND.PAS": [
         ("uses Dos, Crt;", "uses Dos, Crt, Kbd;", 1),
         (re.compile(r"procedure SetPit; external;.*?procedure Int8Handler; external;\n", re.S),
-         "var\n  NoPort: array[0..255] of Byte;\n\n" + STUBS, 1),
-        (re.compile(r"  inline\(\n    \$50/.*?\$5A\);[^\n]*\n", re.S), "", 1),
-        (re.compile(r"\bPort\["), "NoPort[", 22),
+         STUBS + CHIP_WRITES, 1),
+        ("procedure StopTune;\n\nimplementation", "procedure StopTune;\nprocedure Ticks(N: Word);\n\nimplementation", 1),
+        (re.compile(r"procedure WriteAdLib\(Reg, Value: Word\);\nbegin\n  inline\(\n.*?\nend;\n", re.S), ADLIB_WRITE, 1),
+        ("Port[$61] := Port[$61] and $FE", "PutGate(Port61 and $FE)", 4),
+        ("Port[$61] := Port[$61] or 3", "PutGate(Port61 or 3)", 3),
+        ("  Port[$43] := $B6;\n  Port[$42] := Lo(Divisor);\n  Port[$42] := Hi(Divisor);\n", "  Kbd.LogChip(1, 0, Divisor);\n", 1),
+        # Before a rest too the original writes only the control word, which nobody hears.
+        ("            Port[$43] := $B6;\n", "", 1),
+        ("              Port[$42] := Lo(NoteDivisor);\n              Port[$42] := Hi(NoteDivisor);\n",
+         "              Kbd.LogChip(1, 0, NoteDivisor);\n", 1),
+        ("          Port[$42] := Lo(NoteDivisor + Vibrato);\n          Port[$42] := Hi(NoteDivisor + Vibrato);\n",
+         "          Kbd.LogChip(3, 0, NoteDivisor + Vibrato);\n", 1),
+        ("{ Loads a song, all its tracks,", TICKS + "{ Loads a song, all its tracks,", 1),
         logged("procedure PlayTrack(TrackNo: Integer; Force, Again: Boolean);", "Lo(TrackNo), Ord(Force), Ord(Again)", 0),
         logged("procedure PlayEffect(Effect: Byte; Volume: Integer);", "Effect, Lo(Volume), Hi(Volume)", 1),
         logged("procedure PlayTune(TuneNo: Integer);", "Lo(TuneNo), 0, 0", 2),
@@ -236,7 +334,7 @@ def trace(script_text: str, files: dict[str, bytes], use_cache: bool, cycles: st
 
 
 USAGE = ("usage: tools/isle/pascal_trace SCRIPT --out DIR [--files FOLDER] [--no-cache] [--cycles N]\n"
-         "  --out DIR       where STATE.BIN, PIX.BIN, CALLS.BIN, SCORE.DAT and SLOT?.SAV go\n"
+         "  --out DIR       where STATE.BIN, PIX.BIN, CALLS.BIN, CHIP.BIN, SCORE.DAT and SLOT?.SAV go\n"
          "  --files FOLDER  SCORE.DAT and SLOT?.SAV to start with (default: none)\n"
          "  --no-cache      run even if the result is in build/traces/isle/ref/\n"
          "  --cycles N      DOSBox-X's speed, default max\n")

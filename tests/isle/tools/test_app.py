@@ -46,6 +46,19 @@ def test_passes_over_another_games_art(tmp_path):
     assert "../assets/manifest.jsn" in result.stderr
 
 
+@pytest.mark.parametrize("size", [None, 0, 1000])
+def test_songs_that_are_missing_or_cut_short_are_named(tmp_path, assets, size):
+    copy = tmp_path / "assets"
+    shutil.copytree(assets, copy)
+    songs = (copy / "music.mbk").read_bytes()
+    (copy / "music.mbk").unlink()
+    if size is not None:
+        (copy / "music.mbk").write_bytes(songs[:size])
+    result = run("--assets", copy, cwd=tmp_path)
+    assert result.returncode == 1
+    assert "music.mbk" in result.stderr
+
+
 @pytest.mark.parametrize("options", [[], ["--hebrew", "--speaker"], ["--keyboard"], ["--scale", "2"], ["--original"],
                                      ["--no-fixes"], ["--fps", "60"]])
 def test_runs_with_good_art_and_writes_nothing_by_itself(tmp_path, assets, options):
@@ -78,7 +91,7 @@ def test_help_anywhere(args, tmp_path):
     lines = result.stdout.splitlines()
     assert len(lines) <= 23 and max(map(len, lines)) < 80  # a DOS screen
     assert [word for word in ("--extract", "--force", "Space", "Enter", "slot1.sav", "score.dat", "--scale N", "F11",
-                             "--original", "--no-fixes", "--fps N", "F5", "F6", "F8", "F9")
+                             "--original", "--no-fixes", "--fps N", "F5", "F6", "F7", "F8", "F9")
             if word not in result.stdout] == []
 
 

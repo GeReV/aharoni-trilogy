@@ -57,12 +57,12 @@ static void print_usage(FILE *out)
           "  --help           show this\n",
           out);
     fputs(host_option_help(), out);
-    fputs("F9 original or improved, F8 smooth motion, F6 30 or 60 pictures, F5 repairs.\n"
-          "The mouse or the arrows lead the dragon. The left button or Space opens what is\n"
-          "under the pointer, and in a fight hits; the right button or Enter shows the\n"
-          "report, and in a fight parries. B spits fire, G gives a unit an order. To the\n"
-          "units on command: F follow, D defend, A attack, S go free. O shows the options,\n"
-          "M the island and L the land.\n"
+    fputs("F9 original or improved, F8 smooth motion, F7 AdLib or speaker, F6 30 or 60\n"
+          "pictures, F5 repairs. The mouse or the arrows lead the dragon. The left button\n"
+          "or Space opens what is under the pointer, and in a fight hits; the right button\n"
+          "or Enter shows the report, and in a fight parries. B spits fire, G gives a unit\n"
+          "an order. To the units on command: F follow, D defend, A attack, S go free.\n"
+          "O shows the options, M the island and L the land.\n"
           "Saved games (slot1.sav and so on) and score.dat are kept in the current folder.\n",
           out);
 }
@@ -126,8 +126,12 @@ static int play(const arguments_t *arguments)
     host_set_picture_size(SCREEN_W, SCREEN_H);
     assets_t *assets = assets_load(directory, error, sizeof error);
 
-    if (assets == NULL || !host_init(host_program.title, error, sizeof error)) {
+    songs_t songs = {0};
+
+    if (assets == NULL || !songs_load(&songs, directory, error, sizeof error) ||
+        !host_init(host_program.title, error, sizeof error)) {
         host_show_error(error);
+        songs_free(&songs);
         assets_free(assets);
         return 1;
     }
@@ -140,11 +144,13 @@ static int play(const arguments_t *arguments)
     options.no_fixes = arguments->no_fixes;
     options.fps = arguments->fps;
     options.hebrew = arguments->hebrew;
-    options.speaker = arguments->speaker;
+    options.speaker = arguments->speaker || !host_has_chip(HOST_CHIP_OPL2);
+    options.songs = &songs;
     options.keyboard = arguments->keyboard;
     options.key_repeat = true;
     int code = game_run(assets, &options);
     host_shutdown();
+    songs_free(&songs);
     assets_free(assets);
     return code;
 }

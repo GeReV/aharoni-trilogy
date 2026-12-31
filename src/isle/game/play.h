@@ -8,6 +8,9 @@ typedef struct game_options {
     uint32_t seed;
     const char *folder; /* of saved games and scores */
     bool speaker;
+    const songs_t *songs; /* NULL: none */
+    driver_writer_t write_chip; /* in place of the host's chips and ticks: the traces bring their own */
+    void *write_context;
     bool hebrew;
     bool keyboard; /* even if there is a mouse */
     bool skip_intro;

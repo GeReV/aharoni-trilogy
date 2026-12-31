@@ -1,0 +1,11 @@
+# The opening on the speaker with its tune, which the original plays only if the memory was not 0 (defect 11).
+intro
+card speaker
+seed 9
+2 S music 1
+20 P
+60 P
+90 P
+120 P
+200 P
+1140 E

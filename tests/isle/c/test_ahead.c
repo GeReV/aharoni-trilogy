@@ -2,6 +2,7 @@
 #include "isle/game/ahead.h"
 #include "isle/game/object_table.h"
 #include "isle/game/tables.h"
+#include "isle/game/turn.h"
 #include "tests/isle/c/small_game.h"
 
 static view_t next, again;
@@ -101,6 +102,60 @@ static void test_nothing_else_changes(void)
     CHECK(calls == 0);
 }
 
+static int chip_writes;
+
+static void count_chip_write(host_chip_t chip, uint8_t reg, uint16_t value)
+{
+    (void)chip;
+    (void)reg;
+    (void)value;
+    chip_writes++;
+}
+
+/* A turn that would be heard: the computer attacks, to its own song, and an effect waits. */
+static void test_it_is_not_heard(void)
+{
+    static const uint8_t events[] = {0, 0, 0x00, 57, 128, 255, 255, 0x30, 0, 0};
+    static songs_t songs;
+    static driver_t driver_before;
+    const void *driver_now = &small_driver, *driver_then = &driver_before;
+    int heard = 0;
+
+    songs.count = 2;
+
+    for (int i = 0; i < songs.count; i++) {
+        songs.tracks[i].events = events;
+        songs.tracks[i].event_count = 2;
+    }
+
+    headless_on_chip_write(count_chip_write);
+
+    for (uint32_t seed = 1; seed <= 20; seed++) {
+        start();
+        g.hooks.call = NULL;
+        g.random_seed = seed;
+        g.settings.song1 = 0;
+        g.settings.song2 = 1;
+        g.plan.next_attack = 1;
+        sound_start(&g.sound, &small_driver, &songs, DEVICE_ADLIB);
+        sound_play_track(&g, 0, false, false);
+        sound_request(&g, EFFECT_EXPLOSION, 100);
+        memcpy(&before, &g, sizeof g);
+        memcpy(&driver_before, &small_driver, sizeof small_driver);
+        chip_writes = 0;
+        CHECK(ahead_view(&g, &next));
+        CHECK(chip_writes == 0 && memcmp(driver_then, driver_now, sizeof small_driver) == 0);
+        CHECK(g.sound.track == 0 && g.pending.priority == 100);
+        turn_finish(&g);
+        turn_begin(&g);
+        heard += g.sound.track == 1 && chip_writes > 0;
+        sound_close(&g);
+    }
+
+    CHECK(heard > 0); /* or the test says nothing */
+    headless_on_chip_write(NULL);
+}
+
 /* The island ends, or the program would. */
 static void test_nothing_to_slide_to(void)
 {
@@ -128,6 +183,7 @@ int main(void)
 {
     test_it_shows_the_next_turn();
     test_nothing_else_changes();
+    test_it_is_not_heard();
     test_nothing_to_slide_to();
     return check_result();
 }

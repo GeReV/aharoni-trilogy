@@ -10,6 +10,7 @@
 #include "tests/common/check.h"
 
 static game_t g;
+static driver_t small_driver;
 static assets_t small_assets;
 static uint8_t small_squares[256][256];
 
@@ -53,7 +54,7 @@ static void small_game_start(bool with_mouse)
     mouse_init(&g.mouse, with_mouse, false);
     render_init(&g.renderer);
     colors_init(&g.colors);
-    sound_init(&g.sound, DEVICE_ADLIB);
+    sound_init(&g.sound, &small_driver, NULL, DEVICE_ADLIB, NULL, NULL);
     host_set_picture_size(SCREEN_W, SCREEN_H);
     headless_set_refresh_rate(0);
     motion_set_frame_rate(&g, DEFAULT_FPS);
