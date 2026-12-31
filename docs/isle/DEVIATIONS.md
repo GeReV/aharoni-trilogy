@@ -3,16 +3,16 @@
 The first two tables hold in both modes. In the original one (F9, or `--original`) everything else is meant to be the same,
 the defects a player can meet included (section 14 of the reconstruction's `docs/PROGRAM.md` numbers them), and so are the
 cheat keys that were left open. `tests/isle/traces` compares both games step by step: every variable, both pages of the
-screen, every call of the sound unit, and the files of scores and saved games. If a new trace differs, the cause is either
+screen, every call of the sound unit, every write to the sound chips, and the files of scores and saved games. If a new trace differs, the cause is either
 in this list or a mistake in the C.
-
-There is no sound yet: the rules ask for it as the original's do, and nothing is heard.
 
 ## What the player can see
 
 | original | here | where |
 |---|---|---|
 | `SETUP.EXE` asks for the sound card and the language, and keeps them in `SETUP.DAT`. | `--speaker` and `--hebrew`; Tab changes the language, as in the original. | `src/isle/app/main.c` |
+| The sound card stays the one of `SETUP.EXE`. | F7 switches at any time, in both modes. The AdLib's song waits meanwhile, unless the game has asked for another. | `sound_switch_device` in `src/isle/game/sound.c` |
+| The driver writes to the AdLib card's chip or the PC speaker, in the timer interrupt. | It writes to an emulated chip (emu8950) or a modelled speaker, on the system's sound thread. | `src/isle/game/driver.c`, `src/host/chips.c` |
 | Windows unroll, and pages run in, as fast as the PC can draw. | A window unrolls 6 pixels every 30 ms, and a page runs in within about a second. "Fast scrolls" shortens a window as in the original. | `UNROLL_STEP_MS`, `REVEAL_STEP_MS` in `src/isle/game/wait.h` |
 | The mouse driver's interrupt looks for a mouse, and an unrelated byte decides (defect 22). Without one it is centred all the same (23). | The system says whether there is a mouse. | `mouse_init` |
 | A missing or short file stops the program with a run-time error, and so does a full disk (27). | A message and a clean exit. When scores or a game cannot be saved, the game goes on; it says so, for the scores with the sign SCORES NOT SAVED. | `assets_load`, `results_enter_score`, `slots_save` |
@@ -41,6 +41,7 @@ There is no sound yet: the rules ask for it as the original's do, and nothing is
 | A window without buttons returns what the stack held (12, 24), as does the right button. | They return 0, which closes the window. The traced copy of the original is made to do the same. | `src/isle/game/choice.c` |
 | The place for a new fountain is looked for until one is found. | It gives up after 100,000 tries. | `src/isle/game/buildings.c` |
 | A word longer than a line of the message field is written on behind it. | It is cut. The game has no such word. | `src/isle/game/bar.c` |
+| A song of a number that `MUSIC.MBK` does not have plays what is in memory. | Nothing plays. | `play_song` in `src/isle/game/driver.c` |
 | Variables start with whatever was in memory. | They start at zero. For the speaker this means that tunes are silent until "Music On" (11). | `game_run` |
 
 An island with more than 500 objects still ends the program with "Error #3", as in the original. A computer with far more

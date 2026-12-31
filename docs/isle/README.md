@@ -3,8 +3,8 @@
 A reimplementation in C of **Dragon Isles**, a 1993 MS-DOS game by Udi and Yuval Aharoni. You fly a dragon over ten
 islands, settle them with your people, and drive out those who took them.
 
-**In work, and not released yet.** It can be played from the first island to the ending, but without sound. Under DOS only
-`isle --extract` and the viewer work.
+**In work, and not released yet.** It can be played from the first island to the ending. Under DOS only `isle --extract`
+and the viewer work.
 
 It starts in an **improved** mode: everything moves smoothly, the pointer goes with the hand, a click hits what was seen
 under it, and [fifteen mistakes in the rules](#fixed-in-the-improved-game) are repaired. F9 switches to the **original**, which
@@ -14,6 +14,13 @@ It follows the byte-exact Pascal reconstruction of the game,
 [dragonisles-decomp](https://github.com/GeReV/dragonisles-decomp). No game files are included: the art comes from your
 own copy of the game. [BUILDING.md](https://github.com/GeReV/aharoni-trilogy/blob/main/BUILDING.md) says how to build and
 test, [ART.md](https://github.com/GeReV/aharoni-trilogy/blob/main/docs/isle/ART.md) how to edit the art.
+
+## Sound
+
+The original wrote to the AdLib card's chip or to the PC speaker. Here the same writes go to an emulated chip or speaker. F7
+switches between the two at any time, in both modes: the AdLib's song goes on where it was. The speaker has effects, and
+three wavering tunes of its own in some scenes, and no music on the islands. Without a sound device the game says so once
+and goes on in silence.
 
 ## Play
 
@@ -26,7 +33,7 @@ isle --original             # start without improvements
 isle --no-fixes             # improved, but with the original's rules
 isle --fps 60               # pictures a second of smooth motion, 10 to 500; 30 unless given
 isle --hebrew               # start in Hebrew
-isle --speaker              # as with the PC speaker instead of the AdLib card
+isle --speaker              # start with the PC speaker instead of the AdLib card
 isle --keyboard             # fly with the arrows, even if there is a mouse
 isle --scale 2              # a window 2 times the game's size, 1 to 20
 isle --fullscreen           # start on the full screen
@@ -56,6 +63,7 @@ below it counts as pointed at.
 | Tab | English or Hebrew |
 | F9 | the original or the improved game |
 | F8 | smooth motion on and off |
+| F7 | switch between the AdLib card and the PC speaker |
 | F6 | 30 or 60 pictures a second |
 | F5 | the repairs of the rules on and off |
 | F11, or Alt+Enter | full screen on and off |
@@ -108,3 +116,7 @@ colours, and the misprints.
 
 The code is under the MIT license, in [LICENSE](https://github.com/GeReV/aharoni-trilogy/blob/main/LICENSE). It does not cover
 the original game, its art or its music.
+
+The game contains [emu8950](https://github.com/digital-sound-antiques/emu8950), the emulated AdLib chip (MIT, Copyright (c) 2014
+Mitsutaka Okazaki), `third_party/stb` (stb_image, public domain or MIT), `third_party/cjson` (cJSON, MIT) and
+[SDL](https://www.libsdl.org) (zlib license).

@@ -44,9 +44,10 @@ levels and sprites, extracting first if need be. In this project its art is in `
 `build/skate_sound_tool build/assets/skate DIR` writes its songs and effects as WAV files into `DIR`. They are the
 original's music, so they stay out of git too.
 
-Dragon Isles is in work: it can be played, without sound ([its page](docs/isle/README.md)). `make isle-assets` extracts its art
+Dragon Isles is in work: it can be played, but not yet under DOS ([its page](docs/isle/README.md)). `make isle-assets` extracts its art
 from the folder `ISLE_DATA` into `build/assets/isle`; then `build/isle --assets build/assets/isle` plays it. `make isle-view`
 shows its islands and pictures, extracting first if need be. [Its art](docs/isle/ART.md) describes the files.
+`build/isle_sound_tool build/assets/isle DIR` writes its music and effects as WAV files, which stay out of git too.
 
 ## Tests
 
@@ -83,7 +84,7 @@ sound. They skip without `skate-decomp`, its toolchain or the game's files.
 Dragon Isles' work in the same way: `tools/isle/pascal_trace` and `tools/isle/trace_compare`, scripts in `tests/isle/traces/` with
 a README, the original's results in `build/traces/isle/ref/`, and `tests/isle/tools/test_trace_coverage.py`.
 `tools/isle/make_trace_script` writes long scripts of a made-up player; a good way to look for mistakes is to play some with
-new seeds on both games. In place of the writes to the sound chips the calls of the sound unit are compared.
+new seeds on both games. Both the calls of the sound unit and the writes to the sound chips are compared.
 
 ## Layout, and adding a game
 
