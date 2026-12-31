@@ -6,12 +6,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-typedef struct game game_t;
+#include "isle/game/driver.h"
 
-typedef enum sound_device {
-    DEVICE_ADLIB = 0,
-    DEVICE_SPEAKER = 2
-} sound_device_t;
+typedef struct game game_t;
 
 typedef enum sound_effect {
     EFFECT_SHOT = 0,

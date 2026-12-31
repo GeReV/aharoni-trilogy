@@ -33,6 +33,9 @@ isle-view: build
 	@[ -f $(ISLE_ASSETS)/manifest.jsn ] || $(MAKE) isle-assets
 	build/isle_view --assets $(ISLE_ASSETS)
 
+# The timer interrupt runs it.
+$(DOS)/obj/src/isle/game/driver.obj: EXTRA_FLAGS := -s -zu
+
 isle-dos: $(ISLE_DOS_DIR)/isleview.exe $(ISLE_DOS_DIR)/isle.exe
 
 # Links the game too: that finds what the DOS host lacks.
@@ -44,12 +47,12 @@ isle-dos-test: build $(ISLE_DOS_DIR)/isleview.exe $(ISLE_DOS_DIR)/isle.exe $(DOS
 # Nothing to pass on yet: under DOS the game shows only a message.
 isle-dos-dist:
 
-$(ISLE_DOS_DIR)/isleview.exe: $(DOS_COMMON) $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_VIEWER) $(DOS_FILES) $(DOS_HOST)
+$(ISLE_DOS_DIR)/isleview.exe: $(DOS_COMMON) $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_VIEWER) $(DOS_FILES) $(DOS_HOST) $(DOS_DRIVER)
 	@mkdir -p $(@D)
 	@echo "wlink $@"
 	@$(DOS_LINK)
 
-$(ISLE_DOS_DIR)/isle.exe: $(DOS_COMMON) $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_MAIN) $(DOS_FILES) $(DOS_HOST)
+$(ISLE_DOS_DIR)/isle.exe: $(DOS_COMMON) $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_MAIN) $(DOS_FILES) $(DOS_HOST) $(DOS_DRIVER)
 	@mkdir -p $(@D)
 	@echo "wlink $@"
 	@$(DOS_LINK)

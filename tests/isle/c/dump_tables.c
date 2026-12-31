@@ -1,6 +1,7 @@
 /* dump_tables: prints the game's tables, a line each, and its texts as hexadecimal bytes, for test_tables.py. */
 #include <stdio.h>
 
+#include "isle/game/driver.h"
 #include "isle/game/game.h"
 #include "isle/game/tables.h"
 
@@ -96,8 +97,33 @@ static int strength_of(int place)
     return place < UNITS ? least_strength_of(kind) : best_strength_of(kind);
 }
 
+static void print_sounds(void)
+{
+    for (int i = 0; i < TUNES; i++) {
+        printf("tune%d", i + 1);
+
+        for (int j = 0; j < driver_tunes[i].count; j++) {
+            printf(" %d %d", driver_tunes[i].steps[j].length, driver_tunes[i].steps[j].divisor);
+        }
+
+        printf("\n");
+    }
+
+    PRINT(driver_effect_instruments);
+    printf("driver_sweeps");
+
+    for (int i = 0; i < EFFECTS; i++) {
+        const sweep_t *s = &driver_sweeps[i];
+
+        printf(" %d %d %d %d", s->divisor, s->change, s->growth, s->steps);
+    }
+
+    printf("\n");
+}
+
 int main(void)
 {
+    print_sounds();
     print_flat_tables();
     print_more_flat_tables();
     print_tables_of_two_sizes();

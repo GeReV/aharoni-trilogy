@@ -126,6 +126,25 @@ def test_texts(name, original, ours):
     assert [bytes.fromhex(value) for value in ours[name]] == flat(expected)
 
 
+def test_tunes(original, ours):
+    source = read("SOUND.PAS")
+    for number, count in ((1, 212), (2, 25), (3, 29)):
+        table = source[source.index(f"Tune{number}: array"):]
+        notes = re.findall(r"Len: (\d+); Divisor: (\d+)", table[:table.index(");\n")])
+        assert len(notes) == count
+        assert ours[f"tune{number}"] == [value for note in notes for value in note]
+
+
+def test_effects(original, ours):
+    source = read("SOUND.PAS")
+    instruments = re.search(r"EffectInstrument: array\[0\.\.17\] of Byte = \(([^)]*)\)", source)[1].split(", ")
+    assert ours["driver_effect_instruments"] == instruments[:11] and set(instruments[11:]) == {"0"}
+    sweeps = {int(effect): values.split(", ")
+              for effects, values in re.findall(r"^ *([\d, ]+): StartSweep\(([^)]*)\)", source, re.M)
+              for effect in effects.split(",")}
+    assert ours["driver_sweeps"] == [value for effect in range(11) for value in sweeps[effect]]
+
+
 def test_key_of_each_letter(original, ours):
     """Only the first letters of the orders' names are looked up."""
     expected = {letter: original["ScanOfChar"][ord(letter) - 9] for letter in "BWADFG"}

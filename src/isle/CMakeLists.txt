@@ -5,6 +5,7 @@ target_link_libraries(isle_game PUBLIC games_common)
 games_set_warnings(isle_game)
 
 games_add_test(isle_test_colors isle_game tests/isle/c/test_colors.c)
+games_add_test(isle_test_songs isle_game tests/isle/c/test_songs.c)
 games_add_test(isle_test_extract isle_game tests/isle/c/test_extract.c src/host/files.c)
 
 # For the Python tests.
@@ -17,7 +18,7 @@ games_add_executable(isle_trace_main isle_game tests/isle/c/trace_main.c tests/i
 
 # With a host for each, as the game quits and waits through it.
 foreach(name keys mouse land object_table references sound wait choice window input view ahead pointer motion pick scenes
-    repairs)
+    repairs driver)
   games_add_test(isle_test_${name} isle_game tests/isle/c/test_${name}.c src/host/headless/host_headless.c)
 endforeach()
 
