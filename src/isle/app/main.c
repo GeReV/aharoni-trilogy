@@ -23,11 +23,6 @@
 const host_program_t host_program = {"isle", "Dragon Isles"};
 
 enum {
-#ifdef __DOS__
-    PLAYABLE = 0, /* the host has no mouse yet, and is not fast enough */
-#else
-    PLAYABLE = 1,
-#endif
     MAX_TEXT = 1024
 };
 
@@ -173,11 +168,6 @@ int main(int argc, char **argv)
 
     if (arguments.extract) {
         return extract_command(arguments.data, arguments.assets_directory, arguments.force);
-    }
-
-    if (!PLAYABLE) {
-        host_show_error("The game cannot be played under DOS yet. isle --extract works.");
-        return 1;
     }
 
     return play(&arguments);

@@ -14,6 +14,8 @@ ISLE_DOS_GAME := $(call dos_objects,$(wildcard src/isle/render/*.c src/isle/extr
 ISLE_DOS_APP := $(call dos_objects,src/isle/app/find_assets.c src/isle/app/extract_command.c)
 ISLE_DOS_VIEWER := $(call dos_objects,$(wildcard src/isle/viewer/*.c))
 ISLE_DOS_MAIN := $(call dos_objects,src/isle/app/main.c)
+ISLE_DOS_TRACE := $(call dos_objects,src/host/headless/host_headless.c tests/isle/c/trace_main.c \
+	tests/isle/c/trace_record.c)
 
 .PHONY: isle-test isle-test-asan isle-assets isle-view isle-dos isle-dos-check isle-dos-test isle-dos-dist
 
@@ -38,10 +40,12 @@ $(DOS)/obj/src/isle/game/driver.obj: EXTRA_FLAGS := -s -zu
 
 isle-dos: $(ISLE_DOS_DIR)/isleview.exe $(ISLE_DOS_DIR)/isle.exe
 
+dos-test-programs: $(ISLE_DOS_DIR)/trace.exe
+
 # Links the game too: that finds what the DOS host lacks.
 isle-dos-check: $(ISLE_DOS_VIEWER) $(ISLE_DOS_DIR)/isle.exe
 
-isle-dos-test: build $(ISLE_DOS_DIR)/isleview.exe $(ISLE_DOS_DIR)/isle.exe $(DOS_TOOLS)
+isle-dos-test: build $(ISLE_DOS_DIR)/isleview.exe $(ISLE_DOS_DIR)/isle.exe $(ISLE_DOS_DIR)/trace.exe $(DOS_TOOLS)
 	ISLE_DOS="$(CURDIR)/$(ISLE_DOS_DIR)" $(PYTEST) tests/isle/tools/test_dos.py -q -s -p no:cacheprovider
 
 # Nothing to pass on yet: under DOS the game shows only a message.
@@ -53,6 +57,11 @@ $(ISLE_DOS_DIR)/isleview.exe: $(DOS_COMMON) $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(I
 	@$(DOS_LINK)
 
 $(ISLE_DOS_DIR)/isle.exe: $(DOS_COMMON) $(ISLE_DOS_GAME) $(ISLE_DOS_APP) $(ISLE_DOS_MAIN) $(DOS_FILES) $(DOS_HOST) $(DOS_DRIVER)
+	@mkdir -p $(@D)
+	@echo "wlink $@"
+	@$(DOS_LINK)
+
+$(ISLE_DOS_DIR)/trace.exe: $(DOS_COMMON) $(ISLE_DOS_GAME) $(ISLE_DOS_TRACE) $(DOS_FILES) $(DOS_ADLIB)
 	@mkdir -p $(@D)
 	@echo "wlink $@"
 	@$(DOS_LINK)

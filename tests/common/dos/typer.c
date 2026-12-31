@@ -1,8 +1,9 @@
 /* typer: sends key bytes to the program that runs next, at exact times, and can be its mouse; the games' test_dos.py use
  * it.
  *
- * Reads KEYS.TXT and stays in memory. There, a number is a wait in ticks of 1/18.2 s, and xHH a byte in hex that the
- * keyboard controller then delivers as if a key had sent it. Unlike DOSBox-X's AUTOTYPE it can hold several keys.
+ * Reads KEYS.TXT and stays in memory. There, a number is a wait in ticks of 1/18.2 s (several add up), and xHH a byte in
+ * hex that the keyboard controller then delivers as if a key had sent it. Unlike DOSBox-X's AUTOTYPE it can hold several
+ * keys.
  * If the first word is "mouse", it also answers interrupt 33h in place of the mouse driver, which has no hand to move it
  * in a DOSBox-X without a window: mDX,DY moves the mouse by so many counts, l and r press its buttons, L and R let them
  * go. Words joined by "+" (l+L) happen in the same tick, others one tick after the other.
@@ -245,7 +246,7 @@ static void add_mouse(char *word)
 int main(void)
 {
     char word[MAX_WORD];
-    int has_mouse = 0;
+    int has_mouse = 0, after_wait = 0;
     FILE *file = fopen("KEYS.TXT", "r");
 
     if (file == NULL) {
@@ -259,9 +260,13 @@ int main(void)
             add(IS_BYTE | (unsigned)strtoul(word + 1, NULL, 16));
         } else if (strchr("mlrLR", word[0]) != NULL) {
             add_mouse(word);
+        } else if (after_wait) {
+            steps[count - 1] += atoi(word);
         } else {
             add(atoi(word));
         }
+
+        after_wait = word[0] >= '0' && word[0] <= '9';
     }
 
     fclose(file);

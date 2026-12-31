@@ -51,6 +51,37 @@ bool songs_parse(songs_t *s, const uint8_t *bytes, long size)
     return true;
 }
 
+/* -1 if it cannot be told. */
+static long size_of(FILE *file)
+{
+    long size = fseek(file, 0, SEEK_END) == 0 ? ftell(file) : -1;
+
+    return fseek(file, 0, SEEK_SET) == 0 ? size : -1;
+}
+
+/* What is wrong, or NULL. */
+static const char *load(songs_t *s, FILE *file)
+{
+    static const char damaged[] = "it is damaged; extract the art again";
+    long size = size_of(file);
+
+    if (size < 1 || size > MOST_BYTES) {
+        return damaged;
+    }
+
+    s->bytes = malloc((size_t)size);
+
+    if (s->bytes == NULL) {
+        return "not enough memory";
+    }
+
+    if (fread(s->bytes, 1, (size_t)size, file) != (size_t)size || !songs_parse(s, s->bytes, size)) {
+        return damaged;
+    }
+
+    return NULL;
+}
+
 bool songs_load(songs_t *s, const char *assets_directory, char *error, size_t error_size)
 {
     char path[1024];
@@ -65,14 +96,12 @@ bool songs_load(songs_t *s, const char *assets_directory, char *error, size_t er
         return false;
     }
 
-    s->bytes = malloc(MOST_BYTES);
-
-    size_t size = s->bytes != NULL ? fread(s->bytes, 1, MOST_BYTES, file) : 0;
+    const char *problem = load(s, file);
 
     fclose(file);
 
-    if (s->bytes == NULL || !songs_parse(s, s->bytes, (long)size)) {
-        snprintf(error, error_size, "%s: it is damaged; extract the art again", path);
+    if (problem != NULL) {
+        snprintf(error, error_size, "%s: %s", path, problem);
         songs_free(s);
         return false;
     }

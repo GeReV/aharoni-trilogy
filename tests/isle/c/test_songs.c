@@ -1,6 +1,7 @@
 /* What is taken for a file of songs. */
 #include "isle/game/songs.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -90,10 +91,44 @@ static void test_no_file(void)
     songs_free(&songs);
 }
 
+static bool loads(const uint8_t *bytes, size_t size, size_t zeros, char *error)
+{
+    FILE *file = fopen("music.mbk", "wb");
+
+    if (file == NULL) {
+        return false;
+    }
+
+    fwrite(bytes, 1, size, file);
+
+    while (zeros-- > 0) {
+        putc(0, file);
+    }
+
+    fclose(file);
+
+    bool fine = songs_load(&songs, ".", error, 200);
+
+    remove("music.mbk");
+    return fine;
+}
+
+static void test_files(void)
+{
+    char error[200] = "";
+
+    CHECK(loads(good, sizeof good, 0, error) && songs.count == 2);
+    songs_free(&songs);
+    CHECK(!loads(good, sizeof good - 1, 0, error) && strstr(error, "damaged") != NULL);
+    CHECK(!loads(good, 0, 0, error) && strstr(error, "damaged") != NULL);
+    CHECK(!loads(good, sizeof good, 1000000, error) && strstr(error, "damaged") != NULL);
+}
+
 int main(void)
 {
     test_good();
     test_damaged();
     test_no_file();
+    test_files();
     return check_result();
 }
