@@ -48,7 +48,7 @@ static union REGS call(driver_function_t function, int bx, int cx, int dx)
     return regs;
 }
 
-/* As mou_Detect, ISLE 242a:0069, but for a driver's answer in place of a look at its code. */
+/* The driver is asked: what an unused interrupt points to can look like one. */
 bool host_has_mouse(void)
 {
     if (!looked) {
