@@ -52,17 +52,18 @@ static void follow_mouse(game_t *g, bool has_place)
         return;
     }
 
-    if (has_place) {
-        host_mouse_place(&x, &y);
-        mouse_put_in_picture(&g->mouse, x, y);
-    } else {
+    if (!has_place) {
         host_take_mouse_motion(&x, &y);
+        mouse_move(&g->mouse, x, y);
+        return;
+    }
 
-        if (g->in_turn && g->pointer.active) {
-            pointer_moved(g, x, y, motion_dragon(g));
-        } else {
-            mouse_move(&g->mouse, x, y);
-        }
+    host_mouse_place(&x, &y);
+
+    if (g->in_turn) {
+        pointer_put(g, x, y);
+    } else {
+        mouse_put_in_picture(&g->mouse, x, y);
     }
 }
 
@@ -217,6 +218,7 @@ static void take_events_of_wait(game_t *g, uint32_t until_ms)
     bool switched = before.original != g->modes.original || before.smooth != g->modes.smooth;
 
     if (g->in_turn && (switched || before.fixes != g->modes.fixes || halted != g->keys.down[SC_RSHIFT])) {
+        use_mouse(g, pointer_mouse_mode(g));
         motion_turn_changes(g, until_ms);
     } else if (switched) {
         begin_wait(g, until_ms);

@@ -26,7 +26,7 @@ void pick_take(game_t *g)
         return;
     }
 
-    map_place_t place = pointer_shown(g, motion_dragon(g));
+    map_place_t place = motion_pointer(g);
     pick_t pick = pick_place(place.x, place.y);
 
     pick.from_picture = true;

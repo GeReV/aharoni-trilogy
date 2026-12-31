@@ -39,7 +39,7 @@ static void note_picture(void)
     p->from_view = view != NULL;
     p->walker_x = view != NULL ? view->objects[WALKER].x : 0;
     p->dragon_x = motion_dragon(&g).x;
-    p->pointer_x = pointer_shown(&g, motion_dragon(&g)).x;
+    p->pointer_x = motion_pointer(&g).x;
     bad_bar = bad_bar || memcmp(pixels + VIEW_PIXELS, page + VIEW_PIXELS, BAR_PIXELS) != 0;
     memcpy(last_picture, pixels, sizeof last_picture);
 }
@@ -86,9 +86,9 @@ static unsigned response(bool smooth, unsigned fps, unsigned display)
     start(false, smooth, fps, display);
     settle();
     uint32_t moved = host_time_ms() + 30;
-    int from = pointer_shown(&g, motion_dragon(&g)).x;
+    int from = motion_pointer(&g).x;
 
-    headless_push_motion(40, 0, 30);
+    small_island_point(180, 30);
     small_island_turn();
 
     for (int i = 0; i < seen_count; i++) {
@@ -139,12 +139,11 @@ static void test_slides(void)
             start(false, true, fps, displays[i]);
             object_t *o = small_island_walker(180, 250, 600);
 
-            headless_push_motion(400, 0, 0);
+            small_island_point(319, 0);
             settle();
             int from = o->x, dragon_from = g.dragons[0].x;
 
             for (int turn = 0; turn < TURNS; turn++) {
-                headless_push_motion(100, 0, 0);
                 small_island_turn();
             }
 
@@ -277,13 +276,12 @@ static void press_in_a_slide(uint8_t key, int turns)
 {
     start(false, true, 60, 0);
     g.modes.fixes = true;
-    headless_push_motion(400, 0, 0);
+    small_island_point(319, 0);
     settle();
     headless_on_present(keep_improved_picture);
     headless_push(HOST_EVENT_KEY_DOWN, key, 50);
 
     for (int i = 0; i < turns; i++) {
-        headless_push_motion(100, 0, 0);
         small_island_turn();
     }
 }
@@ -360,7 +358,7 @@ static void test_window(void)
         settle();
         window_seen = island_jumped = old_picture = false;
         headless_on_present(watch_window);
-        headless_push_motion(200, 0, 10); /* the dragon flies, and the view follows */
+        small_island_point(260, 10); /* the dragon flies, and the view follows */
 
         for (int turn = 0; turn < 14; turn++) {
             small_island_turn();

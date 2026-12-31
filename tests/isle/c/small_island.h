@@ -65,6 +65,12 @@ static inline object_t *small_island_walker(int x, int y, int to_x)
     return o;
 }
 
+/* The mouse goes to this column of the picture, level with the player's dragon. */
+static inline void small_island_point(int x, uint32_t delay_ms)
+{
+    headless_push_place(x, 114, delay_ms);
+}
+
 /* As play_island does it. */
 static inline void small_island_turn(void)
 {

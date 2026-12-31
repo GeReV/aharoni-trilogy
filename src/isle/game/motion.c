@@ -103,6 +103,13 @@ map_place_t motion_dragon(const game_t *g)
     return g->motion.shown == MOTION_ISLAND ? dragon_of_view(&between) : map_place(d->x, d->y);
 }
 
+map_place_t motion_pointer(const game_t *g)
+{
+    camera_t camera = g->motion.shown == MOTION_ISLAND ? between.camera : game_camera(g);
+
+    return pointer_shown(g, motion_dragon(g), camera);
+}
+
 /* Where the last slide of this kind ended, the next one goes on, so that a late picture does not shift them all. */
 static void begin_slide(motion_t *m, uint32_t until_ms)
 {
@@ -260,7 +267,7 @@ static void present_island(game_t *g)
 {
     const size_t bar = (size_t)SCREEN_W * VIEW_H;
     motion_t *m = &g->motion;
-    map_place_t place = pointer_shown(g, dragon_of_view(&between));
+    map_place_t place = pointer_shown(g, dragon_of_view(&between), between.camera);
 
     render_copy_rect(&canvas, ISLAND, FINISHED, 0, 0, SCREEN_W, VIEW_H);
     render_set_draw_page(&canvas, FINISHED);
@@ -302,7 +309,7 @@ static bool has_pointer_moved(const game_t *g)
         return false;
     }
 
-    map_place_t place = pointer_shown(g, dragon_of_view(&between));
+    map_place_t place = pointer_shown(g, dragon_of_view(&between), between.camera);
 
     return place.x != g->motion.pointer.x || place.y != g->motion.pointer.y;
 }

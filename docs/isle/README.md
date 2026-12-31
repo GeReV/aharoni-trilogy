@@ -37,7 +37,7 @@ isle --extract [DATA]       # extract the art from the folder DATA again, then e
 
 `isle_view` shows the islands and pictures; `isle_view --help` tells its keys.
 
-The dragon follows the pointer, which stays at its place on the map while the view moves. Without a mouse, or with `--keyboard`, the arrows or the number pad fly it, and what is
+The dragon flies towards the mouse, wherever that is in the window, and rests when the mouse is on it. In the original game the pointer is a place on the map near the dragon, and the window holds the mouse while you fly. Without a mouse, or with `--keyboard`, the arrows or the number pad fly it, and what is
 below it counts as pointed at.
 
 | mouse or key | effect |

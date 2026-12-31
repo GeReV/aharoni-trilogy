@@ -154,8 +154,7 @@ typedef struct map_place {
 
 /* The pointer of the improved game between two turns: see pointer.h. */
 typedef struct pointer_live {
-    int32_t x2, y2; /* on the map, in half pixels */
-    int16_t turn_x, turn_y; /* pointer_x and pointer_y when the wait began */
+    int16_t x, y; /* in the picture, over the view */
     bool active;
 } pointer_live_t;
 

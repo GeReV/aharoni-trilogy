@@ -47,6 +47,9 @@ const view_t *motion_shown(const game_t *g);
 /* Where the player's dragon is on the screen, as a place on the map. */
 map_place_t motion_dragon(const game_t *g);
 
+/* The same for the pointer. */
+map_place_t motion_pointer(const game_t *g);
+
 /* Before a turn's input: puts the last picture on the shown page, as windows open over that. */
 void motion_settle(game_t *g);
 

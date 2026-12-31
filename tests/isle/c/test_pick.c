@@ -34,6 +34,7 @@ static void start(bool original)
     g.dragons[0].state = DRAGON_WON; /* stays where it is, and the pointer too */
     g.dragons[1].state = DRAGON_BEATEN;
     g.dragons[1].height = 10000;
+    headless_push_place(X - g.view_x * 8, Y - g.view_y, 0);
     wait_turn(&g);
 }
 
@@ -237,12 +238,13 @@ static void test_walkers_in_a_slide(void)
     }
 
     headless_on_present(note_places);
+    small_island_point(260, 0);
+    small_island_turn(); /* the view goes to its place */
     small_island_turn();
 
     for (int i = 0; i < CHASES; i++) {
         uint32_t delay = (uint32_t)(5 + i * 13 % 70);
 
-        headless_push_motion(60, 0, 0);
         headless_push(HOST_EVENT_KEY_DOWN, SC_G, delay);
         headless_push(HOST_EVENT_KEY_UP, SC_G, delay + 6);
         turn_begin(&g);

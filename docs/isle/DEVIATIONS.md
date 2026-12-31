@@ -58,7 +58,7 @@ must be the same.
 |---|---|---|
 | 9 pictures a second, one for each turn, or 18 in turbo time. | Everything slides from one turn's place to the next, 30 times a second (F6, `--fps`); the next turn is worked out ahead for that. F8 switches it off. | `src/isle/game/ahead.c`, `view.c`, `motion.c` |
 | Ships, the title's dragon and the landing move a few pixels at a time. | They slide too. | `motion_scene`, `motion_landing` |
-| The pointer moves once a turn. | It moves at once, and stays at its place on the map while the view goes on. | `src/isle/game/pointer.c` |
+| The pointer moves once a turn. It is a place on the map, at most 100 pixels across and 64 down from the dragon, which rests when it is there. | It is where the mouse is in the window, at once and anywhere in the view, which goes on below it. The dragon rests when the mouse is on it or on its shadow. Nothing holds the mouse in the window. | `src/isle/game/pointer.c` |
 | A click opens what is under the pointer when the next turn begins. | It opens what was seen there at the press. | `src/isle/game/pick.c` |
 | A key that is pressed and released between two turns does nothing (25). | It counts. | `keys_release_after_turn` |
 

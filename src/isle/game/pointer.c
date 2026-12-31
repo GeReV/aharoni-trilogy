@@ -1,10 +1,12 @@
 #include "isle/game/pointer.h"
 
 #include "isle/game/modes.h"
+#include "isle/game/motion.h"
 
 enum {
-    REACH_X = 100, /* how far it can be from the dragon */
-    REACH_Y = 64
+    REACH_X = 100, /* how far it can be from the dragon in the original game */
+    REACH_Y = 64,
+    NEAR = 4 /* in the improved game it is still on the dragon */
 };
 
 static int within(int value, int middle, int reach)
@@ -16,69 +18,43 @@ static int within(int value, int middle, int reach)
     return value < middle - reach ? middle - reach : value;
 }
 
-/* Rounded down, below 0 too. */
-static int half_of(int value)
-{
-    return (value - (value < 0 ? 1 : 0)) / 2;
-}
-
 host_mouse_mode_t pointer_mouse_mode(const game_t *g)
 {
-    (void)g;
-    return HOST_MOUSE_MOTION;
-}
-
-static void put_live(pointer_live_t *live, int x, int y)
-{
-    live->x2 = x * 2;
-    live->y2 = y * 2;
+    return modes_is_improved(g) ? HOST_MOUSE_PLACE : HOST_MOUSE_MOTION;
 }
 
 void pointer_begin_turn(game_t *g)
 {
     pointer_live_t *live = &g->pointer;
-    int16_t dx, dy;
+    int x, y;
 
-    if (!modes_is_improved(g)) {
-        if (live->active) {
-            live->active = false;
-            mouse_center(&g->mouse);
-            mouse_shift(&g->mouse, half_of(live->x2) - g->pointer_x, half_of(live->y2) - g->pointer_y);
-        }
-
+    if (live->active == modes_is_improved(g)) {
         return;
     }
 
-    if (!live->active) {
-        live->active = true;
-        mouse_take_motion(&g->mouse, &dx, &dy);
-        put_live(live, g->pointer_x + dx, g->pointer_y + dy);
-    } else if ((g->pointer_x != live->turn_x || g->pointer_y != live->turn_y) &&
-               (half_of(live->x2) != g->pointer_x || half_of(live->y2) != g->pointer_y)) {
-        put_live(live, g->pointer_x, g->pointer_y); /* the game put it there */
-    }
+    if (live->active) {
+        map_place_t place = motion_pointer(g); /* the original goes on from there */
 
-    live->turn_x = g->pointer_x;
-    live->turn_y = g->pointer_y;
-}
-
-void pointer_moved(game_t *g, int dx, int dy, map_place_t dragon)
-{
-    pointer_live_t *live = &g->pointer;
-
-    if (g->dragons[OWNER_PLAYER].state != DRAGON_FLYING) {
+        live->active = false;
+        mouse_center(&g->mouse);
+        mouse_shift(&g->mouse, place.x - g->pointer_x, place.y - g->pointer_y);
         return;
     }
 
-    live->x2 = within(live->x2 + dx, dragon.x * 2, REACH_X * 2);
-    live->y2 = within(live->y2 + dy, dragon.y * 2, REACH_Y * 2);
+    live->active = true;
+    host_mouse_place(&x, &y);
+    pointer_put(g, x, y);
 }
 
-map_place_t pointer_shown(const game_t *g, map_place_t dragon)
+void pointer_put(game_t *g, int x, int y)
 {
-    const pointer_live_t *live = &g->pointer;
+    g->pointer.x = (int16_t)x;
+    g->pointer.y = (int16_t)(y < VIEW_H ? y : VIEW_H - 1); /* below that is the bar */
+}
 
-    if (!live->active) {
+map_place_t pointer_shown(const game_t *g, map_place_t dragon, camera_t camera)
+{
+    if (!g->pointer.active) {
         return map_place(g->pointer_x, g->pointer_y);
     }
 
@@ -86,26 +62,24 @@ map_place_t pointer_shown(const game_t *g, map_place_t dragon)
         return dragon;
     }
 
-    int x = half_of(live->x2), y = half_of(live->y2);
-
-    if (g->dragons[OWNER_PLAYER].state == DRAGON_FLYING) {
-        x = within(x, dragon.x, REACH_X);
-        y = within(y, dragon.y, REACH_Y);
-    }
-
-    return map_place(x, y);
+    return map_place(camera.x + g->pointer.x, camera.y + g->pointer.y);
 }
 
+/* From the turn's own view and not the last picture's, so that smooth motion does not change the game. */
 void pointer_take_place(game_t *g)
 {
-    const dragon_t *d = &g->dragons[OWNER_PLAYER];
+    if (g->pointer.active && !g->mouse.key_control) {
+        camera_t camera = game_camera(g);
 
-    if (g->pointer.active && d->state == DRAGON_FLYING && !g->mouse.key_control) {
-        map_place_t place = pointer_shown(g, map_place(d->x, d->y));
-
-        g->pointer_x = place.x;
-        g->pointer_y = place.y;
+        g->pointer_x = (int16_t)(camera.x + g->pointer.x);
+        g->pointer_y = (int16_t)(camera.y + g->pointer.y);
     }
+}
+
+/* -1, 0 or 1: which way to go to be there. */
+static int16_t way_to(int value, int low, int high)
+{
+    return (int16_t)((value > high) - (value < low));
 }
 
 void pointer_steer(game_t *g)
@@ -114,13 +88,16 @@ void pointer_steer(game_t *g)
     int16_t dx, dy;
 
     if (g->pointer.active) {
+        /* It rests when the mouse is anywhere on it, from the dragon down to its shadow. */
         pointer_take_place(g);
-    } else {
-        mouse_take_motion(&g->mouse, &dx, &dy);
-        g->pointer_x = (int16_t)within((int16_t)(g->pointer_x + dx), d->x, REACH_X);
-        g->pointer_y = (int16_t)within((int16_t)(g->pointer_y + dy), d->y, REACH_Y);
+        d->dir_x = way_to(g->pointer_x, d->x - NEAR, d->x + NEAR);
+        d->dir_y = way_to(g->pointer_y, d->y - d->height - NEAR, d->y + NEAR);
+        return;
     }
 
-    d->dir_x = (int16_t)((g->pointer_x > d->x) - (g->pointer_x < d->x));
-    d->dir_y = (int16_t)((g->pointer_y > d->y) - (g->pointer_y < d->y));
+    mouse_take_motion(&g->mouse, &dx, &dy);
+    g->pointer_x = (int16_t)within((int16_t)(g->pointer_x + dx), d->x, REACH_X);
+    g->pointer_y = (int16_t)within((int16_t)(g->pointer_y + dy), d->y, REACH_Y);
+    d->dir_x = way_to(g->pointer_x, d->x, d->x);
+    d->dir_y = way_to(g->pointer_y, d->y, d->y);
 }
