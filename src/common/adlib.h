@@ -1,6 +1,6 @@
-/* adlib.h: the voices of an AdLib card, as the sound units of The Skateboard Kid and Dragon Isles use them: 0 to 7 for the
- * music and 8 for the effects. It says what to write to the card. Under DOS the timer interrupt runs this, on a stack of
- * its own: pass no pointers to locals. */
+/* adlib.h: the voices of an AdLib card, as the games' own sound units use them: 0 to 7 for the music and 8 for the effects.
+ * It says what to write to the card. Under DOS the timer interrupt runs this, on a stack of its own: pass no pointers to
+ * locals. */
 #ifndef COMMON_ADLIB_H
 #define COMMON_ADLIB_H
 

@@ -1,6 +1,5 @@
-/* adlib_instruments.c: the AdLib instruments, the same in the sound units of both games (SOUND.PAS: snd_Instr of The
- * Skateboard Kid, snd_Instruments of Dragon Isles). Copied by a script; tests/skate/tools/test_traces.py compares it with
- * the source. */
+/* adlib_instruments.c: the AdLib instruments, the same in the sound units of two games (snd_Instr and snd_Instruments).
+ * Copied by a script; a test compares them with the source. */
 #include "common/adlib.h"
 
 /* clang-format off */

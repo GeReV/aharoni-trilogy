@@ -10,7 +10,7 @@ static const uint16_t note_numbers[12] = {0x22B2, 0x22DB, 0x2306, 0x2334, 0x2365
 static const uint8_t operators[ADLIB_VOICES][2] = {{0, 3},   {1, 4},   {2, 5},   {8, 11}, {9, 12},
                                                    {10, 13}, {16, 19}, {17, 20}, {18, 21}};
 
-/* Only the low bytes reach the card. snd_AdlibWrite, SKATE 1ded:002d; snd_WriteAdLib, ISLE 22ef:0094 */
+/* Only the low bytes reach the card. snd_AdlibWrite; snd_WriteAdLib */
 static void write(const adlib_t *a, unsigned reg, unsigned value)
 {
     if (a->write != NULL) {
@@ -18,7 +18,7 @@ static void write(const adlib_t *a, unsigned reg, unsigned value)
     }
 }
 
-/* snd_AdlibReset, SKATE 1ded:02ea; snd_ResetAdLib, ISLE 22ef:0351 */
+/* snd_AdlibReset; snd_ResetAdLib */
 void adlib_reset(adlib_t *a)
 {
     for (unsigned reg = 1; reg <= 0xF5; reg++) {
@@ -54,7 +54,7 @@ static void set_instrument(adlib_t *a, unsigned voice, unsigned instrument)
     v->volume = 0xFF;
 }
 
-/* snd_AdlibSetInstrument, SKATE 1ded:0075; snd_SetInstrument, ISLE 22ef:00dc */
+/* snd_AdlibSetInstrument; snd_SetInstrument */
 void adlib_set_instrument(adlib_t *a, unsigned voice, unsigned instrument)
 {
     if (voice < ADLIB_EFFECT_VOICE) {
@@ -80,7 +80,7 @@ static void write_levels(const adlib_t *a, unsigned voice, int volume, int maste
     }
 }
 
-/* snd_SetMasterVolume, SKATE 1ded:02af; snd_SetVolume, ISLE 22ef:0316 */
+/* snd_SetMasterVolume; snd_SetVolume */
 void adlib_set_volume(adlib_t *a, int volume)
 {
     a->master = volume;
@@ -90,7 +90,7 @@ void adlib_set_volume(adlib_t *a, int volume)
     }
 }
 
-/* snd_AdlibNoteOn, SKATE 1ded:0330; snd_NoteOn, ISLE 22ef:0397 */
+/* snd_AdlibNoteOn; snd_NoteOn */
 static void note_on(adlib_t *a, unsigned voice, unsigned note)
 {
     unsigned number = note_numbers[note % 12];
@@ -101,7 +101,7 @@ static void note_on(adlib_t *a, unsigned voice, unsigned note)
     a->voices[voice].key = key;
 }
 
-/* snd_AdlibPlayNote, SKATE 1ded:03a7; snd_PlayNote, ISLE 22ef:040e */
+/* snd_AdlibPlayNote; snd_PlayNote */
 void adlib_play_note(adlib_t *a, unsigned voice, unsigned note, unsigned volume)
 {
     if (voice >= ADLIB_EFFECT_VOICE) {
@@ -116,7 +116,7 @@ void adlib_play_note(adlib_t *a, unsigned voice, unsigned note, unsigned volume)
     note_on(a, voice, note);
 }
 
-/* snd_AdlibNoteOff, SKATE 1ded:07b5; snd_NoteOff, ISLE 22ef:06f7 */
+/* snd_AdlibNoteOff; snd_NoteOff */
 void adlib_note_off(adlib_t *a, unsigned voice)
 {
     if (voice < ADLIB_EFFECT_VOICE) {
@@ -124,7 +124,7 @@ void adlib_note_off(adlib_t *a, unsigned voice)
     }
 }
 
-/* snd_AdlibSilence, SKATE 1ded:0bf1; snd_StopMusic, ISLE 22ef */
+/* snd_AdlibSilence; snd_StopMusic */
 void adlib_silence(adlib_t *a)
 {
     adlib_set_volume(a, 0);
@@ -138,7 +138,7 @@ void adlib_silence(adlib_t *a)
     }
 }
 
-/* snd_SfxNoteOff; snd_EffectOff, ISLE 22ef:0515 */
+/* snd_SfxNoteOff; snd_EffectOff */
 static void end_effect(adlib_t *a)
 {
     write(a, 0xB0 + ADLIB_EFFECT_VOICE, a->voices[ADLIB_EFFECT_VOICE].key & 0x1FU);
@@ -163,7 +163,7 @@ void adlib_begin_effect(adlib_t *a, unsigned instrument)
     set_instrument(a, ADLIB_EFFECT_VOICE, instrument);
 }
 
-/* snd_AdlibPlayEffectNote, SKATE 1ded:03fc; snd_PlayEffectNote, ISLE 22ef:0463 */
+/* snd_AdlibPlayEffectNote; snd_PlayEffectNote */
 void adlib_play_effect_note(adlib_t *a, unsigned note, unsigned volume)
 {
     write_levels(a, ADLIB_EFFECT_VOICE, (int)volume, ADLIB_FULL_VOLUME);

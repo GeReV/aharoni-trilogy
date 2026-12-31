@@ -135,6 +135,18 @@ def test_tunes(original, ours):
         assert ours[f"tune{number}"] == [value for note in notes for value in note]
 
 
+def test_instruments(original):
+    """The other game that has them compares them with its own source."""
+    source = read("SOUND.PAS")
+    table = source[source.index("Instruments: array"):source.index("Operators: array")]
+    ours = re.findall(r"\{([\d, ]+)\}, /\* \d+ \*/", (ROOT / "src/common/adlib_instruments.c").read_text())
+    names = ("Character1", "Character2", "Level1", "Level2", "Attack1", "Attack2", "Sustain1", "Sustain2", "Wave1", "Wave2",
+             "Connection")
+    records = [dict(re.findall(r"(\w+): (\d+)", record)) for record in re.findall(r"\(([^()]*: \d+[^()]*)\)", table)]
+    assert len(records) == 152
+    assert [row.split(", ") for row in ours] == [[record[name] for name in names] for record in records]
+
+
 def test_effects(original, ours):
     source = read("SOUND.PAS")
     instruments = re.search(r"EffectInstrument: array\[0\.\.17\] of Byte = \(([^)]*)\)", source)[1].split(", ")
