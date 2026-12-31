@@ -74,6 +74,49 @@ def test_views_and_quits(assets, tmp_path, cycles, loading):
     assert "isle_view:" not in output
 
 
+def tools(folder, *names):
+    """Puts the shared test programs there."""
+    for name in names:
+        shutil.copyfile(BUILT.parent / name, folder / name.upper())
+    return folder
+
+
+def all_ok(output, count):
+    lines = output.splitlines()
+    assert [line for line in lines if not line.startswith("ok ")] == []
+    assert len(lines) == count
+
+
+@pytest.mark.parametrize("cycles", [8000, 60000])
+def test_the_mouse_of_the_host(tmp_path, cycles):
+    """With DOSBox-X's own driver, which has no hand here."""
+    output = dosbox.run(DOSBOX, tools(tmp_path, "testhost.exe"), "TESTHOST.EXE save", "TESTHOST.EXE mouse",
+                        "TESTHOST.EXE check", cycles=cycles, seconds=60)
+    all_ok(output, 14)
+
+
+def test_a_pc_without_a_mouse(tmp_path):
+    output = dosbox.run(DOSBOX, tools(tmp_path, "testhost.exe"), "TESTHOST.EXE mouse none", cycles=60000, seconds=60,
+                        settings=("int33=false",))
+    all_ok("\n".join(line for line in output.splitlines() if "DOS/32A warning (9004)" not in line), 6)
+
+
+@pytest.mark.parametrize("how, typed, expected", [
+    ("place", "m40,20 9 l+L 9 l+L+l+L 9 r 5 m-10,0+R 9 m-2000,-2000 9 l+m20,20+L",
+     ["at 160,120", "at 180,130", "left 180,130", "Left up 180,130", *["left 180,130", "Left up 180,130"] * 2,
+      "right 180,130", "Right up 175,130", "at 175,130", "at 0,0", "left 0,0", "Left up 10,10", "at 10,10"]),
+    ("motion", "m40,-20 9 l+L 9 m1000,3 9 m1,0+l 9 L",
+     ["moved 40,-20", "left 0,0", "Left up 0,0", "moved 1000,3", "left 0,0", "moved 1,0", "Left up 0,0"]),
+])
+@pytest.mark.parametrize("cycles, wait", [(8000, 50), (60000, 40)])
+def test_what_the_mouse_does(tmp_path, how, typed, expected, cycles, wait):
+    """testhost asks only 10 times a second; still no click may be lost or come twice."""
+    (tmp_path / "KEYS.TXT").write_text(f"mouse {wait} {typed}")
+    output = dosbox.run(DOSBOX, tools(tmp_path, "testhost.exe", "typer.exe"), "TYPER.EXE", f"TESTHOST.EXE clicks {how}",
+                        cycles=cycles, seconds=60)
+    assert output.splitlines() == ["ok a program without a mouse does not call the driver", *expected]
+
+
 def test_the_game_says_that_it_is_not_ready(tmp_path):
     shutil.copyfile(BUILT / "isle.exe", tmp_path / "ISLE.EXE")
     output = dosbox.run(DOSBOX, tmp_path, "ISLE.EXE", "IF ERRORLEVEL 1 ECHO failed", "ISLE.EXE --help", seconds=60)

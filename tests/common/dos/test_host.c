@@ -7,6 +7,9 @@
  *   test_host heard      prints at how many ticks the speaker sounded since typer.exe began
  *   test_host picture240 checks the pictures of 320x240; "picture240 slow" leaves out what a 386 is too slow for
  *
+ *   test_host mouse      checks the mouse with the driver that is there; "mouse none" checks that there is none
+ *   test_host clicks HOW prints for 8 seconds what the mouse does, asking 10 times a second; HOW: place, motion
+ *
  *   test_host screen     prints what is on the text screen: there is no other way to see error messages
  *
  * Prints a line for each check, "ok" or "FAILED" in front. */
@@ -332,6 +335,164 @@ static int print_keys(void)
     return 0;
 }
 
+/* ---- the mouse ---- */
+
+static union REGS call_driver(int function, int cx, int dx)
+{
+    union REGS regs;
+
+    memset(&regs, 0, sizeof regs);
+    regs.w.ax = (unsigned short)function;
+    regs.w.cx = (unsigned short)cx;
+    regs.w.dx = (unsigned short)dx;
+    int386(0x33, &regs, &regs);
+    return regs;
+}
+
+/* The driver puts the mouse there; the host must say so. */
+static bool is_at(int driver_x, int driver_y, int x, int y)
+{
+    host_event_t event;
+    int now_x, now_y;
+
+    call_driver(4, driver_x, driver_y);
+    host_sleep_ms(3);
+
+    if (host_poll_event(&event)) {
+        return false;
+    }
+
+    host_mouse_place(&now_x, &now_y);
+    return now_x == x && now_y == y;
+}
+
+static int test_mouse(void)
+{
+    host_event_t event;
+    char error[200];
+    int x, y;
+
+    host_set_picture_size(W, TALL_H);
+    check(host_init("test", error, sizeof error), "starts");
+    check(host_has_mouse(), "there is a mouse");
+    host_set_mouse_mode(HOST_MOUSE_PLACE);
+    host_mouse_place(&x, &y);
+    check(x == W / 2 && y == TALL_H / 2, "begins in the middle");
+    check(is_at(638, 479, W - 1, TALL_H - 1), "the last place");
+    check(is_at(0, 0, 0, 0), "the first place");
+    check(is_at(100, 60, 50, 30), "a place between");
+    host_set_mouse_mode(HOST_MOUSE_PLACE);
+    host_mouse_place(&x, &y);
+    check(x == 50 && y == 30, "the same mode again leaves it there");
+
+    uint32_t ms = host_time_ms();
+
+    for (int i = 0; i < 1000; i++) {
+        if (host_poll_event(&event)) {
+            check(false, "no event");
+        }
+    }
+
+    check_number((long)(host_time_ms() - ms), 0, 100, "ms for 1000 questions");
+    host_set_mouse_mode(HOST_MOUSE_OFF);
+    check(!host_poll_event(&event), "no event when it is off");
+    host_shutdown();
+    call_driver(4, 639, 479);
+    check(call_driver(3, 0, 0).w.dx <= 199, "the driver is as it was");
+    printf("%s", results);
+    return 0;
+}
+
+/* Once with a driver that says there is none, or as it is, and once without any. */
+static int test_no_mouse(void)
+{
+    volatile uint32_t *vector = (volatile uint32_t *)(0x33 * 4);
+    uint32_t before = *vector;
+    host_event_t event;
+    char error[200];
+
+    for (int i = 0; i < 2; i++) {
+        *vector = i == 0 ? before : 0;
+        check(host_init("test", error, sizeof error), "starts");
+        check(!host_has_mouse(), "there is no mouse");
+        host_set_mouse_mode(HOST_MOUSE_PLACE);
+        host_sleep_ms(3);
+        check(!host_poll_event(&event), "no event");
+        host_shutdown();
+    }
+
+    *vector = before;
+    printf("%s", results);
+    return 0;
+}
+
+static void note(const char *what, int x, int y)
+{
+    size_t length = strlen(results);
+
+    snprintf(results + length, sizeof results - length, "%s %d,%d\n", what, x, y);
+}
+
+static void note_events(bool has_place)
+{
+    static const char *const names[2][2] = {{"left", "Left up"}, {"right", "Right up"}};
+    host_event_t event;
+
+    while (host_poll_event(&event)) {
+        if (event.type == HOST_EVENT_BUTTON_DOWN || event.type == HOST_EVENT_BUTTON_UP) {
+            note(names[event.button][event.type == HOST_EVENT_BUTTON_UP], has_place ? event.x : 0,
+                 has_place ? event.y : 0);
+        }
+    }
+}
+
+static int print_clicks(bool has_place)
+{
+    volatile uint16_t *calls = (volatile uint16_t *)0x4F2; /* typer.exe counts them */
+    host_event_t event;
+    char error[200];
+    int x, y, last_x = 0, last_y = 0;
+
+    *calls = 0;
+    host_set_picture_size(W, TALL_H);
+
+    if (!host_init("test", error, sizeof error)) {
+        return 1;
+    }
+
+    for (int i = 0; i < 50; i++) {
+        host_sleep_ms(2);
+        host_poll_event(&event);
+    }
+
+    host_shutdown();
+    check(*calls == 0, "a program without a mouse does not call the driver");
+    host_init("test", error, sizeof error);
+    host_set_mouse_mode(has_place ? HOST_MOUSE_PLACE : HOST_MOUSE_MOTION);
+
+    for (uint32_t ms = host_time_ms(); host_time_ms() - ms < 8000;) {
+        host_sleep_ms(100);
+        note_events(has_place);
+
+        if (has_place) {
+            host_mouse_place(&x, &y);
+        } else {
+            host_take_mouse_motion(&x, &y);
+        }
+
+        if (x != last_x || y != last_y) {
+            note(has_place ? "at" : "moved", x, y);
+        }
+
+        last_x = has_place ? x : 0;
+        last_y = has_place ? y : 0;
+    }
+
+    host_shutdown();
+    printf("%s", results);
+    return 0;
+}
+
 static int save_or_check(bool save)
 {
     uint32_t now[3], before[3] = {0, 0, 0};
@@ -390,14 +551,17 @@ static int leave(const char *how)
 
 static void print_usage(FILE *out)
 {
-    fputs("usage: testhost [keys | save | check | leave HOW | screen | heard | picture240 [slow]]\n"
+    fputs("usage: testhost [keys | save | check | leave HOW | screen | heard | picture240 [slow] |\n"
+          "                 mouse [none] | clicks HOW]\n"
           "  (nothing)  check the host while it runs, and what it leaves behind\n"
           "  keys       print the keys that arrive in 6 seconds\n"
           "  save       write down the state of the PC; check compares with it\n"
           "  leave HOW  start the host with a sound and end by: return, abort, assert, error\n"
           "  screen     print what is on the text screen\n"
           "  heard      print at how many ticks of the BIOS the speaker sounded since typer.exe began\n"
-          "  picture240 check pictures of 320x240; slow: without what a 386 is too slow for\n",
+          "  picture240 check pictures of 320x240; slow: without what a 386 is too slow for\n"
+          "  mouse      check the mouse with the driver that is there; none: check that there is none\n"
+          "  clicks HOW print for 8 seconds what the mouse does; HOW: place, motion\n",
           out);
 }
 
@@ -410,6 +574,15 @@ int main(int argc, char **argv)
 
     if ((argc == 2 || (argc == 3 && strcmp(argv[2], "slow") == 0)) && strcmp(argv[1], "picture240") == 0) {
         return test_picture240(argc == 3);
+    }
+    if (argc == 2 && strcmp(argv[1], "mouse") == 0) {
+        return test_mouse();
+    }
+    if (argc == 3 && strcmp(argv[1], "mouse") == 0 && strcmp(argv[2], "none") == 0) {
+        return test_no_mouse();
+    }
+    if (argc == 3 && strcmp(argv[1], "clicks") == 0) {
+        return print_clicks(strcmp(argv[2], "place") == 0);
     }
     if (argc == 3 && strcmp(argv[1], "leave") == 0) {
         return leave(argv[2]);

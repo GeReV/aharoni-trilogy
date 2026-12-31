@@ -11,6 +11,7 @@
 
 #include "host/dos/keyboard_dos.h"
 #include "host/dos/mode_x.h"
+#include "host/dos/mouse_dos.h"
 #include "host/dos/timer_dos.h"
 #include "host/host.h"
 
@@ -150,6 +151,7 @@ void host_shutdown(void)
         in_graphics = false;
         set_mode(mode_before);
         *critical_error_vector = vector_before;
+        mouse_dos_stop();
     }
 }
 
@@ -213,27 +215,7 @@ void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
 
 bool host_poll_event(host_event_t *event)
 {
-    return keyboard_dos_take(event);
-}
-
-bool host_has_mouse(void)
-{
-    return false;
-}
-
-void host_set_mouse_mode(host_mouse_mode_t mode)
-{
-    (void)mode;
-}
-
-void host_take_mouse_motion(int *dx, int *dy)
-{
-    *dx = *dy = 0;
-}
-
-void host_mouse_place(int *x, int *y)
-{
-    *x = *y = 0;
+    return keyboard_dos_take(event) || mouse_dos_take(event);
 }
 
 uint32_t host_time_ms(void)
