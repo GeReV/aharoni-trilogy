@@ -59,7 +59,7 @@ static void objects_are_as_the_file_says(const assets_t *assets)
     CHECK(object->image == 175 && object->frame == 2);
     CHECK(object->full_hp == 41 && object->hp == 39 && object->strength == -2);
     CHECK(island->objects[3].building && island->objects[3].extra.building.real_kind == KIND_HOME);
-    CHECK(island->objects[3].extra.unit.turn_dir == (int16_t)0xFF00);
+    CHECK(island->objects[3].extra.unit.turn_dir == -256);
     CHECK(island->objects[4].kind == KIND_FREE && island->objects[4].image == 900); /* a free place can hold anything */
     CHECK(island->objects[6].owner == OWNER_NOBODY);
 }

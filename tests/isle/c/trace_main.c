@@ -171,8 +171,6 @@ static void finish(void)
         snprintf(target, sizeof target, "%s/%s", runner.folder, trace_name);
         rename(source, target); /* there may be none */
     }
-
-    exit(0);
 }
 
 /* ---- what is written down ---- */
@@ -428,7 +426,7 @@ static void game_command(game_t *g, const command_t *c)
         break;
     case 'E':
         finish();
-        break;
+        exit(0);
     default:
         fail("the script has an unknown command");
     }
